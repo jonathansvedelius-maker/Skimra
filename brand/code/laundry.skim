@@ -1,0 +1,26 @@
+app Laundry
+
+roles Resident, Board
+
+data Slot {
+  day: public Date
+  owner: Person = me
+  seen by owner, Board
+  changed by owner
+  unique day "That day is taken."
+  keep 30 days after day
+}
+
+purpose Booking {
+  reason "Share the laundry room"
+  uses Slot.owner
+  who Resident, Board
+}
+
+screen Days for Booking {
+  form Slot "Book"
+  list Slot where owner == me by day {
+    text "{day} is yours"
+    button "Cancel" { remove }
+  }
+}

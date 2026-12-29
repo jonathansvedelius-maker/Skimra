@@ -1,0 +1,22 @@
+[
+  ["as", "karl", "Coordinator"],
+  ["add", "Task", { "title": "Bake sale", "day": "9999-05-01", "place": "Town hall", "spots": "2" }],
+  ["press", "Board", "Bake sale", "Change spots", { "spots": "1" }],
+  ["as", "vera", "Volunteer"],
+  ["absent", "Board"],
+  ["absent", "Crew"],
+  ["add", "Signup", { "task": "Bake sale", "phone": "070-700" }],
+  ["see", "Open", "0 spots left", "0 hours recorded"],
+  ["as", "olof", "Volunteer"],
+  ["not", "Open", "070-700", "vera"],
+  ["refuse", "Signup", { "task": "Bake sale", "phone": "070-800" }, "Every spot is taken"],
+  ["as", "karl", "Coordinator"],
+  ["absent", "Open"],
+  ["see", "Crew", "vera: Bake sale", "Phone 070-700"],
+  ["stop", "Crew", "vera", "Record hours", "between 0 and 24", { "hours": "30" }],
+  ["press", "Crew", "vera", "Record hours", { "hours": "4" }],
+  ["see", "Crew", "4 hours"],
+  ["as", "vera", "Volunteer"],
+  ["press", "Open", "Bake sale", "Pull out"],
+  ["see", "Open", "1 spots left", "You have not taken a task."]
+]

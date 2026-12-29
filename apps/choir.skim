@@ -1,0 +1,82 @@
+app Choir
+
+roles Leader, Singer
+
+theme { color "#7a1f4b" font serif }
+
+data Member {
+  name: Text
+  phone: Text
+  voice: public Text
+  away: Bool = false
+}
+
+data Rehearsal {
+  day: public Text
+  place: public Text
+  piece: public Text
+  cancelled: Bool = false
+}
+
+purpose Roster {
+  reason "Reach a singer when a rehearsal or concert changes"
+  basis "Membership of the choir"
+  uses Member.name, Member.phone
+  who Leader
+}
+
+purpose Section {
+  reason "Let singers know who sings the same voice"
+  uses Member.name
+  who Singer, Leader
+}
+
+screen Members for Roster {
+  heading "Members"
+  form Member "Add member"
+  list Member empty "No members yet." {
+    text name
+    text phone
+    text voice
+    if away {
+      text "Away this term"
+      button "Back again" { away = false }
+    } else {
+      button "Away this term" { away = true }
+    }
+    button "Has left" { remove }
+  }
+}
+
+screen Voices for Section {
+  heading "Voices"
+  list Member where not away empty "Nobody is singing this term." {
+    text voice
+    text name
+  }
+}
+
+screen Schedule who Singer, Leader {
+  heading "Rehearsals"
+  list Rehearsal empty "No rehearsals planned." {
+    text day
+    text place
+    text piece
+    if cancelled {
+      text "Cancelled"
+    }
+  }
+}
+
+screen Planning who Leader {
+  heading "Plan rehearsals"
+  form Rehearsal "Add rehearsal"
+  list Rehearsal where not cancelled empty "Nothing planned." {
+    text day
+    text piece
+    button "Cancel" {
+      cancelled = true
+      log("Cancelled the rehearsal on " + day)
+    }
+  }
+}

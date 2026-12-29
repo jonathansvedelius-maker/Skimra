@@ -1,0 +1,65 @@
+app ReadingLog
+
+theme { color "#4338ca" font serif density normal }
+
+data Book {
+  title: public Text
+  author: public Text
+  totalPages: public Int
+  pagesRead: Int = 0
+  rating: Int = 0
+  finished: Bool = false
+}
+
+fn progressNote(book: Book) -> Text {
+  let remaining = book.totalPages - book.pagesRead
+  if remaining <= 0 { return "Ready to finish" }
+  if book.pagesRead == 0 { return "Not started yet" }
+  if book.pagesRead * 2 >= book.totalPages { return "Past halfway" }
+  return "In progress"
+}
+
+fn starLabel(rating: Int) -> Text {
+  if rating == 5 { return "5/5 - Favorite" }
+  if rating == 4 { return "4/5 - Great" }
+  if rating == 3 { return "3/5 - Good" }
+  if rating == 2 { return "2/5 - Fair" }
+  if rating == 1 { return "1/5 - Tough read" }
+  return "Unrated"
+}
+
+screen Reading {
+  heading "Currently reading"
+  form Book "Add book"
+  list Book where not finished empty "No books in progress." {
+    text title + " by " + author
+    text progressNote(it)
+    text pagesRead
+    text totalPages
+    button "+10 pages" { pagesRead = pagesRead + 10 }
+    button "+50 pages" { pagesRead = pagesRead + 50 }
+    button "Finish" {
+      finished = true
+      pagesRead = totalPages
+    }
+  }
+}
+
+screen Finished {
+  heading "Finished books"
+  list Book where finished empty "No finished books yet." {
+    text title + " by " + author
+    text starLabel(rating)
+    if rating < 5 {
+      button "Rate higher" { rating = rating + 1 }
+    }
+    if rating > 1 {
+      button "Rate lower" { rating = rating - 1 }
+    }
+    button "Reread" {
+      finished = false
+      pagesRead = 0
+    }
+    button "Remove" { remove }
+  }
+}

@@ -1,0 +1,67 @@
+app SleepDiary
+
+theme { color "#312e81" font sans density normal }
+
+data Routine {
+  name: public Text
+  wind_down_mins "Wind-down (min)": public Int
+  screen_free: public Bool
+  unique name "That evening routine already exists."
+  check wind_down_mins >= 0 and wind_down_mins <= 180 "Wind-down time must be between 0 and 180 minutes."
+}
+
+data SleepEntry {
+  night: Date
+  routine: Routine
+  hours_slept: Int
+  wakeups "Night wakeups": Int
+  quality: Choice("Rested", "Okay", "Groggy", "Exhausted")
+  late_caffeine: Bool
+  note: optional Text
+  unique night "You already logged sleep for that night."
+  check hours_slept >= 0 and hours_slept <= 18 "Hours slept must be between 0 and 18."
+  check wakeups >= 0 and wakeups <= 20 "Wakeups must be between 0 and 20."
+}
+
+purpose SleepHealth {
+  reason "Record nightly sleep duration, quality and evening habits to improve rest"
+  basis "Personal health and wellbeing journal"
+  uses SleepEntry.night, SleepEntry.routine, SleepEntry.hours_slept, SleepEntry.wakeups, SleepEntry.quality, SleepEntry.late_caffeine, SleepEntry.note
+}
+
+fn restLabel(hours: personal Int, wakeups: personal Int) -> personal Text {
+  if hours >= 7 and wakeups <= 1 { return "Solid rest" }
+  if hours < 6 { return "Short sleep" }
+  return "Fragmented sleep"
+}
+
+screen Diary for SleepHealth {
+  heading "{count(SleepEntry)} nights logged ({count(SleepEntry where quality == "Rested")} rested)"
+  form SleepEntry "Log night"
+  list SleepEntry by night down empty "No nights logged yet." {
+    text "{night}: {hours_slept}h slept, {wakeups} wakeups - {quality} ({restLabel(hours_slept, wakeups)})"
+    text "Routine: {routine.name}"
+    if late_caffeine {
+      text "Had caffeine after 14:00"
+    }
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Edit night" asks hours_slept, quality, note
+    button "Delete" { remove }
+  }
+}
+
+screen Routines for SleepHealth {
+  heading "{count(Routine)} bedtime routines"
+  form Routine "Add routine"
+  list Routine as r by name empty "Add an evening routine to compare." {
+    text "{name} ({wind_down_mins} min wind-down)"
+    if screen_free {
+      text "Screen-free evening"
+    }
+    text "{count(SleepEntry where routine == r)} nights ({count(SleepEntry where routine == r and quality == "Rested")} rested)"
+    button "Adjust time" asks wind_down_mins
+    button "Remove" { remove }
+  }
+}

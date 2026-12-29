@@ -1,0 +1,29 @@
+app PayrollRun
+
+receiver Payroll "Payroll Services" {
+  person: Text
+  hours: Decimal(1)
+}
+
+data Hours {
+  person: Text
+  amount: Decimal(1)
+  sent: Bool = false
+}
+
+purpose Pay {
+  reason "Pay for the hours worked"
+  uses Hours.person, Hours.amount
+  to Payroll
+}
+
+screen Month for Pay {
+  form Hours
+  list Hours where not sent empty "Nothing to send." {
+    text person
+    button "Send" {
+      send Payroll { person: person hours: amount }
+      sent = true
+    }
+  }
+}

@@ -1,0 +1,98 @@
+app FootballPool
+
+theme { color "#166534" font sans density normal }
+
+data Fixture {
+  home: public Text
+  away: public Text
+  homeGoals: Int = 0
+  awayGoals: Int = 0
+  finished: Bool = false
+}
+
+data Entry {
+  player: Text
+  pick: public Text
+  stake: public Int
+  points: Int = 0
+  paid: Bool = false
+}
+
+purpose PoolStandings {
+  reason "Track each participant's predictions, stake and points in the match pool"
+  basis "Friendly match pool"
+  uses Entry.player
+}
+
+fn matchSummary(f: Fixture) -> Text {
+  if f.homeGoals > f.awayGoals { return f.home + " leads" }
+  if f.awayGoals > f.homeGoals { return f.away + " leads" }
+  return "Level"
+}
+
+fn goalDiff(f: Fixture) -> Int {
+  return f.homeGoals - f.awayGoals
+}
+
+fn projectedPayout(e: Entry) -> Int {
+  if e.points >= 6 { return e.stake * 3 }
+  if e.points >= 3 { return e.stake * 2 }
+  return 0
+}
+
+screen Matches {
+  heading "Live fixtures"
+  form Fixture "Add fixture"
+  list Fixture where not finished empty "No active matches." {
+    text home + " vs " + away
+    text matchSummary(it)
+    text homeGoals
+    text awayGoals
+    button "Home goal" { homeGoals = homeGoals + 1 }
+    button "Away goal" { awayGoals = awayGoals + 1 }
+    button "Full time" {
+      finished = true
+      log("Full time: " + home + " vs " + away)
+    }
+  }
+}
+
+screen Results {
+  heading "Completed matches"
+  list Fixture where finished empty "No finished matches yet." {
+    text home + " vs " + away
+    text homeGoals
+    text awayGoals
+    text goalDiff(it)
+    button "Reopen" { finished = false }
+    button "Delete" { remove }
+  }
+}
+
+screen Pool for PoolStandings {
+  heading "Pool entries"
+  form Entry "Join pool"
+  list Entry empty "No pool entries yet." {
+    text player
+    text pick
+    text points
+    text projectedPayout(it)
+    if paid {
+      text "Stake paid"
+    } else {
+      text "Unpaid"
+      button "Mark paid" { paid = true }
+    }
+    button "Exact (+3)" { points = points + 3 }
+    button "Outcome (+1)" { points = points + 1 }
+    if points > 0 {
+      button "Adjust (-1)" { points = points - 1 }
+    }
+    if paid and points >= 3 {
+      button "Log payout" {
+        log("Payout logged for " + mask(player))
+      }
+    }
+    button "Remove" { remove }
+  }
+}

@@ -1,0 +1,17 @@
+[
+  ["as", "kim", "Recruiter"],
+  ["add", "Candidate", {"reference": "701", "applicant": "Jan", "email": "j@example.org", "portfolio": "Bridge design"}],
+  ["add", "Candidate", {"reference": "702", "applicant": "Liv", "email": "l@example.org", "portfolio": "Site plan"}],
+  ["as", "ron", "Panel"],
+  ["absent", "Intake"],
+  ["see", "Samples", "Bridge design", "Site plan"],
+  ["not", "Samples", "Jan", "Liv", "example.org"],
+  ["press", "Samples", "701", "Invite"],
+  ["press", "Samples", "702", "Decline"],
+  ["see", "Samples", "Selection complete."],
+  ["as", "kim", "Recruiter"],
+  ["see", "Intake", "Jan <j@example.org>", "Interview", "Unsuccessful"],
+  ["press", "Intake", "Liv", "Erase after retention period"],
+  ["not", "Intake", "Liv", "Unsuccessful"],
+  ["see", "Intake", "Interview"]
+]

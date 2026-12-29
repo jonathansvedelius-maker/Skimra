@@ -1,0 +1,92 @@
+app SourdoughLog
+
+theme { color "#92400e" font serif density normal }
+
+data Starter {
+  name: public Text
+  flour: public Choice("White wheat", "Whole wheat", "Rye", "Spelt")
+  started_on "Created": public Date
+  feed_days "Feed every (days)": public Int
+  active: Bool = true
+  unique name "You already have a starter with that name."
+  check feed_days >= 1 and feed_days <= 14 "Feeding interval must be between 1 and 14 days."
+}
+
+data Feeding {
+  starter: public Starter where active
+  fed_on: public Date
+  flour_grams "Flour (g)": public Int
+  water_grams "Water (g)": public Int
+  peak_hours "Hours to peak": public Int
+  check flour_grams >= 10 and flour_grams <= 500 "Flour must be between 10 and 500g."
+  check water_grams >= 10 and water_grams <= 500 "Water must be between 10 and 500g."
+  check peak_hours >= 1 and peak_hours <= 24 "Hours to peak must be between 1 and 24."
+}
+
+data Bake {
+  loaf "Loaf name": public Text
+  starter: public Starter where active
+  baked_on: public Date
+  flour_grams "Total flour (g)": public Int
+  water_grams "Total water (g)": public Int
+  bulk_hours "Bulk ferment (h)": public Int
+  crumb: public Choice("Open", "Balanced", "Dense", "Gummy")
+  notes: optional Text
+  check flour_grams >= 200 and flour_grams <= 3000 "Flour must be between 200 and 3000g."
+  check water_grams >= 100 and water_grams <= 3000 "Water must be between 100 and 3000g."
+  check bulk_hours >= 1 and bulk_hours <= 36 "Bulk ferment must be between 1 and 36 hours."
+}
+
+purpose BakeNotes {
+  reason "Keep personal tasting and kitchen notes for each loaf"
+  basis "Personal baking journal"
+  uses Bake.notes
+}
+
+fn hydrationBand(flour: Int, water: Int) -> Text {
+  // why: Skimra cannot divide by a variable, so compare water*100 against flour thresholds
+  if water * 100 >= flour * 80 { return "High hydration (80%+)" }
+  if water * 100 >= flour * 70 { return "Medium hydration (70-79%)" }
+  return "Stiff dough (<70%)"
+}
+
+screen Bakes for BakeNotes {
+  heading "{count(Bake)} bakes logged"
+  form Bake "Log bake"
+  list Bake by baked_on down empty "No bakes recorded yet." {
+    text "{loaf} ({baked_on}) using {starter.name}"
+    text "{flour_grams + water_grams}g dough ({hydrationBand(flour_grams, water_grams)}), bulk {bulk_hours}h, crumb: {crumb}"
+    if notes != "" {
+      text "Notes: {notes}"
+    }
+    button "Edit notes" asks crumb, notes
+    button "Delete" { remove }
+  }
+}
+
+screen Starters {
+  heading "{count(Starter where active)} active starters"
+  form Starter "Add starter"
+  list Starter as jar by name empty "No starters tracked yet." {
+    text "{name} ({flour}, since {started_on})"
+    text "Feed every {feed_days} days - {count(Feeding where starter == jar)} feedings, {count(Bake where starter == jar)} bakes"
+    if active {
+      button "Retire" { active = false }
+    } else {
+      button "Revive" { active = true }
+    }
+    button "Change schedule" asks feed_days
+    button "Remove" { remove }
+  }
+}
+
+screen Feedings {
+  heading "Starter feedings"
+  form Feeding "Log feeding"
+  list Feeding by fed_on down empty "No feedings logged yet." {
+    text "{fed_on}: {starter.name} ({flour_grams}g flour / {water_grams}g water)"
+    text "Peaked in {peak_hours}h - next due {fed_on + starter.feed_days}"
+    button "Fix peak" asks peak_hours
+    button "Delete" { remove }
+  }
+}

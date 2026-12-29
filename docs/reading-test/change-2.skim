@@ -1,0 +1,55 @@
+app SwimClub "Simklubben"
+
+language "sv"
+
+roles Office "Kansliet", Trainer "Tränare"
+
+data Group "Grupper" {
+  name "Gruppens namn": public Text
+  trainer "Tränare": public Person
+  changed by Office
+}
+
+data Child "Barn" {
+  name "Barnets namn": Text
+  team "Grupp": public Group
+  phone "Telefon till vårdnadshavare": Text
+  health "Hälsa och allergier": optional Text
+  seen by Trainer, Office
+  changed by Office
+}
+
+purpose Training {
+  reason "Leda träningen och nå en vårdnadshavare om något händer"
+  uses Child.name, Child.phone, Child.health
+  who Trainer
+}
+
+purpose Register {
+  reason "Ta emot anmälningar och dela in barnen i grupper"
+  uses Child.name, Child.phone, Child.health
+  who Office
+}
+
+screen Office "Kansliet" for Register {
+  heading "Alla barn"
+  form Group "Ny grupp"
+  form Child "Anmäl ett barn"
+  list Child by name empty "Inga barn är anmälda." {
+    text name
+    text team.name
+    phone phone
+    text health
+    button "Ta bort" { remove }
+  }
+}
+
+screen Mine "Min grupp" for Training {
+  heading "Barnen i min grupp"
+  list Child by name empty "Du har inga barn i din grupp." {
+    text name
+    text "{team.name}, tränare {team.trainer}"
+    phone phone
+    text health
+  }
+}

@@ -1,0 +1,69 @@
+app SampleFreezer
+
+roles Steward, Technician
+
+theme { color "#1e4e79" density compact }
+
+data Donor {
+  code "Donor code": Text
+  name: Text
+  scope "Consent covers": Choice("This study only", "Future research")
+  withdrawn: personal Bool = false
+  unique code "This donor code is already used."
+}
+
+data Sample {
+  tube "Tube label": public Text
+  donor: Donor where not withdrawn
+  rack: Choice("Rack A", "Rack B", "Rack C")
+  position: Int
+  thawed "Times thawed": personal Int = 0
+  unique tube "This label is already in the freezer."
+  unique rack, position "That position is occupied."
+  check position >= 1 and position <= 81 "A rack has positions 1 to 81."
+  check thawed <= 3 "A sample may only be thawed three times."
+}
+
+purpose Consent {
+  reason "Keep each donor's consent and act when it is withdrawn"
+  basis "Informed consent"
+  uses Donor.code, Donor.name, Donor.scope, Donor.withdrawn, Sample.donor
+  who Steward
+}
+
+purpose Handle {
+  reason "Find the right tube and use it only as consented"
+  basis "Informed consent"
+  uses Donor.code, Donor.scope, Donor.withdrawn, Sample.donor, Sample.rack, Sample.position, Sample.thawed
+  who Technician
+}
+
+screen Donors for Consent {
+  heading "Donors"
+  form Donor "Register donor"
+  list Donor as d by code empty "No donors." {
+    text "{code}: {name}, {scope}"
+    text "{count(Sample where donor == d)} samples"
+    if withdrawn {
+      text "Withdrawn"
+    } else {
+      button "Consent withdrawn" { withdrawn = true }
+    }
+    button "Change scope" asks scope
+  }
+}
+
+screen Freezer for Handle {
+  heading "Freezer"
+  form Sample "Store sample"
+  list Sample where not donor.withdrawn by rack empty "No usable samples." {
+    text "{tube} in {rack}, position {position}"
+    text "Donor {donor.code}, {donor.scope}, thawed {thawed} times"
+    button "Thaw" { thawed = thawed + 1 }
+    button "Move" asks rack, position
+  }
+  list Sample where donor.withdrawn empty "Nothing to destroy." {
+    text "Destroy {tube} in {rack}, position {position}"
+    button "Destroyed" { remove }
+  }
+}

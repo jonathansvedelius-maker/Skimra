@@ -1,0 +1,97 @@
+app GuidedWalks "Guided walks"
+
+roles Walker, Guide
+
+data Walk {
+  title: public Text
+  starts: public Date
+  at "Meet at": public optional Time
+  level: public Choice("Easy", "Hard")
+  seats: public Int
+  open: Bool = true
+  changed by Guide
+}
+
+data Booking {
+  walk: public Walk where open
+  name: Text
+  phone: optional Text
+  owner: Person = me
+  seen by owner, Guide
+  changed by owner, Guide
+  places walk.seats for each walk
+}
+
+data Question {
+  name: Text
+  text: Text
+  seen by Guide
+  changed by Guide
+}
+
+purpose Mine {
+  reason "Let walkers handle their own bookings"
+  uses Booking.name, Booking.phone, Booking.owner
+  who Walker
+}
+
+purpose Lead {
+  reason "Know who comes, and answer questions"
+  uses Booking.name, Booking.phone, Question.name, Question.text
+  who Guide
+}
+
+purpose Ask {
+  reason "We need your name and your question to answer you"
+  uses Question.name, Question.text
+  who Guide
+}
+
+api Trips for Mine {
+  walks: list Walk as trip where open by starts {
+    title
+    starts
+    at
+    level
+    left: seats - count(Booking where walk == trip and placed)
+  }
+  bookings: list Booking where owner == me {
+    name
+    walk: walk.title
+    starts: walk.starts
+    at: walk.at
+    placed
+    waiting
+    if walk.open {
+      cancel: button { remove }
+    }
+    correct: button asks name, phone
+  }
+  book: form Booking
+}
+
+api Contact for Ask who anyone {
+  ask: form Question
+}
+
+screen Plan for Lead {
+  heading "New walk"
+  form Walk "Add walk"
+  heading "Walks"
+  list Walk as planned by starts empty "No walks yet." {
+    text "{title}, {starts}"
+    if open {
+      button "Close" { open = false }
+    }
+    list Booking where walk == planned empty "Nobody has booked." {
+      text name
+      text phone
+    }
+  }
+  heading "Questions"
+  list Question empty "No questions." {
+    text name
+    text text
+    button "Answered" { remove }
+  }
+}

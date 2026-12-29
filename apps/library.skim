@@ -1,0 +1,28 @@
+app Library
+
+data Book {
+  title: public Text
+  author: public Text
+  lent: Bool = false
+}
+
+fn line(title: Text, author: Text) -> Text {
+  return title + " by " + author
+}
+
+screen Shelf {
+  heading "On the shelf"
+  form Book "Add book"
+  list Book where not lent empty "Every book is lent." {
+    text line(title, author)
+    button "Lend" { lent = true }
+  }
+}
+
+screen Lent {
+  heading "Lent"
+  list Book where lent empty "No book is lent." {
+    text line(title, author)
+    button "Return" { lent = false }
+  }
+}

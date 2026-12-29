@@ -1,0 +1,63 @@
+app SchoolNurse
+
+roles Nurse, Teacher
+
+theme { color "#1d5f8a" density normal }
+
+data Pupil {
+  name: Text
+  form_group "Class": Text
+  guardian "Guardian's phone": Text
+  unique name, form_group "This pupil is already registered."
+}
+
+data Visit {
+  pupil: Pupil
+  complaint: Text
+  outcome: personal Choice("Resting", "Back in class", "Sent home") = "Resting"
+  action "What was done": personal Text = ""
+  day: personal Date = today
+}
+
+purpose Treat {
+  reason "Care for pupils who feel ill and keep the health record"
+  basis "Patient record duty"
+  uses Pupil.name, Pupil.form_group, Pupil.guardian, Visit.pupil, Visit.complaint, Visit.outcome, Visit.action, Visit.day
+  who Nurse
+}
+
+purpose Whereabouts {
+  reason "Know where a pupil is without learning why"
+  basis "Duty of care"
+  uses Pupil.name, Pupil.form_group, Visit.pupil, Visit.outcome, Visit.day
+  who Teacher
+}
+
+screen Office for Treat {
+  heading "Nurse's room"
+  form Pupil "Add pupil"
+  list Pupil by name empty "No pupils registered." {
+    text "{name}, class {form_group}, guardian {guardian}"
+  }
+  form Visit "Pupil arrives"
+  list Visit where outcome == "Resting" empty "Nobody is resting." {
+    text "{pupil.name}, {pupil.form_group}: {complaint}"
+    text "Guardian {pupil.guardian}"
+    button "Back to class" { outcome = "Back in class" }
+    button "Send home" asks action {
+      outcome = "Sent home"
+    }
+  }
+  list Visit where outcome != "Resting" by day down empty "No earlier visits." {
+    text "{day} {pupil.name}: {complaint}"
+    text "{outcome}. {action}"
+    button "Delete record" { remove }
+  }
+}
+
+screen Today for Whereabouts {
+  heading "Pupils with the nurse today"
+  list Visit where day == today empty "Nobody has been to the nurse today." {
+    text "{pupil.name}, {pupil.form_group}: {outcome}"
+  }
+}

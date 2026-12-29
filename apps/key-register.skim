@@ -1,0 +1,44 @@
+app KeyRegister
+
+roles Security
+
+data Issue {
+  keyNumber: Int
+  holder: Text
+  area: Text
+  missing: Bool = false
+}
+
+purpose Custody {
+  reason "Identify the holder and affected area when a key is missing"
+  uses Issue.keyNumber, Issue.holder, Issue.area
+  who Security
+}
+
+fn audit(event: Text) uses log {
+  log("Key register: " + event)
+}
+
+screen Issued for Custody {
+  heading "Check for an existing issue before handover"
+  form Issue "Record handover"
+  list Issue empty "No keys issued." {
+    text keyNumber
+    text holder
+    text area
+    if not missing {
+      button "Report loss" {
+        missing = true
+        audit("loss reported")
+      }
+    }
+    if missing {
+      text "Check lock replacement"
+      button "Recovered" {
+        missing = false
+        audit("key located")
+      }
+    }
+    button "Return to safe" { remove }
+  }
+}

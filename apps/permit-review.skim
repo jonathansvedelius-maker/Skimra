@@ -1,0 +1,47 @@
+app PermitReview
+
+roles Registry, Examiner
+
+data Permit {
+  caseNumber: public Int
+  contact: Text
+  work: Text
+  site: Text
+  status: Text = "Filed"
+}
+
+purpose Filing {
+  reason "Contact the applicant about missing documents and permit outcomes"
+  uses Permit.contact, Permit.work, Permit.site
+  who Registry
+}
+
+purpose Inspect {
+  reason "Assess the proposed work at its site against permit requirements"
+  uses Permit.work, Permit.site
+  who Examiner
+}
+
+screen Cases for Filing {
+  heading "Permit register"
+  form Permit "File application"
+  list Permit {
+    text caseNumber
+    text contact
+    text status
+    if status == "Incomplete" {
+      button "Documents received" { status = "Filed" }
+    }
+  }
+}
+
+screen Assessment for Inspect {
+  heading "Applications ready for review"
+  list Permit where status == "Filed" empty "No pending cases." {
+    text caseNumber
+    text work + " at " + site
+    button "Request documents" { status = "Incomplete" }
+    button "Grant" { status = "Granted" }
+    button "Deny" { status = "Denied" }
+  }
+}

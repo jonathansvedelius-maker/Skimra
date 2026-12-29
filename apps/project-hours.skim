@@ -1,0 +1,43 @@
+app ProjectHours
+
+roles Planner
+
+data Project {
+  code: Text
+  budget "Funded hours": Int
+  unique code "Project code already in use."
+  check budget > 0 "Fund at least one hour."
+}
+
+data Entry as sheet {
+  project: Project
+  worker: Text
+  worked "Work date": Date
+  hours: Int
+  entered_by: Text = me
+  unique project, worker, worked "Correct the existing daily entry."
+  check worked <= today "Time must already have been worked."
+  check hours >= 1 and hours <= 24 "Enter 1 to 24 hours."
+  check sum(Entry.hours where project == sheet.project) <= project.budget "Project budget exceeded."
+  check sum(Entry.hours where worked == sheet.worked and worker == sheet.worker) <= 24 "More than 24 hours across projects."
+}
+
+purpose ProjectHoursWork {
+  reason "Reconcile staff time against funded project hours"
+  uses Project.code, Project.budget, Entry.project, Entry.worker, Entry.worked, Entry.hours, Entry.entered_by
+  who Planner
+}
+
+screen Timesheets for ProjectHoursWork {
+  heading "Funded work"
+  form Project "Open project"
+  list Project as job {
+    text "{code}: {budget - sum(Entry.hours where project == job)} hours left"
+  }
+  form Entry "Post daily hours"
+  list Entry by worked down {
+    text "{worker} · {project.code} · {worked} · {hours} h"
+    text "Entered by {entered_by}"
+    button "Correct hours" asks hours
+  }
+}

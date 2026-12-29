@@ -1,0 +1,3 @@
+screen Seats who anyone {
+  list Guest { text number }
+}

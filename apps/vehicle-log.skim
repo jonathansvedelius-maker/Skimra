@@ -1,0 +1,62 @@
+app VehicleLog
+
+roles Fleet, Workshop
+
+data Trip {
+  vehicle: Text
+  driver: Text
+  startKm: Int
+  endKm: Int
+}
+
+data Fault {
+  vehicle: Text
+  symptom: Text
+  repaired: Bool = false
+}
+
+purpose Mileage {
+  reason "Reconcile odometer readings with drivers after each trip"
+  uses Trip.vehicle, Trip.driver, Trip.startKm, Trip.endKm, Fault.vehicle, Fault.symptom
+  who Fleet
+}
+
+purpose Repair {
+  reason "Locate vehicles needing repairs and diagnose reported symptoms"
+  uses Fault.vehicle, Fault.symptom
+  who Workshop
+}
+
+screen Logbook for Mileage {
+  heading "Completed journeys in km"
+  form Trip "Record journey"
+  list Trip {
+    text vehicle
+    text driver
+    if endKm >= startKm {
+      text endKm - startKm
+    }
+    if endKm < startKm {
+      text "Reversed readings"
+      button "Swap readings" {
+        let previous = startKm
+        startKm = endKm
+        endKm = previous
+      }
+    }
+  }
+  form Fault "Report vehicle fault"
+  list Fault where repaired {
+    text vehicle + " repaired"
+    text symptom
+  }
+}
+
+screen Garage for Repair {
+  heading "Repair queue"
+  list Fault where not repaired empty "No repairs due." {
+    text vehicle
+    text symptom
+    button "Repair complete" { repaired = true }
+  }
+}

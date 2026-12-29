@@ -1,0 +1,81 @@
+app RecipeBox
+
+theme { color "#c2410c" font serif density normal }
+
+data Recipe {
+  title: public Text
+  cuisine: public Text
+  prepMins: public Int
+  cookMins: public Int
+  servings: Int = 2
+  favorite: Bool = false
+  cookedCount: Int = 0
+}
+
+data PantryItem {
+  ingredient: public Text
+  stock: public Int
+  lowAt: public Int
+}
+
+fn totalTime(r: Recipe) -> Int {
+  return r.prepMins + r.cookMins
+}
+
+fn speedTag(r: Recipe) -> Text {
+  let mins = totalTime(r)
+  if mins <= 25 {
+    return "Quick meal"
+  } else {
+    if mins <= 60 {
+      return "Weeknight"
+    }
+    return "Weekend project"
+  }
+}
+
+screen Recipes {
+  heading "Recipe box"
+  form Recipe "Add recipe"
+  list Recipe where not favorite empty "No recipes saved yet." {
+    text title + " (" + cuisine + ")"
+    text speedTag(it)
+    text totalTime(it)
+    text servings
+    text cookedCount
+    button "Cooked it" { cookedCount = cookedCount + 1 }
+    button "Double batch" { servings = servings * 2 }
+    button "Favorite" { favorite = true }
+    button "Delete" { remove }
+  }
+}
+
+screen Favorites {
+  heading "Favorite recipes"
+  list Recipe where favorite empty "No favorites yet." {
+    text title + " (" + cuisine + ")"
+    text speedTag(it)
+    text totalTime(it)
+    text servings
+    text cookedCount
+    button "Cooked it" { cookedCount = cookedCount + 1 }
+    button "Unfavorite" { favorite = false }
+  }
+}
+
+screen Pantry {
+  heading "Pantry stock"
+  form PantryItem "Add ingredient"
+  list PantryItem empty "Pantry is empty." {
+    text ingredient
+    text stock
+    if stock <= lowAt {
+      text "Running low"
+    }
+    if stock > 0 {
+      button "Use 1" { stock = stock - 1 }
+    }
+    button "Restock +5" { stock = stock + 5 }
+    button "Remove" { remove }
+  }
+}

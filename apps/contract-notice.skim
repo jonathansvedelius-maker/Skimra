@@ -1,0 +1,45 @@
+app ContractNotice
+
+roles Buyer
+
+data Vendor {
+  company: Text
+  notices "Address for notices": Text
+  unique company "Vendor already listed."
+}
+
+data Agreement {
+  reference: Text
+  vendor: Vendor
+  expires: Date
+  notice "Notice in days": Int
+  served: personal Bool = false
+  unique reference "Reference already filed."
+  check notice >= 0 and notice <= 365 "Enter 0 to 365 days."
+}
+
+purpose ContractNoticeWork {
+  reason "Give buyers time to serve notice before automatic renewal"
+  uses Vendor.company, Vendor.notices, Agreement.reference, Agreement.vendor, Agreement.expires, Agreement.notice, Agreement.served
+  who Buyer
+}
+
+screen Renewals for ContractNoticeWork {
+  heading "Renewal review"
+  form Vendor "Register vendor"
+  list Vendor by company {
+    text "{company} · {notices}"
+    button "Update address" asks notices
+  }
+  form Agreement "File agreement"
+  list Agreement where not served by expires empty "No notices outstanding." {
+    text "{reference} · {vendor.company} · expires {expires}"
+    text "Send to {vendor.notices} by {expires + (0 - notice)}"
+    if today + notice >= expires { text "Check renewal immediately" }
+    button "Extend term" asks expires, notice
+    button "Mark notice sent" { served = true }
+  }
+  list Agreement where served {
+    text "Notice sent for {reference}"
+  }
+}

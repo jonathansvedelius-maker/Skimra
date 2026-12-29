@@ -1,0 +1,34 @@
+app Tickets
+
+data Ticket {
+  title: public Text
+  name: Text
+  done: Bool = false
+}
+
+purpose Contact {
+  reason "Call the person who reported the problem"
+  uses Ticket.name
+}
+
+screen Open for Contact {
+  heading "Open tickets"
+  form Ticket "Add"
+  list Ticket where not done empty "No open tickets." {
+    text title
+    text name
+    button "Done" {
+      done = true
+      log("Done: " + title)
+    }
+  }
+}
+
+screen Done {
+  heading "Done tickets"
+  list Ticket where done empty "Nothing is done yet." {
+    text title
+    button "Reopen" { done = false }
+    button "Delete" { remove }
+  }
+}

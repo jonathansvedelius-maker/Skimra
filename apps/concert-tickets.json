@@ -1,0 +1,21 @@
+[
+  ["as", "sol", "Seller"],
+  ["add", "Concert", { "title": "Spring concert", "day": "9999-04-01", "seats": "2", "wheelchairs": "0" }],
+  ["press", "Concerts", "Spring concert", "Change seats", { "seats": "5" }],
+  ["refuse", "Order", { "concert": "Spring concert", "buyer": "Tove Ek", "email": "tove@example.org", "adults": "0", "children": "0", "wheelchair": false }, "1 to 8"],
+  ["refuse", "Order", { "concert": "Spring concert", "buyer": "Tove Ek", "email": "tove@example.org", "adults": "1", "children": "0", "wheelchair": true }, "wheelchair place is taken"],
+  ["add", "Order", { "concert": "Spring concert", "buyer": "Tove Ek", "email": "tove@example.org", "adults": "2", "children": "1", "wheelchair": false }],
+  ["refuse", "Order", { "concert": "Spring concert", "buyer": "Ivar Ros", "email": "ivar@example.org", "adults": "3", "children": "0", "wheelchair": false }, "Not enough seats"],
+  ["add", "Order", { "concert": "Spring concert", "buyer": "Ivar Ros", "email": "ivar@example.org", "adults": "2", "children": "0", "wheelchair": false }],
+  ["see", "Concerts", "0 seats left"],
+  ["press", "Orders", "Ivar Ros", "Cancel order"],
+  ["see", "Concerts", "2 seats left"],
+  ["press", "Orders", "Tove Ek", "Payment received"],
+  ["as", "dora", "Door"],
+  ["absent", "Orders"],
+  ["absent", "Concerts"],
+  ["see", "Entrance", "Tove Ek: 3 tickets", "Spring concert"],
+  ["not", "Entrance", "tove@example.org"],
+  ["press", "Entrance", "Tove Ek", "Let in"],
+  ["see", "Entrance", "Nobody is waiting to get in."]
+]

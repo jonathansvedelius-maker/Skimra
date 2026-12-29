@@ -1,0 +1,23 @@
+[
+  ["as", "anna", "Staff"],
+  ["refuse", "Book", { "title": "Emma", "isbn": "111x", "copies": "0" }, "between 1 and 50"],
+  ["add", "Book", { "title": "Emma", "isbn": "111x", "copies": "1" }],
+  ["refuse", "Book", { "title": "Emma again", "isbn": "111X", "copies": "1" }, "already registered"],
+  ["add", "Book", { "title": "Dracula", "isbn": "222", "copies": "2" }],
+  ["see", "Books", "1 of 1 in", "2 of 2 in"],
+  ["refuse", "Loan", { "book": "Emma", "borrower": "Bo Ek", "back": "2020-01-01" }, "after today"],
+  ["refuse", "Loan", { "book": "77", "borrower": "Bo Ek", "back": "9999-01-01" }, "cannot be chosen now"],
+  ["add", "Loan", { "book": "Emma", "borrower": "Bo Ek", "back": "9999-01-01" }],
+  ["refuse", "Loan", { "book": "Emma", "borrower": "Siv Alm", "back": "9999-01-01" }, "Every copy is lent"],
+  ["see", "Loans", "1 loans", "Emma to Bo Ek", "lent by anna"],
+  ["see", "Books", "0 of 1 in"],
+  ["stop", "Books", "Emma", "Remove", "used in Loan"],
+  ["stop", "Loans", "Emma", "Longer", "after today", { "back": "2020-01-01" }],
+  ["press", "Loans", "Emma", "Longer", { "back": "9999-02-02" }],
+  ["see", "Loans", "Back by 9999-02-02"],
+  ["press", "Loans", "Emma", "Returned"],
+  ["add", "Loan", { "book": "Emma", "borrower": "Siv Alm", "back": "9999-01-01" }],
+  ["press", "Books", "Dracula", "Change", { "title": "Dracula, second edition", "copies": "3" }],
+  ["press", "Books", "Dracula", "Remove"],
+  ["not", "Books", "Dracula"]
+]

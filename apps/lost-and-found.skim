@@ -1,0 +1,51 @@
+app LostAndFound
+
+roles Clerk, Locator
+
+data Find {
+  tag: public Int
+  description: Text
+  proof: Text
+}
+
+data Enquiry {
+  missing: Text
+  contact: Text
+}
+
+purpose Match {
+  reason "Compare missing items with found property and verify ownership before release"
+  uses Find.description, Find.proof, Enquiry.missing, Enquiry.contact
+  who Clerk
+}
+
+purpose Locate {
+  reason "Identify possible matches by tag and general description"
+  uses Find.description
+  who Locator
+}
+
+screen Office for Match {
+  heading "Keep one identifying detail for verification"
+  form Find "Tag found item"
+  form Enquiry "Record enquiry"
+  list Enquiry empty "No open enquiries." {
+    text missing
+    text contact
+    button "Close enquiry" { remove }
+  }
+  list Find {
+    text tag
+    text description
+    text proof
+    button "Release to verified owner" { remove }
+  }
+}
+
+screen Catalogue for Locate {
+  heading "Quote the tag at the office"
+  list Find empty "No unclaimed items." {
+    text tag
+    text description
+  }
+}

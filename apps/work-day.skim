@@ -1,0 +1,278 @@
+app WorkDay "Arbetsdag"
+
+language "sv"
+
+theme { design aquilora }
+
+roles Organiser "Arrangör", Crew "Funktionär"
+
+space Event who anyone as Organiser keep 180 days
+front "Ordna en arbetsdag i föreningen" {
+  text "Samla uppgifterna, gör ett schema och se vilka som kommer. Dela en länk så att alla hittar rätt tid och plats."
+  create "Skapa en arbetsdag"
+  question "Hur ser jag vad som ska göras?" "Öppna länken från arrangören och välj Schema. Du behöver ingen kod."
+  question "Kan man anmäla sig själv?" "Ja, när arrangören har öppnat anmälan. Arrangören godkänner varje anmälan."
+  question "Vad är skillnaden mellan länken och koden?" "Med länken kan man titta och anmäla sig. Med koden kan man ändra. Ge den inte till någon annan."
+}
+
+terms "Villkor och personuppgifter" {
+  "Det här är en exempelapp. Den som driver den är personuppgiftsansvarig och ska byta ut den här texten mot sin egen. Kontakt:"
+  "kontakt@example.se"
+  "Namn och telefonnummer sparas krypterade för att arrangören ska kunna nå dem som har anmält sig. Allt raderas 180 dagar efter senaste ändringen."
+}
+
+data Event "Arbetsdag" {
+  name "Namn på arbetsdagen": public Text
+  day "Datum": public Date
+  place "Plats": public Text
+  opening "Första passet börjar": public Time
+  minutes "Minuter per pass": public Int
+  groups "Antal arbetslag": public Int
+  signup "Anmälan är öppen": Bool = false
+  check minutes >= 15 and minutes <= 180 "Ett pass ska vara 15-180 minuter."
+  check groups >= 1 and groups <= 8 "Välj 1-8 arbetslag."
+}
+
+data Job "Uppgifter" {
+  title "Uppgift": public Text
+  number "Nummer i schemat": Int = 0
+  unique title "Uppgiften finns redan."
+}
+
+data Request "Anmälningar" {
+  name "Förnamn": Text
+  phone "Telefon": Text
+}
+
+data Helper "Deltagare" {
+  name "Förnamn": Text
+  phone "Telefon": Text
+  arrived "På plats": Bool = false
+}
+
+data Shift "Pass" {
+  event "Arbetsdag": public Event
+  job "Uppgift": public Job
+  period "Pass": public Int
+  lead "Ansvarig": optional Helper
+  status "Läge": Choice("Väntar", "Pågår", "Klart") = "Väntar"
+  unique period, lead "Personen har redan en uppgift i det passet."
+}
+
+data Info "Information" {
+  title "Rubrik": public Text
+  message "Text": public Text
+}
+
+purpose Contact {
+  reason "Nå den som har anmält sig om något ändras"
+  basis "Anmälan till arbetsdagen"
+  uses Request.name, Request.phone, Helper.name, Helper.phone, Shift.lead
+  who Organiser, Crew
+}
+
+purpose Staffing {
+  reason "Planera passen och se till att varje pass har en ansvarig"
+  basis "Anmälan till arbetsdagen"
+  uses Shift.lead
+  who Organiser
+}
+
+fn begins(event: Event, period: Int) -> Time {
+  return event.opening + (period - 1) * event.minutes
+}
+
+fn going(event: Event, period: Int) -> Bool {
+  let start = begins(event, period)
+  return event.day == today and start <= now and now < start + event.minutes
+}
+
+screen Schedule "Schema" who anyone {
+  heading "Schema"
+  print "Skriv ut schemat"
+  list Event {
+    text name
+    text "{day}"
+    map place
+  }
+  heading "Pass"
+  list Shift by period empty "Schemat är inte klart än." {
+    text "{begins(event, period)} {job.title}"
+    if status != "Väntar" { text status }
+    if status != "Klart" and going(event, period) { warning "Pågår nu" }
+  }
+}
+
+screen Practical "Inför dagen" who anyone {
+  heading "Inför dagen"
+  list Info by title empty "Informationen kommer senare." {
+    text title
+    text message
+  }
+}
+
+screen Register "Anmäl dig" for Contact who anyone {
+  heading "Anmäl dig"
+  if count(Event where signup) > 0 {
+    text "Arrangören godkänner anmälan."
+    form Request "Skicka anmälan"
+  } else {
+    text "Anmälan via länken är inte öppen."
+  }
+}
+
+screen Start "Översikt" for Staffing {
+  heading "Översikt"
+  list Event {
+    text name
+    text "{day}, {place}"
+  }
+  heading "Gör det här nu"
+  if count(Request) > 0 {
+    text "{count(Request)} anmälningar väntar på godkännande."
+    open Entries "Godkänn anmälningar"
+  } else if count(Job) == 0 {
+    text "Lägg in det som ska göras."
+    open Planning "Lägg in uppgifter"
+  } else if count(Shift) == 0 {
+    text "{count(Job)} uppgifter är inlagda."
+    open Planning "Skapa schemat"
+  } else if count(Shift where lead == none) > 0 {
+    text "{count(Shift where lead == none)} pass saknar ansvarig."
+    open Live "Välj ansvariga"
+  } else {
+    text "Allt är klart. Dela länken så att alla ser schemat."
+    open codes "Dela länken"
+  }
+  heading "Allt du kan göra"
+  open Entries "Deltagare ({count(Helper)})"
+  open Planning "Gör schemat ({count(Shift)} pass)"
+  open Letter "Information"
+  open codes "Dela länken och koderna"
+  open Live "Under dagen"
+}
+
+screen Live "Under dagen" for Contact {
+  heading "Under dagen"
+  text "{count(Helper where arrived)} av {count(Helper)} är på plats."
+  heading "Avprickning"
+  list Helper where not arrived by name empty "Alla anmälda är på plats." {
+    text name
+    phone phone
+    button "På plats" { arrived = true }
+  }
+  heading "Pass kvar"
+  list Shift where status != "Klart" by period empty "Inga pass kvar." {
+    text "{begins(event, period)} {job.title}"
+    if lead == none { warning "Ansvarig saknas" } else { text lead.name }
+    button "Välj ansvarig" asks lead
+    if status == "Väntar" {
+      button "Starta" { status = "Pågår" }
+    } else {
+      text status
+      button "Passet är klart" { status = "Klart" }
+    }
+  }
+  if count(Shift where status == "Klart") > 0 {
+    heading "Klara pass"
+    list Shift where status == "Klart" by period {
+      text "{begins(event, period)} {job.title}"
+      button "Ångra" { status = "Pågår" }
+    }
+  }
+}
+
+screen Entries "Deltagare" for Contact {
+  heading "Deltagare"
+  text "Uppgifterna syns bara för arrangören och funktionärerna."
+  if count(Request) > 0 {
+    heading "Väntar på godkännande"
+    list Request by name {
+      text name
+      phone phone
+      button "Godkänn" who Organiser {
+        add Helper { name = name phone = phone }
+        remove
+      }
+      button "Avslå" who Organiser { remove }
+    }
+  }
+  heading "Lägg till någon"
+  form Helper "Lägg till"
+  heading "De som är med"
+  list Helper by name empty "Ingen är anmäld än." {
+    text name
+    phone phone
+    button "Ta bort" who Organiser { remove }
+  }
+  heading "Låt andra anmäla sig"
+  list Event {
+    if signup {
+      text "Anmälan är öppen."
+      button "Stäng anmälan" who Organiser { signup = false }
+    } else {
+      text "Anmälan är stängd."
+      button "Öppna anmälan" who Organiser { signup = true }
+    }
+  }
+}
+
+screen Planning "Gör schemat" for Staffing {
+  heading "Gör schemat"
+  list Event as workday {
+    text "{name}, {day}"
+    text "{groups} arbetslag, {minutes} minuter per pass"
+    if count(Job) > 0 and count(Shift) == 0 {
+      button "Skapa schemat" {
+        change Job { number = 0 }
+        change Job { number = count(Job) - count(Job where number > 0) }
+        change Job as task {
+          let before = (task.number - 1) / workday.groups else 0
+          add Shift { event = workday job = task period = before + 1 }
+        }
+      }
+    }
+    button "Ändra dagen" asks name, day, place, opening, minutes, groups
+  }
+  heading "Lägg till en uppgift"
+  form Job "Lägg till uppgiften"
+  heading "Det som ska göras"
+  list Job as task by title empty "Inga uppgifter än." {
+    text title
+    if count(Shift where job == task) == 0 { button "Ta bort uppgiften" { remove } }
+  }
+  if count(Shift) > 0 {
+    heading "Kontroll av schemat"
+    list Shift by period {
+      text "{begins(event, period)} {job.title}, pass {period}"
+    }
+    heading "Börja om"
+    text "Alla pass och ansvariga tas bort."
+    button "Ta bort schemat" { remove Shift }
+  }
+}
+
+screen Letter "Information" who Organiser {
+  heading "Information"
+  text "Det här visas för alla under Inför dagen."
+  form Info "Publicera"
+  heading "Publicerat"
+  list Info by title empty "Inget är publicerat än." {
+    text title
+    text message
+    button "Ta bort" { remove }
+  }
+}
+
+screen Finish "Radera arbetsdagen" for Staffing {
+  heading "Radera arbetsdagen"
+  text "Tar bort allt. Länken och koderna slutar fungera och det går inte att ångra."
+  button "Radera allt" {
+    remove Shift
+    remove Job
+    remove Helper
+    remove Request
+    remove Info
+    remove Event
+  }
+}

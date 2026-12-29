@@ -1,0 +1,17 @@
+[
+  ["see", "Fixtures", "No away matches."],
+  ["add", "Fixture", { "opponent": "Rovers", "date": "14 September", "km": "45" }],
+  ["see", "Fixtures", "Rovers | 14 September | Kilometres each way | 45 | Petrol share per car in kronor | 180"],
+  ["refuse", "Car", { "driver": "Ulf Mark", "phone": "", "opponent": "Rovers", "seats": "1" }, "Fill in phone"],
+  ["add", "Car", { "driver": "Ulf Mark", "phone": "070-1010101", "opponent": "Rovers", "seats": "1" }],
+  ["see", "Seats", "Rovers | Ulf Mark | 070-1010101 | Free seats | 1"],
+  ["press", "Seats", "Free seats", "Take a seat"],
+  ["log", "A seat was taken for Rovers"],
+  ["see", "Seats", "No free seats.", "Ulf Mark | Taken | 1"],
+  ["press", "Seats", "Ulf Mark", "Give the seat back"],
+  ["see", "Seats", "Free seats | 1"],
+  ["press", "Seats", "Taken", "Cannot drive"],
+  ["see", "Seats", "No cars offered."],
+  ["press", "Fixtures", "Rovers", "Match played"],
+  ["not", "Fixtures", "Rovers"]
+]

@@ -1,0 +1,81 @@
+app BookClub
+
+theme { color "#7b4b2a" font serif }
+
+data Book {
+  title: public Text
+  writer: public Text
+  pages: public Int
+  read: Int = 0
+  chosen: Bool = false
+  interest: Int = 0
+}
+
+data Evening {
+  date: public Text
+  host: Text
+  address: Text
+}
+
+purpose Hosting {
+  reason "Tell the group where the next evening is held"
+  basis "The host offers their own home"
+  uses Evening.host, Evening.address
+}
+
+screen Reading {
+  heading "Reading now"
+  list Book where chosen and read < pages empty "No book is being read." {
+    text title
+    text writer
+    text "Pages left"
+    text pages - read
+    if read * 2 >= pages {
+      text "Past the middle"
+    }
+    button "Read 25 more" {
+      if read + 25 > pages {
+        read = pages
+      } else {
+        read = read + 25
+      }
+    }
+  }
+  list Book where read >= pages empty "Nothing finished yet." {
+    text title
+    text "Finished"
+  }
+}
+
+screen Shortlist {
+  heading "What to read next"
+  form Book "Suggest a book"
+  list Book where not chosen empty "No suggestions." {
+    text title
+    text writer
+    text "Pages"
+    text pages
+    text "Interested"
+    text interest
+    button "I would read this" { interest = interest + 1 }
+    button "Choose it" {
+      chosen = true
+      log("Next book: " + title)
+    }
+    button "Drop it" { remove }
+  }
+}
+
+screen Evenings for Hosting {
+  heading "Evenings"
+  form Evening "Host an evening"
+  list Evening empty "No evening planned." {
+    text date
+    text host
+    text address
+    button "Called off" {
+      log("Called off the evening on " + date)
+      remove
+    }
+  }
+}

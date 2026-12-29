@@ -1,0 +1,19 @@
+[
+  ["see", "List", "Nothing left to buy."],
+  ["see", "Cart", "Your cart is empty."],
+  ["refuse", "Item", { "name": "", "aisle": "Produce" }, "Fill in name"],
+  ["add", "Item", { "name": "Apples", "aisle": "Produce" }],
+  ["see", "List", "Apples (Produce)", "1"],
+  ["press", "List", "Apples", "+1"],
+  ["see", "List", "Apples (Produce, multiple)", "2"],
+  ["press", "List", "Apples", "-1"],
+  ["see", "List", "Apples (Produce)", "1"],
+  ["press", "List", "Apples", "In cart"],
+  ["not", "List", "Apples"],
+  ["see", "Cart", "Apples (Produce)"],
+  ["press", "Cart", "Apples", "Put back"],
+  ["see", "List", "Apples (Produce)"],
+  ["press", "List", "Apples", "In cart"],
+  ["press", "Cart", "Apples", "Remove"],
+  ["see", "Cart", "Your cart is empty."]
+]

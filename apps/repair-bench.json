@@ -1,0 +1,13 @@
+[
+  ["as", "alex", "Technician"],
+  ["add", "Repair", {"ticket": "R8", "fault": "Bent axle", "limit": "70"}],
+  ["add", "Charge", {"repair": "R8", "kind": "Parts", "dollars": "45"}],
+  ["refuse", "Charge", {"repair": "R8", "kind": "Labour", "dollars": "30"}, "higher limit"],
+  ["stop", "Workshop", "Bent axle", "Record new approval", "already exceed", {"limit": "44"}],
+  ["press", "Workshop", "Bent axle", "Record new approval", {"limit": "75"}],
+  ["add", "Charge", {"repair": "R8", "kind": "Labour", "dollars": "30"}],
+  ["see", "Workshop", "$75 of $75", "Labour $30"],
+  ["press", "Workshop", "Bent axle", "Ready for collection"],
+  ["see", "Workshop", "Awaiting pickup"],
+  ["refuse", "Charge", {"repair": "R8", "kind": "Parts", "dollars": "1"}, "cannot be chosen now"]
+]

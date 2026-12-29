@@ -1,0 +1,40 @@
+app MaintenanceRounds
+
+data Checkpoint {
+  floor: public Int
+  station: public Int
+  checked: Bool = false
+  failed: Bool = false
+}
+
+fn result(point: Checkpoint) -> Text {
+  if point.failed { return "Repair required" }
+  return "Passed"
+}
+
+screen Route {
+  heading "Floor and station number"
+  form Checkpoint "Add checkpoint"
+  list Checkpoint where not checked empty "Round complete." {
+    text floor
+    text station
+    button "Pass" { checked = true }
+    button "Flag fault" {
+      failed = true
+      checked = true
+    }
+  }
+}
+
+screen Results {
+  heading "Inspect again after repair or at next round"
+  list Checkpoint where checked {
+    text floor
+    text station
+    text result(it)
+    button "Queue recheck" {
+      checked = false
+      failed = false
+    }
+  }
+}

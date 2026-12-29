@@ -1,0 +1,20 @@
+[
+  ["see", "Catalogue", "Nothing is on display."],
+  ["refuse", "Piece", { "title": "Clog", "maker": "Unknown", "year": "old", "room": "A", "donor": "Lars Fors" }, "year must be a whole number"],
+  ["add", "Piece", { "title": "Spinning wheel", "maker": "A village joiner", "year": "1760", "room": "Hall", "donor": "Lars Fors" }],
+  ["add", "Piece", { "title": "Telephone", "maker": "LM Ericsson", "year": "1932", "room": "Study", "donor": "Britt Moe" }],
+  ["not", "Catalogue", "Spinning wheel"],
+  ["press", "Accessions", "Spinning wheel", "Put on display"],
+  ["log", "On display: Spinning wheel"],
+  ["press", "Accessions", "Telephone", "Put on display"],
+  ["see", "Catalogue", "Spinning wheel | A village joiner | 1760 | Early modern | Hall", "Telephone | LM Ericsson | 1932 | Modern"],
+  ["not", "Catalogue", "Lars Fors", "Britt Moe"],
+  ["see", "Accessions", "Spinning wheel | Given by | Lars Fors"],
+  ["press", "Accessions", "Telephone", "Take down"],
+  ["log", "Taken down: Telephone"],
+  ["not", "Catalogue", "Telephone"],
+  ["press", "Accessions", "Telephone", "Lend out"],
+  ["see", "Accessions", "Telephone | Given by | Britt Moe | Out on loan"],
+  ["press", "Accessions", "Telephone", "Returned"],
+  ["see", "Accessions", "Put on display | Lend out"]
+]

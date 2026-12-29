@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Officer"],
+  ["add", "Zone", {"code": "Blue", "quota": "1"}],
+  ["add", "Pass", {"zone": "Blue", "plate": "BBC8", "expires": "2099-06-01"}],
+  ["refuse", "Pass", {"zone": "Blue", "plate": "R8", "expires": "2099-07-01"}, "quota reached"],
+  ["press", "Permits", "BBC8", "Renew", {"expires": "2099-08-01"}],
+  ["see", "Permits", "Blue through 2099-08-01", "0 permits available"],
+  ["press", "Permits", "BBC8", "Revoke"],
+  ["see", "Permits", "1 permits available", "No valid permits."],
+  ["add", "Pass", {"zone": "Blue", "plate": "R8", "expires": "2099-07-01"}]
+]

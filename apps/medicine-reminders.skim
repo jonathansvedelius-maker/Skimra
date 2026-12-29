@@ -1,0 +1,81 @@
+app MedicineReminders
+
+theme { color "#0369a1" font sans density normal }
+
+roles Patient, Caregiver
+
+data Prescription {
+  medicine: Text
+  patient: Text
+  diagnosis: Text
+  pillsLeft: public Int
+  dosePills: public Int
+  takenToday: Bool = false
+  refillRequested: Bool = false
+}
+
+purpose CareSchedule {
+  reason "Remind the patient and caregiver when to take prescribed doses"
+  basis "Explicit consent of the patient"
+  uses Prescription.medicine, Prescription.patient, Prescription.diagnosis
+  who Patient, Caregiver
+}
+
+purpose PharmacyRefill {
+  reason "Order refills for prescriptions running low"
+  basis "Caregiver authorization"
+  uses Prescription.medicine
+  who Caregiver
+}
+
+fn stockWarning(p: Prescription) -> Text {
+  if p.pillsLeft < p.dosePills { return "Out of pills" }
+  if p.pillsLeft <= p.dosePills * 3 { return "Low supply - refill soon" }
+  return "Supply ok"
+}
+
+screen Today for CareSchedule {
+  heading "Today's medicines"
+  list Prescription where not takenToday empty "All doses taken today." {
+    text medicine
+    text patient
+    text diagnosis
+    text pillsLeft
+    text stockWarning(it)
+    if pillsLeft >= dosePills {
+      button "Take dose" {
+        pillsLeft = pillsLeft - dosePills
+        takenToday = true
+        log("Dose taken for " + mask(patient))
+      }
+    }
+    if not refillRequested {
+      button "Request refill" { refillRequested = true }
+    }
+  }
+}
+
+screen Manage for CareSchedule {
+  heading "Prescriptions"
+  form Prescription "Add prescription"
+  list Prescription where takenToday empty "No doses taken yet today." {
+    text medicine
+    text patient
+    text pillsLeft
+    button "Reset for tomorrow" { takenToday = false }
+    button "Remove" { remove }
+  }
+}
+
+screen Refills for PharmacyRefill {
+  heading "Refill queue"
+  list Prescription where refillRequested or pillsLeft <= dosePills * 3 empty "No refills needed." {
+    text medicine
+    text pillsLeft
+    button "Refill +30" {
+      pillsLeft = pillsLeft + 30
+      refillRequested = false
+      log("Refilled prescription")
+    }
+  }
+}

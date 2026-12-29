@@ -1,0 +1,56 @@
+app PlantWatering
+
+theme { color "#15803d" font sans density compact }
+
+data Plant {
+  name: public Text
+  room: public Text
+  everyDays: public Int
+  daysSince: Int = 0
+  healthy: Bool = true
+}
+
+fn careStatus(plant: Plant) -> Text {
+  let overdue = plant.daysSince - plant.everyDays
+  if overdue > 2 { return "Urgent: very overdue" }
+  if overdue >= 0 { return "Needs water today" }
+  return "Watered recently"
+}
+
+screen Thirsty {
+  heading "Needs water"
+  list Plant where daysSince >= everyDays and healthy empty "All healthy plants are watered." {
+    text name + " (" + room + ")"
+    text careStatus(it)
+    text daysSince
+    button "Water now" { daysSince = 0 }
+    button "Mark struggling" { healthy = false }
+  }
+}
+
+screen AllPlants {
+  heading "All houseplants"
+  form Plant "Add plant"
+  list Plant where healthy empty "No healthy plants yet." {
+    text name + " (" + room + ")"
+    text careStatus(it)
+    text daysSince
+    text everyDays
+    button "Next day" { daysSince = daysSince + 1 }
+    button "Water" { daysSince = 0 }
+    button "Needs care" { healthy = false }
+  }
+}
+
+screen SickBay {
+  heading "Recovery shelf"
+  list Plant where not healthy empty "Every plant is healthy." {
+    text name + " (" + room + ")"
+    text daysSince
+    button "Recovered" {
+      healthy = true
+      daysSince = 0
+    }
+    button "Compost" { remove }
+  }
+}

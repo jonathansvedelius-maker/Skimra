@@ -1,0 +1,45 @@
+app StockReceipts
+
+roles Storekeeper
+
+data Order {
+  reference "Purchase order line": Text
+  supplier: Text
+  item: Text
+  ordered "Units ordered": Int
+  due: Date
+  unique reference "Order line already recorded."
+  check ordered > 0 "Order at least one unit."
+}
+
+data Receipt as shipment {
+  order: Order
+  slip "Packing slip": Text
+  units: Int
+  unique order, slip "Slip already received for this order."
+  check units > 0 "Receive at least one unit."
+  check sum(Receipt.units where order == shipment.order) <= order.ordered "Delivery exceeds outstanding balance."
+}
+
+purpose StockReceiptsWork {
+  reason "Reconcile partial deliveries against supplier orders and identify overdue balances"
+  uses Order.reference, Order.supplier, Order.item, Order.ordered, Order.due, Receipt.order, Receipt.slip, Receipt.units
+  who Storekeeper
+}
+
+screen Receiving for StockReceiptsWork {
+  heading "Incoming stock"
+  form Order "Register order line"
+  list Order as line by due {
+    text "{reference} · {supplier} · {item}"
+    text "{ordered - sum(Receipt.units where order == line)} outstanding, due {due}"
+    if due < today and sum(Receipt.units where order == line) < ordered {
+      text "Chase supplier"
+      button "Record revised date" asks due
+    }
+  }
+  form Receipt "Receive delivery"
+  list Receipt {
+    text "Slip {slip} · {units} × {order.item}"
+  }
+}

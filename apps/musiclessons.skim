@@ -1,0 +1,91 @@
+app MusicLessons
+
+roles Teacher, Family
+
+theme { color "#2d4a7c" font serif density compact }
+
+data Slot {
+  day: public Text
+  clock: public Text
+  length: public Int
+  taken: Bool = false
+}
+
+data Request {
+  pupil: Text
+  phone: Text
+  instrument: public Text
+  wanted: public Text
+  answer: Text = ""
+}
+
+purpose Booking {
+  reason "Book a lesson and reach the family if it moves"
+  basis "Agreement with the music school"
+  uses Request.pupil, Request.phone
+  who Family
+}
+
+purpose Teaching {
+  reason "Plan the lesson week and reach the family if it moves"
+  basis "Agreement with the music school"
+  uses Request.pupil, Request.phone
+  who Teacher
+}
+
+fn price(length: Int) -> Int {
+  return length * 8
+}
+
+screen Times who Teacher, Family {
+  heading "Free times"
+  list Slot where not taken empty "No free times this week." {
+    text day
+    text clock
+    text "Minutes"
+    text length
+    text "Price in kronor"
+    text price(length)
+  }
+}
+
+screen Book for Booking {
+  heading "Ask for a time"
+  form Request "Send request"
+}
+
+screen Requests for Teaching {
+  heading "Requests"
+  list Request where answer == "" empty "No new requests." {
+    text pupil
+    text phone
+    text instrument
+    text wanted
+    button "Accept" {
+      answer = "Accepted"
+      log("Accepted a lesson on " + wanted)
+    }
+    button "Decline" { answer = "Declined" }
+  }
+  list Request where answer != "" empty "Nothing answered yet." {
+    text pupil
+    text wanted
+    text answer
+    button "Clear" { remove }
+  }
+}
+
+screen Week who Teacher {
+  heading "My week"
+  form Slot "Add time"
+  list Slot empty "No times added." {
+    text day
+    text clock
+    if taken {
+      button "Open again" { taken = false }
+    } else {
+      button "Booked" { taken = true }
+      button "Remove time" { remove }
+    }
+  }
+}

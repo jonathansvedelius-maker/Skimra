@@ -1,0 +1,189 @@
+app Courses "Kurser"
+
+language "sv"
+
+theme { design aquilora }
+
+roles Participant "Deltagare", Leader "Kursledare", Office "Kansli"
+
+data Course "Kurser" {
+  name "Kurs": public Text
+  leader "Ledare": Person
+  starts "Startar": public Date
+  seats "Platser": public Int
+  status "Läge": public Choice("Öppen", "Pågår", "Avslutad", "Inställd") = "Öppen" steps {
+    "Öppen" to "Pågår", "Inställd"
+    "Pågår" to "Avslutad"
+  }
+  seen by Participant, Leader, Office
+  changed by Office
+  check seats > 0 "Kursen behöver minst en plats."
+}
+
+data Entry "Anmälningar" {
+  course "Kurs": public Course where status == "Öppen"
+  wish "Önskemål": optional Text
+  owner "Deltagare": Person = me
+  status "Anmälan": personal Choice("Anmäld", "Genomförd", "Utebliven") = "Anmäld" steps {
+    "Anmäld" to "Genomförd", "Utebliven"
+    "Utebliven" to "Genomförd"
+  }
+  seen by owner, course.leader, Office
+  changed by owner, course.leader, Office
+  places course.seats for each course
+  unique course, owner "Du har redan en anmälan till kursen. Du hittar den under Mina kurser."
+}
+
+purpose Enrol {
+  reason "Låta deltagare anmäla sig och följa sin egen anmälan"
+  uses Entry.owner, Entry.wish, Entry.status
+  who Participant
+}
+
+purpose Lead {
+  reason "Låta ledaren veta vilka som kommer och notera närvaro"
+  uses Course.leader, Entry.owner, Entry.wish, Entry.status
+  who Leader
+}
+
+purpose Run {
+  reason "Planera kurserna, fördela platserna och svara på frågor om en anmälan"
+  uses Course.leader, Entry.owner, Entry.wish, Entry.status, Entry.status.person
+  who Office
+}
+
+screen Open "Anmälan" for Enrol {
+  heading "Anmäl dig till en kurs"
+  text "Är kursen full ställs du i kö. Du får platsen av dig själv när någon avbokar."
+  form Entry "Anmäl mig"
+  heading "Öppna kurser"
+  list Course as offer where status == "Öppen" by starts empty "Inga kurser är öppna för anmälan just nu." {
+    text name
+    text "Startar {starts}"
+    text "{count(Entry where course == offer and placed)} av {seats} platser är tagna"
+    if count(Entry where course == offer and waiting > 0) > 0 {
+      text "{count(Entry where course == offer and waiting > 0)} i kö"
+    }
+  }
+}
+
+screen Mine "Mina kurser" for Enrol {
+  heading "Mina kurser"
+  list Entry where owner == me empty "Du har inte anmält dig till någon kurs." {
+    text "{course.name}, startar {course.starts}"
+    if course.status == "Inställd" {
+      warning "Kursen är inställd."
+    }
+    if status == "Anmäld" and placed {
+      text "Du har plats."
+    }
+    if waiting > 0 {
+      text "Du är nummer {waiting} i kön."
+    }
+    if status != "Anmäld" {
+      text status
+      history status
+    }
+    if course.status == "Öppen" {
+      button "Avboka" { remove }
+    }
+  }
+}
+
+screen Group "Mina grupper" for Lead {
+  heading "Kurser du leder"
+  list Course as led where leader == me by starts empty "Du leder ingen kurs." {
+    text "{name}, startar {starts}"
+    text status
+    list Entry where course == led and placed by status empty "Ingen är anmäld än." {
+      text owner
+      text wish
+      text status
+      if led.status == "Pågår" and status == "Anmäld" {
+        button "Utebliven" { status = "Utebliven" }
+      }
+      if led.status == "Pågår" and status != "Genomförd" {
+        button "Genomförd" { status = "Genomförd" }
+      }
+    }
+  }
+}
+
+screen Plan "Planering" for Run {
+  heading "Ny kurs"
+  form Course "Lägg till kurs"
+  heading "Kurser"
+  list Course as planned by starts empty "Inga kurser än." {
+    text "{name}, startar {starts}"
+    text "{status}, ledare {leader}"
+    text "{count(Entry where course == planned and placed)} av {seats} platser är tagna"
+    button "Ändra antal platser" asks seats
+    if status == "Öppen" {
+      button "Starta kursen" { status = "Pågår" }
+      button "Ställ in" { status = "Inställd" }
+    }
+    if status == "Pågår" {
+      button "Avsluta kursen" { status = "Avslutad" }
+    }
+    list Entry where course == planned by waiting empty "Ingen är anmäld än." {
+      text owner
+      text wish
+      if waiting > 0 {
+        text "Nummer {waiting} i kön"
+      } else {
+        text status
+      }
+      if status != "Anmäld" {
+        history status with person
+      }
+      button "Ta bort" { remove }
+    }
+  }
+}
+
+api Offers for Enrol {
+  add: form Entry
+  courses: list Course as offer where status == "Öppen" by starts {
+    name
+    starts
+    seats
+    taken: count(Entry where course == offer and placed)
+    if count(Entry where course == offer and waiting > 0) > 0 {
+      waiting: count(Entry where course == offer and waiting > 0)
+    }
+  }
+}
+
+api MyCourses for Enrol {
+  entries: list Entry where owner == me {
+    course: course.name
+    starts: course.starts
+    courseStatus: course.status
+    wish
+    status
+    placed
+    waiting
+    if course.status == "Öppen" {
+      cancel: button { remove }
+    }
+  }
+}
+
+api MyGroups for Lead {
+  courses: list Course as led where leader == me by starts {
+    name
+    starts
+    status
+    entries: list Entry where course == led and placed by status {
+      owner
+      wish
+      status
+      if led.status == "Pågår" and status == "Anmäld" {
+        absent: button { status = "Utebliven" }
+      }
+      if led.status == "Pågår" and status != "Genomförd" {
+        done: button { status = "Genomförd" }
+      }
+    }
+  }
+}

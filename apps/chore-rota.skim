@@ -1,0 +1,80 @@
+app ChoreRota
+
+theme { color "#b45309" font sans density normal }
+
+roles Parent, Kid
+
+data Chore {
+  task: public Text
+  room: public Text
+  assignedTo: Text
+  points: Int = 1
+  done: Bool = false
+}
+
+data Reward {
+  title: public Text
+  cost: public Int
+  claimed: Bool = false
+}
+
+purpose ViewChores {
+  reason "Show household members which chores are assigned to them"
+  basis "Household rota"
+  uses Chore.assignedTo
+  who Parent, Kid
+}
+
+purpose ManageChores {
+  reason "Assign, review and reset household chores"
+  basis "Household rota"
+  uses Chore.assignedTo
+  who Parent
+}
+
+fn choreLine(task: Text, room: Text, points: Int) -> Text {
+  if points > 2 { return task + " in " + room + " (big chore)" }
+  return task + " in " + room
+}
+
+screen Chores for ViewChores {
+  heading "This week's chores"
+  list Chore where not done empty "All chores are done." {
+    text choreLine(task, room, points)
+    text assignedTo
+    button "Mark done" {
+      done = true
+      log("Chore done by " + mask(assignedTo) + ": " + task)
+    }
+  }
+}
+
+screen Rewards who Kid {
+  heading "Rewards"
+  list Reward where not claimed empty "No rewards available right now." {
+    text title
+    text cost
+    button "Claim" {
+      claimed = true
+      log("Reward claimed: " + title)
+    }
+  }
+}
+
+screen Manage for ManageChores {
+  heading "Manage chores and rewards"
+  form Chore "Add chore"
+  form Reward "Add reward"
+  list Chore where done empty "No completed chores yet." {
+    text choreLine(task, room, points)
+    text assignedTo
+    button "Reset" { done = false }
+    button "Add point" { points = points + 1 }
+    button "Delete" { remove }
+  }
+  list Reward where claimed empty "No claimed rewards." {
+    text title
+    button "Restock" { claimed = false }
+    button "Remove" { remove }
+  }
+}

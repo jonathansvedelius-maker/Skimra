@@ -1,0 +1,50 @@
+app MeetingRoomBooking
+
+roles Coordinator, Attendant
+
+data Slot {
+  room: Text
+  time: Text
+  organizer: Text
+  seats: public Int
+  confirmed: Bool = false
+}
+
+purpose Schedule {
+  reason "Check room and time against confirmed bookings and contact the organizer"
+  uses Slot.room, Slot.time, Slot.organizer
+  who Coordinator
+}
+
+purpose Arrange {
+  reason "Set out chairs in the booked room before each meeting"
+  uses Slot.room, Slot.time
+  who Attendant
+}
+
+screen Calendar for Schedule {
+  heading "Check for clashes before confirming"
+  form Slot "Request room"
+  list Slot where confirmed empty "No confirmed bookings." {
+    text room + " at " + time
+    text organizer
+    button "Cancel booking" { remove }
+  }
+  list Slot where not confirmed {
+    text room + " at " + time
+    text organizer
+    text seats
+    if seats > 0 {
+      button "Confirm" { confirmed = true }
+    }
+    button "Decline" { remove }
+  }
+}
+
+screen Setup for Arrange {
+  heading "Chairs needed"
+  list Slot where confirmed {
+    text room + " at " + time
+    text seats
+  }
+}

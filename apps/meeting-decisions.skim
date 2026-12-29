@@ -1,0 +1,58 @@
+app MeetingDecisions
+
+roles Secretary, Chair
+
+data Motion {
+  number: public Int
+  proposal: Text
+  result: Text = "Open"
+}
+
+data FollowUp {
+  motionNumber: public Int
+  assignment: Text
+  owner: Text
+  done: Bool = false
+}
+
+purpose Minutes {
+  reason "Record motions and assign responsibility for carrying out decisions"
+  uses Motion.proposal, FollowUp.assignment, FollowUp.owner
+  who Secretary
+}
+
+purpose Vote {
+  reason "Record the outcome of the vote on each motion"
+  uses Motion.proposal
+  who Chair
+}
+
+screen MinutesBook for Minutes {
+  heading "Decisions by motion number"
+  form Motion "Table motion"
+  list Motion {
+    text number
+    text proposal
+    text result
+  }
+}
+
+screen Ballot for Vote {
+  heading "Record vote results"
+  list Motion where result == "Open" empty "Voting finished." {
+    text number
+    text proposal
+    button "Carried" { result = "Adopted" }
+    button "Lost" { result = "Defeated" }
+  }
+}
+
+screen Actions for Minutes {
+  heading "Enter the adopted motion number"
+  form FollowUp "Assign work"
+  list FollowUp where not done empty "No work outstanding." {
+    text motionNumber
+    text owner + " to " + assignment
+    button "Completed" { done = true }
+  }
+}

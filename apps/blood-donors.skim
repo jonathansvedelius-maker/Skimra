@@ -1,0 +1,69 @@
+app BloodDonors
+
+roles Nurse, Coordinator
+
+theme { color "#9b1c31" density normal }
+
+data Donor {
+  name: Text
+  personal_number "Donor card number": Text
+  phone: Text
+  group "Blood group": Choice("O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+")
+  may_call "May be called when stock is low": Bool
+  deferred "Deferred until": personal Date = 2000-01-01
+  unique personal_number "This donor card number is already registered."
+}
+
+data Donation {
+  donor: Donor
+  given: Date
+  unique donor, given "This donation is already recorded."
+  check given <= today "A donation cannot be in the future."
+  check donor.deferred <= given "This donor is deferred on that day."
+}
+
+purpose Care {
+  reason "Take blood only when it is safe for the donor and the patient"
+  basis "Patient safety rules for blood"
+  uses Donor.name, Donor.personal_number, Donor.phone, Donor.group, Donor.may_call, Donor.deferred, Donation.donor, Donation.given
+  who Nurse
+}
+
+purpose Recall {
+  reason "Ask donors who agreed to be called to come when their blood group is short"
+  basis "Consent from the donor"
+  uses Donor.name, Donor.phone, Donor.group, Donor.may_call, Donor.deferred, Donation.donor, Donation.given
+  who Coordinator
+}
+
+screen Donors for Care {
+  heading "Donors"
+  form Donor "Register donor"
+  list Donor as d by name empty "No donors registered." {
+    text name
+    text "{group}, card {personal_number}, phone {phone}"
+    text "{count(Donation where donor == d)} donations"
+    if deferred > today {
+      text "Deferred until {deferred}"
+    }
+    button "Defer" asks deferred
+    button "Erase donor" { remove }
+  }
+}
+
+screen Donations for Care {
+  heading "Donations"
+  form Donation "Record donation"
+  list Donation by given down empty "No donations recorded." {
+    text "{donor.name} on {given}"
+    button "Recorded by mistake" { remove }
+  }
+}
+
+screen CallList for Recall {
+  heading "Ready to be called"
+  list Donor as d where may_call and deferred <= today and count(Donation where donor == d and given > today - 90) == 0 by group empty "Nobody can be called now." {
+    text "{group}: {name}"
+    text phone
+  }
+}

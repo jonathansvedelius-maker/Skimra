@@ -1,0 +1,96 @@
+app Garden
+
+roles Board, Member
+
+theme { color "#3f7d20" }
+
+data Plot {
+  number: public Int
+  area: public Int
+  rate: public Int
+  taken: Bool = false
+}
+
+data Tenancy {
+  grower: Text
+  phone: Text
+  plot: public Int
+  paid: Bool = false
+}
+
+data Wish {
+  applicant: Text
+  contact: Text
+  area: public Int
+}
+
+purpose Lease {
+  reason "Contact the tenant about the plot and the rent"
+  basis "Tenancy agreement"
+  uses Tenancy.grower, Tenancy.phone, Wish.applicant, Wish.contact
+  who Board
+}
+
+purpose Queue {
+  reason "Put the member in the queue for a plot"
+  uses Wish.applicant, Wish.contact
+  who Member
+}
+
+screen Free who Board, Member {
+  heading "Free plots"
+  list Plot where not taken empty "Every plot is taken." {
+    text "Plot"
+    text number
+    text "Square metres"
+    text area
+    text "Rent per year"
+    text area * rate
+  }
+}
+
+screen Join for Queue {
+  heading "Ask for a plot"
+  form Wish "Join the queue"
+}
+
+screen Admin for Lease {
+  heading "Plots and tenants"
+  list Wish empty "Nobody is waiting." {
+    text applicant
+    text contact
+    text "Wants at least"
+    text area
+    button "Served" { remove }
+  }
+  form Tenancy "Add tenant"
+  list Tenancy empty "No tenants." {
+    text grower
+    text phone
+    text "Plot"
+    text plot
+    if paid {
+      text "Rent paid"
+    } else {
+      button "Rent received" {
+        paid = true
+        log("Rent received for one plot")
+      }
+    }
+    button "End tenancy" { remove }
+  }
+}
+
+screen Register who Board {
+  heading "Register plots"
+  form Plot "Add plot"
+  list Plot empty "No plots." {
+    text "Plot"
+    text number
+    if taken {
+      button "Mark free" { taken = false }
+    } else {
+      button "Mark taken" { taken = true }
+    }
+  }
+}

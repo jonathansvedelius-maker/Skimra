@@ -1,0 +1,67 @@
+app HomeCare
+
+roles Planner, Carer
+
+theme { color "#6b4423" density normal }
+
+data Client {
+  name: Text
+  address: Text
+  door "Door code": Text
+  care "Care plan": Text
+  unique name, address "This client is already registered."
+}
+
+data Visit {
+  client: Client
+  carer "Carer's username": Text
+  day: Date
+  time: Choice("Morning", "Lunch", "Evening")
+  done: personal Bool = false
+  note "Visit note": personal Text = ""
+  unique client, day, time "The client already has a visit then."
+  unique carer, day, time "The carer is already booked then."
+  check day >= today or done "Plan visits from today on."
+}
+
+purpose Schedule {
+  reason "Plan visits and follow up that they were made"
+  basis "Care decision from the municipality"
+  uses Client.name, Client.address, Client.door, Client.care, Visit.client, Visit.carer, Visit.day, Visit.time, Visit.done, Visit.note
+  who Planner
+}
+
+purpose Round {
+  reason "Get into the right home and give the decided care"
+  basis "Care decision from the municipality"
+  uses Client.name, Client.address, Client.door, Client.care, Visit.client, Visit.carer, Visit.day, Visit.time, Visit.done, Visit.note
+  who Carer
+}
+
+screen Planning for Schedule {
+  heading "Plan"
+  form Client "Add client"
+  list Client by name empty "No clients." {
+    text "{name}, {address}"
+    button "Update plan" asks door, care
+  }
+  form Visit "Plan visit"
+  list Visit by day empty "No visits planned." {
+    text "{day} {time}: {client.name} with {carer}"
+    if done {
+      text "Done. {note}"
+    } else {
+      button "Cancel visit" { remove }
+    }
+  }
+}
+
+screen MyRound for Round {
+  heading "Your visits"
+  list Visit where carer == me and not done by day empty "No visits left." {
+    text "{day} {time}: {client.name}"
+    text "{client.address}, door {client.door}"
+    text client.care
+    button "Visit done" asks note { done = true }
+  }
+}

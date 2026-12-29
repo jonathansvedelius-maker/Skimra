@@ -1,0 +1,52 @@
+app SupplierContacts
+
+roles Purchasing, Warehouse
+
+data Supplier {
+  company: Text
+  representative: Text
+  directLine: Text
+  dispatchLine: Text
+  preferred: Bool = false
+}
+
+purpose Negotiate {
+  reason "Reach supplier representatives for quotations and maintain delivery contacts"
+  uses Supplier.company, Supplier.representative, Supplier.directLine, Supplier.dispatchLine
+  who Purchasing
+}
+
+purpose Delivery {
+  reason "Call the supplier dispatch desk to resolve delivery problems"
+  uses Supplier.company, Supplier.dispatchLine
+  who Warehouse
+}
+
+fn contact(person: personal Text, phone: personal Text) -> personal Text {
+  return person + " on " + phone
+}
+
+screen Directory for Negotiate {
+  heading "Supplier contacts"
+  form Supplier "Add supplier"
+  list Supplier {
+    text company
+    text contact(representative, directLine)
+    text "Dispatch " + dispatchLine
+    if preferred {
+      button "End preferred status" { preferred = false }
+    }
+    if not preferred {
+      button "Prefer" { preferred = true }
+    }
+    button "Remove contact" { remove }
+  }
+}
+
+screen Deliveries for Delivery {
+  heading "Dispatch numbers"
+  list Supplier {
+    text contact(company, dispatchLine)
+    if preferred { text "Preferred supplier" }
+  }
+}

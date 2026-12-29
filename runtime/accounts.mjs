@@ -1,0 +1,218 @@
+// Accounts and sessions. Passwords and tokens are never stored, only their hashes.
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+
+const HASH = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+const HOUR = 60 * 60 * 1000;
+const SESSION = 12 * HOUR;
+const CODE = 24 * HOUR;
+const MIN_PASSWORD = 12;
+const MAX_PASSWORD = 200;
+const MAX_FAILURES = 5;
+// From one place, whatever names they try.
+const MAX_FAILURES_EACH = 30;
+const PAUSE = 60 * 1000;
+const MAX_WAITING = 8;
+
+export class AccountError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const digest = (secret) => createHash("sha256").update(String(secret)).digest();
+const secret = () => randomBytes(32).toString("base64url");
+
+export function cleanName(raw) {
+  const name = String(raw ?? "").normalize("NFC").trim().toLowerCase();
+  if (!/^[\p{L}\p{N}._@-]{1,64}$/u.test(name)) {
+    throw new AccountError(400, "A name can only hold letters, digits and . _ @ - (at most 64).");
+  }
+  return name;
+}
+
+let queue = Promise.resolve();
+let waiting = 0;
+
+// One at a time: each hash takes 128 MB, so many at once could exhaust the memory.
+function hash(password, salt) {
+  if (waiting >= MAX_WAITING) throw new AccountError(429, "Too many are logging in. Try again soon.");
+  waiting += 1;
+  const result = queue.then(
+    () =>
+      new Promise((resolve, reject) =>
+        scrypt(password.normalize("NFC"), salt, 32, HASH, (error, key) => (error ? reject(error) : resolve(key))),
+      ),
+  );
+  queue = result.catch(() => {}).finally(() => (waiting -= 1));
+  return result;
+}
+
+export function openAccounts(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS _users (name TEXT PRIMARY KEY, role TEXT NOT NULL, salt BLOB, hash BLOB);
+    CREATE TABLE IF NOT EXISTS _openid (person INTEGER PRIMARY KEY, identity BLOB NOT NULL UNIQUE);
+    CREATE TABLE IF NOT EXISTS _sessions (token BLOB PRIMARY KEY, name TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS _codes (code BLOB PRIMARY KEY, name TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS _settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS _people (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
+    DELETE FROM _people WHERE name NOT IN (SELECT name FROM _users);
+    INSERT OR IGNORE INTO _people (name) SELECT name FROM _users ORDER BY name;
+  `);
+  // Whether somebody has been in to the account, also after its password was reset. That was not kept before,
+  // so every account from then counts as used.
+  if (!db.prepare("PRAGMA table_info(_users)").all().some((column) => column.name === "used")) {
+    db.exec("ALTER TABLE _users ADD COLUMN used INTEGER NOT NULL DEFAULT 0; UPDATE _users SET used = 1");
+  }
+  // Records belong to these numbers. AUTOINCREMENT never gives one out again, so a new account with the name of
+  // someone who was removed gets nothing of theirs.
+  const nameById = db.prepare("SELECT name FROM _people WHERE id = ?");
+  const anyUser = db.prepare("SELECT 1 FROM _users LIMIT 1");
+  const whoStmt = db.prepare(
+    "SELECT p.id, u.name, u.role FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?",
+  );
+  const failures = new Map();
+  const decoy = randomBytes(16);
+  const find = (name) => db.prepare("SELECT name, role, salt, hash FROM _users WHERE name = ?").get(name);
+
+  function existing(raw) {
+    const user = find(cleanName(raw));
+    if (!user) throw new AccountError(404, "There is no such user.");
+    return user;
+  }
+
+  function forget(name) {
+    db.prepare("DELETE FROM _sessions WHERE name = ?").run(name);
+    db.prepare("DELETE FROM _codes WHERE name = ?").run(name);
+  }
+
+  function code(name) {
+    const value = secret();
+    db.prepare("INSERT INTO _codes VALUES (?, ?, ?)").run(digest(value), name, Date.now() + CODE);
+    return value;
+  }
+
+  function session(name, bearer = false) {
+    const token = secret();
+    db.prepare("DELETE FROM _sessions WHERE expires <= ?").run(Date.now());
+    db.prepare("INSERT INTO _sessions VALUES (?, ?, ?)").run(digest(bearer ? "Bearer " + token : token), name, Date.now() + SESSION);
+    return token;
+  }
+
+  // Counted before the check, so parallel attempts cannot slip past the limit.
+  function count(key, limit) {
+    const now = Date.now();
+    const failed = failures.get(key) ?? { count: 0, until: 0 };
+    if (failed.until > now) throw new AccountError(429, "Too many attempts. Wait a minute and try again.");
+    failed.count += 1;
+    if (failed.count >= limit) failed.until = now + PAUSE;
+    failures.delete(key);
+    failures.set(key, failed);
+    if (failures.size > 10_000) failures.delete(failures.keys().next().value);
+  }
+
+  return {
+    session, forget,
+    invited: (value) => db.prepare("SELECT name FROM _codes WHERE code = ? AND expires > ?").get(digest(value), Date.now())?.name,
+    // Where people reach the app, for the links that `skimra user` prints.
+    address: () => db.prepare("SELECT value FROM _settings WHERE name = 'address'").get()?.value ?? null,
+    setAddress(address) {
+      db.prepare("DELETE FROM _settings WHERE name = 'address'").run();
+      if (address) db.prepare("INSERT INTO _settings VALUES ('address', ?)").run(address);
+    },
+
+    any: () => Boolean(anyUser.get()),
+
+    list: () =>
+      db.prepare("SELECT name, role, hash IS NOT NULL OR identity IS NOT NULL AS ready, used FROM _users JOIN _people USING(name) LEFT JOIN _openid ON person = id ORDER BY name").all(),
+
+    add(raw, role) {
+      const name = cleanName(raw);
+      if (find(name)) throw new AccountError(409, "The user already exists.");
+      db.prepare("INSERT INTO _users (name, role) VALUES (?, ?)").run(name, role);
+      db.prepare("INSERT INTO _people (name) VALUES (?)").run(name);
+      return code(name);
+    },
+
+    nameOf: (id) => nameById.get(id)?.name ?? null,
+    people: () => db.prepare("SELECT p.id, p.name, u.role FROM _people p JOIN _users u ON u.name = p.name ORDER BY p.name").all(),
+
+    setRole(raw, role) {
+      db.prepare("UPDATE _users SET role = ? WHERE name = ?").run(role, existing(raw).name);
+    },
+
+    // Ends every session, and every link that has not been used.
+    signOut: (raw) => forget(existing(raw).name),
+
+    // The old password and all sessions stop working at once.
+    reset(raw) {
+      const { name } = existing(raw);
+      forget(name);
+      db.prepare("DELETE FROM _openid WHERE person = (SELECT id FROM _people WHERE name = ?)").run(name);
+      db.prepare("UPDATE _users SET salt = NULL, hash = NULL WHERE name = ?").run(name);
+      return code(name);
+    },
+
+    remove(raw) {
+      const { name } = existing(raw);
+      forget(name);
+      db.prepare("DELETE FROM _openid WHERE person = (SELECT id FROM _people WHERE name = ?)").run(name);
+      db.prepare("DELETE FROM _people WHERE name = ?").run(name);
+      db.prepare("DELETE FROM _users WHERE name = ?").run(name);
+    },
+
+    who(token) {
+      if (!token) return null;
+      const user = whoStmt.get(digest(token), Date.now());
+      return user ? { id: user.id, name: user.name, role: user.role } : null;
+    },
+
+    logout: (token) => void db.prepare("DELETE FROM _sessions WHERE token = ?").run(digest(token)),
+
+    // `place` is where the visitor comes from, so a stranger cannot lock somebody else out.
+    async login({ name: raw, password }, place = "", bearer = false) {
+      const wrong = new AccountError(401, "Wrong name or password.");
+      if (typeof raw !== "string" || typeof password !== "string") throw wrong;
+      if (password.length > MAX_PASSWORD) throw wrong;
+      let name;
+      try {
+        name = cleanName(raw);
+      } catch {
+        throw wrong;
+      }
+      const attempt = `${place} ${name}`;
+      if (place) count(place, MAX_FAILURES_EACH);
+      count(attempt, MAX_FAILURES);
+
+      const user = find(name);
+      // Unknown names take as long as known ones, so the time does not reveal who has an account.
+      const key = await hash(password, user?.salt ?? decoy);
+      if (!user?.hash || !timingSafeEqual(key, user.hash)) throw wrong;
+      const current = find(name);
+      if (!current?.hash || !timingSafeEqual(current.hash, user.hash)) throw wrong;
+      failures.delete(attempt);
+      if (place) failures.delete(place);
+      return session(name, bearer);
+    },
+
+    async setup({ code: value, password }) {
+      if (typeof password !== "string" || password.length < MIN_PASSWORD) {
+        throw new AccountError(400, `Use at least ${MIN_PASSWORD} characters.`);
+      }
+      if (password.length > MAX_PASSWORD) throw new AccountError(400, "The password is too long.");
+      const used = new AccountError(400, "The link has expired or is already used. Ask for a new one.");
+      const valid = () =>
+        db.prepare("SELECT name FROM _codes WHERE code = ? AND expires > ?").get(digest(value), Date.now());
+      if (!valid()) throw used;
+      const salt = randomBytes(16);
+      const key = await hash(password, salt);
+      // Checked again, because the link may have been used while the hash was computed.
+      const owner = valid();
+      if (!owner) throw used;
+      forget(owner.name);
+      db.prepare("UPDATE _users SET salt = ?, hash = ?, used = 1 WHERE name = ?").run(salt, key, owner.name);
+      for (const key of failures.keys()) if (key.endsWith(` ${owner.name}`)) failures.delete(key);
+      return session(owner.name);
+    },
+  };
+}

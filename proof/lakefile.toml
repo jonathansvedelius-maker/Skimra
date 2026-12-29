@@ -1,0 +1,8 @@
+name = "skimra-proof"
+defaultTargets = ["Skimra", "Owners"]
+
+[[lean_lib]]
+name = "Skimra"
+
+[[lean_lib]]
+name = "Owners"

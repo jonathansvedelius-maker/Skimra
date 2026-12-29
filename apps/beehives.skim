@@ -1,0 +1,82 @@
+app Beehives
+
+theme { color "#ca8a04" font sans density normal }
+
+data Apiary {
+  site: public Text
+  capacity "Max hives": public Int
+  landowner_contact: optional Text
+  unique site "That apiary site is already registered."
+  check capacity >= 1 and capacity <= 100 "Capacity must be between 1 and 100 hives."
+}
+
+data Hive as h {
+  code "Hive code": public Text
+  apiary: public Apiary
+  queen_year: public Int
+  status: public Choice("Strong", "Building", "Queenless", "Swarmed", "Retired") = "Strong"
+  unique code "That hive code is already in use."
+  check queen_year >= 2020 and queen_year <= 2035 "Queen year must be between 2020 and 2035."
+  check count(Hive where apiary == h.apiary and status != "Retired") <= h.apiary.capacity "This apiary is already at hive capacity."
+}
+
+data Inspection {
+  hive: public Hive where status != "Retired"
+  inspected_on "Date": public Date
+  brood: public Choice("Solid", "Spotty", "None")
+  mite_drop "Varroa mites (24h)": public Int
+  supers "Honey supers": public Int
+  note: optional Text
+  check mite_drop >= 0 and mite_drop <= 500 "Mite drop must be between 0 and 500."
+  check supers >= 0 and supers <= 10 "Honey supers must be between 0 and 10."
+}
+
+purpose ApiaryCare {
+  reason "Contact apiary landowners and keep inspection notes"
+  basis "Beekeeping yard management"
+  uses Apiary.landowner_contact, Inspection.note
+}
+
+fn miteAlert(mites: Int) -> Text {
+  if mites >= 10 { return "High varroa - treat soon" }
+  if mites >= 4 { return "Moderate varroa - monitor" }
+  return "Low varroa"
+}
+
+screen Inspections for ApiaryCare {
+  heading "{count(Inspection)} inspections logged"
+  form Inspection "Log inspection"
+  list Inspection by inspected_on down empty "No hive inspections logged yet." {
+    text "{inspected_on} - {hive.code} ({hive.apiary.site}): brood {brood}, {supers} supers"
+    text "Mites: {mite_drop} ({miteAlert(mite_drop)})"
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Edit note" asks supers, note
+    button "Delete" { remove }
+  }
+}
+
+screen Hives {
+  heading "{count(Hive where status != "Retired")} active hives"
+  form Hive "Add hive"
+  list Hive as current by code empty "No hives registered yet." {
+    text "{code} at {apiary.site} - {status} (queen {queen_year})"
+    text "{count(Inspection where hive == current)} inspections"
+    button "Update hive" asks status, queen_year
+    button "Remove" { remove }
+  }
+}
+
+screen Apiaries for ApiaryCare {
+  heading "{count(Apiary)} apiary sites"
+  form Apiary "Add apiary"
+  list Apiary as yard by site empty "No apiaries added yet." {
+    text "{site} - {count(Hive where apiary == yard and status != "Retired")} of {capacity} hives"
+    if landowner_contact != "" {
+      text "Landowner: {landowner_contact}"
+    }
+    button "Edit site" asks capacity, landowner_contact
+    button "Remove" { remove }
+  }
+}

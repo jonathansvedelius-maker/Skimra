@@ -1,0 +1,72 @@
+app Training
+
+roles Coach, Parent
+
+theme { color "#0f5e9c" }
+
+data Athlete {
+  name: Text
+  came: Int = 0
+  missed: Int = 0
+}
+
+data Practice {
+  when: public Text
+  place: public Text
+  focus: public Text
+  cancelled: Bool = false
+}
+
+purpose Attendance {
+  reason "Follow who trains, to plan the sessions and pick teams"
+  basis "Membership of the club"
+  uses Athlete.name
+  who Coach
+}
+
+fn sessions(came: Int, missed: Int) -> Int {
+  return came + missed
+}
+
+screen Roll for Attendance {
+  heading "Roll call"
+  form Athlete "Add athlete"
+  list Athlete empty "No athletes yet." {
+    text name
+    text "Came"
+    text came
+    text "of"
+    text sessions(came, missed)
+    if sessions(came, missed) > 0 and came * 4 >= sessions(came, missed) * 3 {
+      text "Trains regularly"
+    }
+    button "Present" { came = came + 1 }
+    button "Absent" { missed = missed + 1 }
+    button "Left the team" {
+      log("Removed an athlete: " + mask(name))
+      remove
+    }
+  }
+}
+
+screen Practices who Coach, Parent {
+  heading "Coming practices"
+  list Practice empty "No practices planned." {
+    text when
+    text place
+    text focus
+    if cancelled {
+      text "Cancelled"
+    }
+  }
+}
+
+screen Planner who Coach {
+  heading "Plan"
+  form Practice "Add practice"
+  list Practice where not cancelled empty "Nothing planned." {
+    text when
+    text focus
+    button "Cancel practice" { cancelled = true }
+  }
+}

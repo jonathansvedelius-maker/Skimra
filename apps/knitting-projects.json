@@ -1,0 +1,22 @@
+[
+  ["add", "Yarn", { "name": "Merino Soft", "colorway": "Forest Green", "weight": "DK", "skeins_bought": "6" }],
+  ["refuse", "Yarn", { "name": "Merino Soft", "colorway": "Forest Green", "weight": "DK", "skeins_bought": "2" }, "already in your stash"],
+  ["add", "Yarn", { "name": "Alpaca Cloud", "colorway": "Oatmeal", "weight": "Worsted", "skeins_bought": "4" }],
+  ["add", "Project", { "pattern": "Nordic Sweater", "recipient": "Dad", "target_date": "2026-12-20" }],
+  ["add", "Project", { "pattern": "Ribbed Beanie", "recipient": "", "target_date": "" }],
+  ["add", "YarnUse", { "project": "Nordic Sweater", "yarn": "Merino Soft, Forest Green", "skeins": "5" }],
+  ["refuse", "YarnUse", { "project": "Ribbed Beanie", "yarn": "Merino Soft, Forest Green", "skeins": "2" }, "Not enough skeins"],
+  ["add", "YarnUse", { "project": "Ribbed Beanie", "yarn": "Merino Soft, Forest Green", "skeins": "1" }],
+  ["not", "Projects", "Target date: ,"],
+  ["see", "Stash", "0 of 6 skeins free"],
+  ["see", "Projects", "Nordic Sweater - Queued (5 skeins assigned)", "For Dad", "Target date: 2026-12-20"],
+  ["press", "Allocations", "Ribbed Beanie", "Change skeins", { "skeins": "1" }],
+  ["press", "Stash", "Merino Soft", "Buy more", { "skeins_bought": "8" }],
+  ["see", "Stash", "2 of 8 skeins free"],
+  ["press", "Allocations", "Ribbed Beanie", "Unassign"],
+  ["press", "Projects", "Ribbed Beanie", "Update status", { "status": "Finished", "target_date": "2026-11-01" }],
+  ["see", "Projects", "1 active projects"],
+  ["press", "Projects", "Ribbed Beanie", "Remove"],
+  ["press", "Stash", "Alpaca Cloud", "Remove"],
+  ["not", "Stash", "Alpaca Cloud"]
+]

@@ -1,0 +1,37 @@
+app ToolLending
+
+roles Custodian, Technician
+
+data Loan {
+  asset: public Int
+  borrower: Text
+  due: Text
+  returned: Bool = false
+}
+
+purpose Chase {
+  reason "Contact borrowers about tools due back for inspection"
+  uses Loan.borrower, Loan.due
+  who Custodian
+}
+
+screen Counter for Chase {
+  heading "Check asset number against outstanding loans"
+  form Loan "Issue tool"
+  list Loan where not returned empty "All tools returned." {
+    text asset
+    text borrower + " due " + due
+    button "Receive" { returned = true }
+  }
+}
+
+screen Bench who Technician {
+  heading "Returned tools awaiting inspection"
+  list Loan where returned empty "Inspection bench clear." {
+    text asset
+    button "Clear for reuse" {
+      log("Tool inspection passed")
+      remove
+    }
+  }
+}

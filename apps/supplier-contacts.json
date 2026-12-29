@@ -1,0 +1,17 @@
+[
+  ["as", "meg", "Purchasing"],
+  ["add", "Supplier", {"company": "Acorn", "representative": "Cleo", "directLine": "555101", "dispatchLine": "555203"}],
+  ["see", "Directory", "Cleo on 555101"],
+  ["press", "Directory", "Acorn", "Prefer"],
+  ["as", "roy", "Warehouse"],
+  ["absent", "Directory"],
+  ["see", "Deliveries", "Acorn on 555203", "Preferred supplier"],
+  ["not", "Deliveries", "Cleo", "555101"],
+  ["as", "meg", "Purchasing"],
+  ["press", "Directory", "Acorn", "End preferred status"],
+  ["as", "roy", "Warehouse"],
+  ["not", "Deliveries", "Preferred supplier"],
+  ["as", "meg", "Purchasing"],
+  ["press", "Directory", "Acorn", "Remove contact"],
+  ["not", "Directory", "Acorn"]
+]

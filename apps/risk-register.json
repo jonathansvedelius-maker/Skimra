@@ -1,0 +1,19 @@
+[
+  ["as", "kim", "Analyst"],
+  ["refuse", "Risk", {"event": "Leak", "mitigation": "Seal", "likelihood": "1.5", "impact": "5"}, "whole number"],
+  ["add", "Risk", {"event": "Leak", "mitigation": "Seal", "likelihood": "3", "impact": "5"}],
+  ["see", "Matrix", "Critical", "15"],
+  ["press", "Matrix", "Leak", "Mitigation applied"],
+  ["not", "Matrix", "Leak"],
+  ["add", "Risk", {"event": "Cold", "mitigation": "Insulate", "likelihood": "0", "impact": "4"}],
+  ["see", "Matrix", "Invalid rating"],
+  ["not", "Matrix", "Low", "Mitigation applied"],
+  ["press", "Corrections", "Cold", "Remove entry"],
+  ["not", "Matrix", "Invalid rating"],
+  ["press", "Review", "Seal", "Reopen"],
+  ["see", "Matrix", "Leak"],
+  ["add", "Risk", {"event": "Delay", "mitigation": "Buffer", "likelihood": "2", "impact": "3"}],
+  ["see", "Matrix", "Monitor"],
+  ["add", "Risk", {"event": "Wear", "mitigation": "Inspect", "likelihood": "1", "impact": "5"}],
+  ["see", "Matrix", "Low"]
+]

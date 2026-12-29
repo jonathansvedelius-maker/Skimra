@@ -1,0 +1,42 @@
+app GoodsReturns
+
+roles Clerk
+
+data Sale {
+  line "Invoice and line number": Text
+  units: Int
+  price "Unit price": Decimal(2)
+  unique line "Invoice line already recorded."
+  check units > 0 and price > 0.00 "Enter positive units and price."
+}
+
+data ReturnItem as claim {
+  sale: Sale
+  quantity: Int
+  reason: Choice("Damaged", "Wrong item", "Unwanted")
+  credited: personal Bool = false
+  check quantity > 0 "Return at least one unit."
+  check sum(ReturnItem.quantity where sale == claim.sale) <= sale.units "Return exceeds units sold."
+}
+
+purpose GoodsReturnsWork {
+  reason "Prevent duplicate credits for units returned against an invoice line"
+  uses Sale.line, Sale.units, Sale.price, ReturnItem.sale, ReturnItem.quantity, ReturnItem.reason, ReturnItem.credited
+  who Clerk
+}
+
+screen Credits for GoodsReturnsWork {
+  heading "Sales and credits"
+  form Sale "Record invoice line"
+  list Sale as item {
+    text "{line} · {units} sold at {price} each"
+    text "{sum(ReturnItem.quantity where sale == item and credited) * price} credited"
+  }
+  form ReturnItem "Receive goods"
+  list ReturnItem where not credited empty "No credits pending." {
+    text "{sale.line}: {quantity} units · {reason}"
+    text "Credit due: {quantity * sale.price}"
+    button "Correct quantity" asks quantity
+    button "Record credit issued" { credited = true }
+  }
+}

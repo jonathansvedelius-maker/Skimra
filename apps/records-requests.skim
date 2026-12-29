@@ -1,0 +1,56 @@
+app RecordsRequests
+
+roles Registrar, Reviewer
+
+data Request {
+  reference: Text
+  reply_to: Text
+  scope "Records requested": Text
+  deadline: Date
+  sent: personal Bool = false
+  unique reference "Reference already filed."
+}
+
+data Document {
+  request: Request
+  file_code: Text
+  decision: personal Choice("Pending", "Release", "Withhold") = "Pending"
+  unique request, file_code "Document already attached."
+}
+
+purpose RecordsRequestsWork {
+  reason "Track correspondence and deliver reviewed documents to the requester"
+  uses Request.reference, Request.reply_to, Request.scope, Request.deadline, Request.sent, Document.request, Document.file_code, Document.decision
+  who Registrar
+}
+
+screen Register for RecordsRequestsWork {
+  heading "Records requests"
+  form Request "Register request"
+  form Document "Attach document"
+  list Document {
+    text "{request.reference} · {file_code} · {decision}"
+  }
+  list Request as caseRow where not sent by deadline empty "All replies sent." {
+    text "{reference} · {scope} · due {deadline}"
+    text "Reply to {reply_to}"
+    if count(Document where request == caseRow) > 0 and count(Document where request == caseRow and decision == "Pending") == 0 {
+      button "Mark reply sent" { sent = true }
+    }
+  }
+}
+
+purpose Disclosure {
+  reason "Assess documents against the scope without seeing contact details"
+  uses Document.request, Document.file_code, Document.decision, Request.reference, Request.scope
+  who Reviewer
+}
+
+screen Review for Disclosure {
+  heading "Disclosure decisions"
+  list Document where decision == "Pending" empty "Review complete." {
+    text "{request.reference} · {request.scope} · {file_code}"
+    button "Release" { decision = "Release" }
+    button "Withhold" { decision = "Withhold" }
+  }
+}

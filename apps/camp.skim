@@ -1,0 +1,62 @@
+app Camp
+
+roles Leader, Cook
+
+theme { color "#a5561c" density normal }
+
+data Camper {
+  name: Text
+  guardian_phone: Text
+  cabin: public Text
+  allergy: Text
+  arrived: Bool = false
+  served: Bool = false
+}
+
+purpose Safety {
+  reason "Look after the child at camp and reach a guardian"
+  basis "Consent from the guardian"
+  uses Camper.name, Camper.guardian_phone, Camper.allergy
+  who Leader
+}
+
+purpose Meals {
+  reason "Cook food that does not make anyone ill"
+  basis "Consent from the guardian"
+  uses Camper.allergy
+  who Cook
+}
+
+screen Register for Safety {
+  heading "Campers"
+  form Camper "Register camper"
+  list Camper empty "No campers registered." {
+    text name
+    text cabin
+    text guardian_phone
+    text "Allergy"
+    text allergy
+    if arrived {
+      button "Went home" { arrived = false }
+    } else {
+      button "Arrived" {
+        arrived = true
+        log("Arrived in cabin " + cabin + ": " + mask(name))
+      }
+    }
+  }
+}
+
+screen Kitchen for Meals {
+  heading "Allergies at the table"
+  list Camper where arrived and allergy != "None" empty "No allergies to cook for." {
+    text cabin
+    text allergy
+  }
+  list Camper where arrived and not served empty "Everyone has had a plate." {
+    text cabin
+    text "Allergy"
+    text allergy
+    button "Plate served" { served = true }
+  }
+}

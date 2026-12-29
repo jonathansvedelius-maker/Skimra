@@ -1,0 +1,15 @@
+[
+  ["as", "ann", "Dispatcher"],
+  ["add", "Incident", {"location": "Dock", "details": "Oil spill", "callback": "555013", "urgent": true}],
+  ["see", "Response", "Immediate response", "555013"],
+  ["as", "leo", "Investigator"],
+  ["absent", "Response"],
+  ["not", "Review", "Oil spill"],
+  ["as", "ann", "Dispatcher"],
+  ["press", "Response", "Dock", "Mark contained"],
+  ["log", "Incident contained"],
+  ["see", "Response", "No active incidents."],
+  ["as", "leo", "Investigator"],
+  ["see", "Review", "Dock", "Oil spill", "Priority review"],
+  ["not", "Review", "555013"]
+]

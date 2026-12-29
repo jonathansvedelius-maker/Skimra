@@ -1,0 +1,14 @@
+[
+  ["as", "alex", "Purser"],
+  ["add", "Sailing", {"departure": "West 10", "metres": "15", "seats": "6"}],
+  ["add", "Vehicle", {"sailing": "West 10", "plate": "A4", "length": "9", "people": "4"}],
+  ["refuse", "Vehicle", {"sailing": "West 10", "plate": "B4", "length": "7", "people": "1"}, "deck full"],
+  ["refuse", "Vehicle", {"sailing": "West 10", "plate": "B4", "length": "6", "people": "3"}, "Passenger limit"],
+  ["add", "Vehicle", {"sailing": "West 10", "plate": "B4", "length": "6", "people": "2"}],
+  ["see", "Boarding", "0 m free · 0 seats left"],
+  ["press", "Boarding", "B4", "Disembark"],
+  ["see", "Boarding", "6 m free · 2 seats left"],
+  ["press", "Boarding", "West 10", "Close boarding"],
+  ["see", "Boarding", "Final manifest", "A4"],
+  ["refuse", "Vehicle", {"sailing": "West 10", "plate": "B4", "length": "6", "people": "2"}, "cannot be chosen now"]
+]

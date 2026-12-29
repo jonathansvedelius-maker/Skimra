@@ -1,0 +1,20 @@
+[
+  ["add", "Provider", { "name": "CloudBox", "category": "Software", "support_email": "me@example.com" }],
+  ["refuse", "Provider", { "name": "CloudBox", "category": "Software", "support_email": "" }, "already registered"],
+  ["add", "Provider", { "name": "Daily Post", "category": "News", "support_email": "" }],
+  ["refuse", "Plan", { "provider": "CloudBox", "plan_name": "2TB", "monthly_cost": "0", "cycle": "Monthly", "renews_on": "2027-01-15" }, "between 1 and 100000"],
+  ["add", "Plan", { "provider": "CloudBox", "plan_name": "2TB", "monthly_cost": "10", "cycle": "Monthly", "renews_on": "2027-01-15" }],
+  ["add", "Plan", { "provider": "Daily Post", "plan_name": "Digital", "monthly_cost": "15", "cycle": "Yearly", "renews_on": "2027-02-01" }],
+  ["see", "Active", "2 active - 25/month", "CloudBox - 2TB (Monthly)"],
+  ["press", "Active", "CloudBox", "Update cost", { "monthly_cost": "12", "renews_on": "2027-02-15" }],
+  ["see", "Active", "2 active - 27/month", "2027-02-15"],
+  ["press", "Active", "Daily Post", "Cancel plan"],
+  ["see", "Cancelled", "1 cancelled", "Daily Post - Digital"],
+  ["press", "Cancelled", "Daily Post", "Reactivate", { "renews_on": "2027-03-01" }],
+  ["press", "Active", "Daily Post", "Cancel plan"],
+  ["press", "Cancelled", "Daily Post", "Delete"],
+  ["press", "Providers", "CloudBox", "Edit email", { "support_email": "billing@example.com" }],
+  ["see", "Providers", "Account: billing@example.com"],
+  ["press", "Providers", "Daily Post", "Remove"],
+  ["not", "Providers", "Daily Post"]
+]

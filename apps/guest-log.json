@@ -1,0 +1,20 @@
+[
+  ["later", "2099-05-01"],
+  ["as", "kim", "Host"],
+  ["see", "Guests", "No rooms yet.", "Nobody is staying."],
+  ["add", "Room", { "title": "Attic" }],
+  ["add", "Stay", { "room": "Attic", "guest": "Noor Berg" }],
+  ["add", "Stay", { "room": "Attic", "guest": "Ali Lind" }],
+  ["press", "Guests", "Noor Berg", "Has left"],
+  ["see", "Guests", "Left 2099-05-01"],
+  ["later", "30 days"],
+  ["see", "Guests", "Noor Berg"],
+  ["later", "1 day"],
+  ["not", "Guests", "Noor Berg"],
+  ["see", "Guests", "Ali Lind"],
+  ["later", "2100-05-10 08:00"],
+  ["see", "Guests", "Ali Lind", "Attic"],
+  ["press", "Guests", "Ali Lind", "Has left"],
+  ["later", "31 days"],
+  ["see", "Guests", "Nobody is staying.", "No rooms yet."]
+]

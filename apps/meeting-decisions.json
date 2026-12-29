@@ -1,0 +1,16 @@
+[
+  ["as", "eli", "Secretary"],
+  ["add", "Motion", {"number": "31", "proposal": "Open studio"}],
+  ["add", "Motion", {"number": "32", "proposal": "Sell van"}],
+  ["as", "lea", "Chair"],
+  ["absent", "Actions"],
+  ["press", "Ballot", "studio", "Carried"],
+  ["press", "Ballot", "van", "Lost"],
+  ["see", "Ballot", "Voting finished."],
+  ["as", "eli", "Secretary"],
+  ["see", "MinutesBook", "Adopted", "Defeated"],
+  ["add", "FollowUp", {"motionNumber": "31", "assignment": "book studio", "owner": "Alex"}],
+  ["see", "Actions", "31", "Alex to book studio"],
+  ["press", "Actions", "Alex", "Completed"],
+  ["see", "Actions", "No work outstanding."]
+]

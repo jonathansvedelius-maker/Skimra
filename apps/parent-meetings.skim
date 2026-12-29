@@ -1,0 +1,74 @@
+app ParentMeetings
+
+roles Teacher, Guardian
+
+theme { color "#155e63" density normal }
+
+data Slot {
+  label "Time slot": public Text
+  day: public Date
+  teacher: Text = me
+  unique label "This time is already offered."
+}
+
+data Meeting as meeting {
+  slot: Slot where day > today
+  child "Child's name": Text
+  topic "What you want to talk about": optional Text
+  language "Interpreter language": optional Text
+  guardian: Text = me
+  unique slot "That time was just taken."
+  check meeting.slot.day > today "That day has passed."
+  check count(Meeting where child == meeting.child and slot.teacher == meeting.slot.teacher) <= 1 "Your child already has a time with this teacher."
+}
+
+purpose Offer {
+  reason "Offer times and prepare for each conversation"
+  basis "School duty to inform guardians"
+  uses Slot.teacher, Meeting.slot, Meeting.child, Meeting.topic, Meeting.language
+  who Teacher
+}
+
+purpose Request {
+  reason "Book a conversation about your own child"
+  basis "School duty to inform guardians"
+  uses Slot.teacher, Meeting.slot, Meeting.child, Meeting.topic, Meeting.language, Meeting.guardian
+  who Guardian
+}
+
+screen MySlots for Offer {
+  heading "Your times"
+  form Slot "Offer a time"
+  list Slot as s where teacher == me by day empty "You offer no times." {
+    text "{label}, {day}"
+    if count(Meeting where slot == s) == 0 {
+      text "Free"
+      button "Withdraw time" { remove }
+    }
+  }
+  list Meeting where slot.teacher == me empty "No bookings yet." {
+    text "{slot.label}: {child}"
+    text topic
+    if language != "" {
+      text "Interpreter: {language}"
+    }
+  }
+}
+
+screen Book for Request {
+  heading "Meet the teacher"
+  list Slot as s where day > today by day empty "No times offered." {
+    text "{label} with {teacher}"
+    if count(Meeting where slot == s) == 0 {
+      text "Free"
+    } else {
+      text "Taken"
+    }
+  }
+  form Meeting "Book"
+  list Meeting where guardian == me empty "You have no booking." {
+    text "{slot.label} for {child}"
+    button "Edit notes" asks topic, language
+    button "Cancel meeting" { remove }
+  }
+}

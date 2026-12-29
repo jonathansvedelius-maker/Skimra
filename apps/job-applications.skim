@@ -1,0 +1,44 @@
+app JobApplications
+
+roles Recruiter, Panel
+
+data Candidate {
+  reference: public Int
+  applicant: Text
+  email: Text
+  portfolio: Text
+  stage: Text = "Screening"
+}
+
+purpose Coordinate {
+  reason "Match applications to candidates and send interview invitations"
+  uses Candidate.applicant, Candidate.email, Candidate.portfolio
+  who Recruiter
+}
+
+purpose Assess {
+  reason "Assess work samples by reference number for interview selection"
+  uses Candidate.portfolio
+  who Panel
+}
+
+screen Intake for Coordinate {
+  heading "Assign a reference and paste a de-identified sample"
+  form Candidate "Register applicant"
+  list Candidate where stage != "Screening" {
+    text reference
+    text applicant + " <" + email + ">"
+    text stage
+    button "Erase after retention period" { remove }
+  }
+}
+
+screen Samples for Assess {
+  heading "Work samples"
+  list Candidate where stage == "Screening" empty "Selection complete." {
+    text reference
+    text portfolio
+    button "Invite" { stage = "Interview" }
+    button "Decline" { stage = "Unsuccessful" }
+  }
+}

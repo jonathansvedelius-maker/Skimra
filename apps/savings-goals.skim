@@ -1,0 +1,62 @@
+app SavingsGoals
+
+theme { color "#047857" font sans density normal }
+
+data Goal {
+  name: Text
+  target "Target amount": Int
+  deadline "Target date": Date
+  priority: public Choice("Essential", "Important", "Wish")
+  paused: personal Bool = false
+  unique name "You already have a savings goal with that name."
+  check target >= 100 and target <= 10000000 "Target must be between 100 and 10000000."
+}
+
+data Deposit {
+  goal: Goal where not paused
+  deposited_on "Date": Date
+  amount: Int
+  note: optional Text
+  check amount >= 1 and amount <= 1000000 "Deposit must be between 1 and 1000000."
+}
+
+purpose PersonalSavings {
+  reason "Track personal savings targets and deposits over time"
+  basis "Personal household financial planning"
+  uses Goal.name, Goal.target, Goal.deadline, Goal.paused, Deposit.goal, Deposit.deposited_on, Deposit.amount, Deposit.note
+}
+
+fn progressLabel(saved: personal Int, target: personal Int) -> personal Text {
+  if saved >= target { return "Reached" }
+  return "{target - saved} left to save"
+}
+
+screen Goals for PersonalSavings {
+  heading "Total saved: {sum(Deposit.amount)}"
+  form Goal "Add goal"
+  list Goal as g by deadline empty "No savings goals yet." {
+    text "{name} ({priority}) - target {target} by {deadline}"
+    text "Saved {sum(Deposit.amount where goal == g)} ({progressLabel(sum(Deposit.amount where goal == g), target)})"
+    if paused {
+      text "Paused"
+      button "Resume" { paused = false }
+    } else {
+      button "Pause" { paused = true }
+    }
+    button "Edit target" asks target, deadline
+    button "Remove" { remove }
+  }
+}
+
+screen Deposits for PersonalSavings {
+  heading "{count(Deposit)} deposits"
+  form Deposit "Record deposit"
+  list Deposit by deposited_on down empty "No deposits recorded yet." {
+    text "{deposited_on}: +{amount} toward {goal.name}"
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Edit amount" asks amount, note
+    button "Delete" { remove }
+  }
+}

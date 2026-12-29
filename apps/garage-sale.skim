@@ -1,0 +1,107 @@
+app GarageSale
+
+theme { color "#d97706" font sans density compact }
+
+roles Seller, Cashier
+
+data Listing {
+  title: public Text
+  category: public Text
+  askPrice: public Int
+  price: public Int
+  qty: public Int
+  negotiable: public Bool
+  soldQty: Int = 0
+}
+
+data HoldRequest {
+  itemTitle: public Text
+  buyerName: Text
+  buyerPhone: Text
+  deposit: public Int
+  pickedUp: Bool = false
+}
+
+purpose PickupHold {
+  reason "Contact buyers who placed a deposit to hold an item for pickup"
+  basis "Buyer pickup arrangement"
+  uses HoldRequest.buyerName, HoldRequest.buyerPhone
+  who Cashier
+}
+
+fn revenue(item: Listing) -> Int {
+  return item.price * item.soldQty
+}
+
+fn discount(item: Listing) -> Int {
+  return item.askPrice - item.price
+}
+
+fn priceTag(item: Listing) -> Text {
+  if item.price < item.askPrice { return "Reduced" }
+  if item.negotiable { return "Open to offers" }
+  return "Firm price"
+}
+
+screen Stock who Seller {
+  heading "Sale inventory"
+  form Listing "Add item"
+  list Listing where qty > 0 empty "Nothing left in stock." {
+    text title + " (" + category + ")"
+    text priceTag(it)
+    text price
+    text qty
+    if negotiable and price > 5 {
+      button "Discount -5" { price = price - 5 }
+    }
+    button "Add 1" { qty = qty + 1 }
+    if soldQty == 0 {
+      button "Withdraw" { remove }
+    }
+  }
+}
+
+screen Register who Cashier {
+  heading "Cashier register"
+  list Listing where qty > 0 empty "Everything is sold out." {
+    text title + " (" + category + ")"
+    text priceTag(it)
+    text price
+    text qty
+    button "Sell 1" {
+      qty = qty - 1
+      soldQty = soldQty + 1
+      log("Sold: " + title)
+    }
+  }
+}
+
+screen Holds for PickupHold {
+  heading "Pickup holds"
+  form HoldRequest "Hold item"
+  list HoldRequest where not pickedUp empty "No active holds." {
+    text itemTitle
+    text buyerName
+    text buyerPhone
+    text deposit
+    button "Picked up" {
+      pickedUp = true
+      log("Pickup completed for " + mask(buyerName) + " " + mask(buyerPhone))
+    }
+    button "Cancel hold" { remove }
+  }
+}
+
+screen Sales who Seller, Cashier {
+  heading "Sales summary"
+  list Listing where soldQty > 0 empty "No sales recorded yet." {
+    text title
+    text soldQty
+    text revenue(it)
+    text discount(it)
+    button "Refund 1" {
+      soldQty = soldQty - 1
+      qty = qty + 1
+    }
+  }
+}

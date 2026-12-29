@@ -1,0 +1,21 @@
+[
+  ["add", "Camera", { "model": "Nikon FM2", "serial": "7741022", "format": "35mm" }],
+  ["refuse", "Camera", { "model": "Nikon FM2n", "serial": "7741022", "format": "35mm" }, "serial number is already registered"],
+  ["add", "Camera", { "model": "Hasselblad 500C", "serial": "UH-8812", "format": "120" }],
+  ["refuse", "FilmRoll", { "camera": "Nikon FM2", "stock": "Tri-X", "iso": "10", "exposures": "36", "loaded_on": "2026-04-01", "lab_note": "" }, "between 25 and 6400"],
+  ["add", "FilmRoll", { "camera": "Nikon FM2", "stock": "Kodak Tri-X", "iso": "400", "exposures": "36", "loaded_on": "2026-04-01", "lab_note": "" }],
+  ["refuse", "FilmRoll", { "camera": "Nikon FM2", "stock": "Portra 400", "iso": "400", "exposures": "36", "loaded_on": "2026-04-02", "lab_note": "" }, "already has a loaded roll"],
+  ["add", "FilmRoll", { "camera": "Hasselblad 500C", "stock": "Ilford HP5", "iso": "400", "exposures": "12", "loaded_on": "2026-04-02", "lab_note": "Push +1 stop" }],
+  ["see", "ActiveRolls", "2 active rolls", "Kodak Tri-X (ISO 400, 36 exp)", "Push +1 stop"],
+  ["press", "ActiveRolls", "Kodak Tri-X", "Edit note", { "lab_note": "Develop in D-76" }],
+  ["press", "ActiveRolls", "Kodak Tri-X", "Finish roll"],
+  ["press", "ActiveRolls", "Kodak Tri-X", "Send to lab"],
+  ["press", "ActiveRolls", "Kodak Tri-X", "Mark scanned"],
+  ["see", "Archive", "1 scanned rolls", "Kodak Tri-X ISO 400", "Develop in D-76"],
+  ["press", "Archive", "Kodak Tri-X", "Delete"],
+  ["press", "ActiveRolls", "Ilford HP5", "Discard"],
+  ["press", "Cameras", "Hasselblad 500C", "Edit model", { "model": "Hasselblad 500C/M" }],
+  ["see", "Cameras", "Hasselblad 500C/M"],
+  ["press", "Cameras", "Hasselblad 500C/M", "Remove"],
+  ["not", "Cameras", "Hasselblad"]
+]

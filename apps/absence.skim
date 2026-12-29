@@ -1,0 +1,81 @@
+app Absence
+
+roles Guardian, Teacher, Office
+
+theme { color "#1d4f73" }
+
+data Absence {
+  pupil: Text
+  group: public Text
+  day: public Text
+  reason: Text
+  seen: Bool = false
+  checked: Bool = false
+  valid: Bool = false
+}
+
+purpose Report {
+  reason "Tell the school that a pupil stays at home today"
+  basis "Duty to report school absence"
+  uses Absence.pupil, Absence.reason
+  who Guardian
+}
+
+purpose Rollcall {
+  reason "Know which pupils not to look for in class"
+  uses Absence.pupil
+  who Teacher
+}
+
+purpose Followup {
+  reason "Decide whether an absence has an accepted cause"
+  basis "Duty to follow up school absence"
+  uses Absence.pupil, Absence.reason
+  who Office
+}
+
+screen Send for Report {
+  heading "Report absence"
+  form Absence "Send report"
+}
+
+screen Today for Rollcall {
+  heading "Away today"
+  list Absence where not seen empty "No new absences." {
+    text pupil
+    text group
+    text day
+    button "Noted" { seen = true }
+  }
+}
+
+screen Review for Followup {
+  heading "To decide"
+  list Absence where not checked empty "Nothing to decide." {
+    text pupil
+    text group
+    text reason
+    button "Accept" {
+      checked = true
+      valid = true
+    }
+    button "Not accepted" { checked = true }
+  }
+}
+
+screen Archive for Followup {
+  heading "Decided"
+  list Absence where checked empty "No decisions yet." {
+    text pupil
+    text day
+    if valid {
+      text "Accepted"
+    } else {
+      text "Unexplained"
+    }
+    button "Remove" {
+      log("Removed an absence record for " + mask(pupil))
+      remove
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  ["as", "nils", "Nurse"],
+  ["add", "Donor", { "name": "Karin Holm", "personal_number": "D-100", "phone": "070-100", "group": "O-", "may_call": true }],
+  ["refuse", "Donor", { "name": "Other Person", "personal_number": "d-100", "phone": "070-101", "group": "A+", "may_call": true }, "already registered"],
+  ["add", "Donor", { "name": "Jon Lind", "personal_number": "D-200", "phone": "070-200", "group": "A+", "may_call": false }],
+  ["refuse", "Donation", { "donor": "Karin Holm", "given": "9999-01-01" }, "cannot be in the future"],
+  ["see", "Donors", "O-, card D-100", "0 donations"],
+  ["as", "cia", "Coordinator"],
+  ["absent", "Donors"],
+  ["absent", "Donations"],
+  ["see", "CallList", "O-: Karin Holm", "070-100"],
+  ["not", "CallList", "Jon Lind", "D-100"],
+  ["as", "nils", "Nurse"],
+  ["press", "Donors", "Jon Lind", "Defer", { "deferred": "9999-01-01" }],
+  ["see", "Donors", "Deferred until 9999-01-01"],
+  ["refuse", "Donation", { "donor": "Jon Lind", "given": "2020-05-05" }, "is deferred"],
+  ["add", "Donation", { "donor": "Karin Holm", "given": "2020-05-05" }],
+  ["stop", "Donors", "Karin Holm", "Erase donor", "used in Donation"],
+  ["press", "Donations", "Karin Holm", "Recorded by mistake"],
+  ["press", "Donors", "Jon Lind", "Erase donor"],
+  ["not", "Donors", "Jon Lind"],
+  ["see", "Donations", "No donations recorded."]
+]

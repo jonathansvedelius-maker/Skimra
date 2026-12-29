@@ -1,0 +1,84 @@
+app MovingBoxes
+
+theme { color "#92400e" font sans density compact }
+
+data Box {
+  label: public Text
+  room: public Text
+  boxNo: public Int
+  weightKg: public Int
+  fragile: public Bool
+  stage: Int = 0
+}
+
+fn liftWarning(weightKg: Int, fragile: Bool) -> Text {
+  if weightKg > 20 and fragile { return "Two-person lift - fragile" }
+  if weightKg > 20 { return "Two-person lift" }
+  if fragile { return "Handle with care" }
+  return "Standard lift"
+}
+
+fn logMove(label: Text, status: Text) uses log {
+  log("Fragile box " + label + ": " + status)
+}
+
+screen Packing {
+  heading "Packing boxes"
+  form Box "Add box"
+  list Box where stage == 0 empty "No boxes waiting to pack." {
+    text label + " -> " + room
+    text boxNo
+    text weightKg
+    text liftWarning(weightKg, fragile)
+    button "+2 kg" { weightKg = weightKg + 2 }
+    if not fragile {
+      button "Mark fragile" { fragile = true }
+    }
+    button "Load on truck" {
+      stage = 1
+      if fragile { logMove(label, "loaded") }
+    }
+  }
+}
+
+screen InTruck {
+  heading "Loaded in truck"
+  list Box where stage == 1 empty "Truck is empty." {
+    text label + " -> " + room
+    text boxNo
+    text liftWarning(weightKg, fragile)
+    button "Back to packing" { stage = 0 }
+    button "Deliver & unpack" {
+      stage = 2
+      if fragile { logMove(label, "unpacked") }
+    }
+  }
+}
+
+screen Unpacked {
+  heading "Unpacked boxes"
+  list Box where stage == 2 empty "Nothing unpacked yet." {
+    text label + " -> " + room
+    text boxNo
+    button "Reuse box" { stage = 0 }
+    button "Recycle" { remove }
+  }
+}
+
+screen FragileWatch {
+  heading "Fragile boxes in transit"
+  list Box where fragile and stage < 2 empty "All fragile boxes are safely unpacked." {
+    text label + " -> " + room
+    text boxNo
+    text weightKg
+    if stage == 0 {
+      text "Still packing"
+    } else {
+      text "In the truck"
+    }
+    button "Confirm safe" {
+      stage = 2
+      logMove(label, "confirmed safe")
+    }
+  }
+}

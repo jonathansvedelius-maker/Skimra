@@ -1,0 +1,65 @@
+app VinylLoans
+
+theme { color "#18181b" font sans density normal }
+
+data Record {
+  title: public Text
+  artist: public Text
+  year: public Int
+  format: public Choice("LP", "EP", "7-inch", "Box Set")
+  condition: public Choice("Mint", "Near Mint", "VG+", "Good")
+  shelf_code: public Text
+  unique shelf_code "That shelf code is already assigned."
+  check year >= 1940 and year <= 2030 "Release year must be between 1940 and 2030."
+}
+
+data RecordLoan as loan {
+  record: Record
+  friend "Lent to": Text
+  lent_on: Date
+  return_by: Date
+  returned: personal Bool = false
+  check return_by > lent_on "Return date must be after the lent date."
+  check count(RecordLoan where record == loan.record and not returned) <= 1 "This record is already lent out."
+}
+
+purpose FriendLoans {
+  reason "Remember which friend borrowed a vinyl record and when it is due back"
+  basis "Personal collection tracking"
+  uses RecordLoan.record, RecordLoan.friend, RecordLoan.lent_on, RecordLoan.return_by, RecordLoan.returned
+}
+
+screen Collection for FriendLoans {
+  heading "{count(Record)} records ({count(RecordLoan where not returned)} lent out)"
+  form Record "Add record"
+  list Record as r by artist empty "No vinyl records catalogued yet." {
+    text "{artist} - {title} ({year}, {format})"
+    text "Shelf {shelf_code} - {condition}"
+    if count(RecordLoan where record == r and not returned) > 0 {
+      text "Currently lent out"
+    } else {
+      text "On shelf"
+    }
+    button "Update condition" asks condition, shelf_code
+    button "Remove" { remove }
+  }
+}
+
+screen ActiveLoans for FriendLoans {
+  heading "{count(RecordLoan where not returned)} active loans"
+  form RecordLoan "Lend record"
+  list RecordLoan where not returned by return_by empty "All records are on the shelf." {
+    text "{record.artist} - {record.title} lent to {friend}"
+    text "Lent {lent_on}, due back {return_by}"
+    button "Extend" asks return_by
+    button "Returned" { returned = true }
+  }
+}
+
+screen LoanHistory for FriendLoans {
+  heading "{count(RecordLoan where returned)} returned loans"
+  list RecordLoan where returned by return_by down empty "No returned loans yet." {
+    text "{record.title} - borrowed by {friend} ({lent_on} to {return_by})"
+    button "Delete record" { remove }
+  }
+}

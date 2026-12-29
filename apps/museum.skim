@@ -1,0 +1,66 @@
+app Museum
+
+theme { color "#5a4a2a" font serif }
+
+data Piece {
+  title: public Text
+  maker: public Text
+  year: public Int
+  room: public Text
+  donor: Text
+  shown: Bool = false
+  loaned: Bool = false
+}
+
+purpose Provenance {
+  reason "Show who gave each object, for the deed of gift"
+  basis "Deed of gift signed by the donor"
+  uses Piece.donor
+}
+
+fn era(year: Int) -> Text {
+  if year < 1500 { return "Medieval or older" }
+  if year < 1800 { return "Early modern" }
+  if year < 1900 { return "Nineteenth century" }
+  return "Modern"
+}
+
+screen Catalogue {
+  heading "On display"
+  list Piece where shown empty "Nothing is on display." {
+    text title
+    text maker
+    text year
+    text era(year)
+    text room
+  }
+  heading "Older than 1800 and on display"
+  list Piece where shown and year < 1800 empty "No older objects are out." {
+    text title
+  }
+}
+
+screen Accessions for Provenance {
+  heading "Collection"
+  form Piece "Register object"
+  list Piece empty "The collection is empty." {
+    text title
+    text "Given by"
+    text donor
+    if loaned {
+      text "Out on loan"
+      button "Returned" { loaned = false }
+    } else if shown {
+      button "Take down" {
+        shown = false
+        log("Taken down: " + title)
+      }
+    } else {
+      button "Put on display" {
+        shown = true
+        log("On display: " + title)
+      }
+      button "Lend out" { loaned = true }
+    }
+  }
+}

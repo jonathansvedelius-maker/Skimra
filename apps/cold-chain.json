@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Receiver"],
+  ["refuse", "Product", {"label": "Milk", "low": "6", "high": "2"}, "Minimum exceeds"],
+  ["add", "Product", {"label": "Milk", "low": "2", "high": "6"}],
+  ["add", "Batch", {"lot": "L1", "product": "Milk", "temperature": "7"}],
+  ["see", "Intake", "Hold outside normal stock"],
+  ["press", "Intake", "L1", "Reject lot"],
+  ["add", "Batch", {"lot": "L2", "product": "Milk", "temperature": "6"}],
+  ["press", "Intake", "L2", "Put away"],
+  ["see", "Intake", "L1 · 7 °C · Rejected", "L2 · 6 °C · Stored", "No lots waiting."]
+]

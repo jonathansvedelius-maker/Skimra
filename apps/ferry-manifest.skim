@@ -1,0 +1,44 @@
+app FerryManifest
+
+roles Purser
+
+data Sailing {
+  departure "Sailing ID": Text
+  metres "Vehicle lane metres": Int
+  seats "Passenger limit": Int
+  closed: personal Bool = false
+  unique departure "Sailing already listed."
+  check metres > 0 and seats > 0 "Enter positive capacities."
+}
+
+data Vehicle as party {
+  sailing: Sailing where not closed
+  plate: Text
+  length "Metres including trailer": Int
+  people "People including driver": Int
+  unique sailing, plate "Vehicle already on manifest."
+  check length > 0 and people > 0 "Include the vehicle and driver."
+  check sum(Vehicle.length where sailing == party.sailing) <= sailing.metres "Vehicle deck full."
+  check sum(Vehicle.people where sailing == party.sailing) <= sailing.seats "Passenger limit exceeded."
+}
+
+purpose FerryManifestWork {
+  reason "Check vehicle deck length and passenger limits before closing a sailing"
+  uses Sailing.departure, Sailing.metres, Sailing.seats, Sailing.closed, Vehicle.sailing, Vehicle.plate, Vehicle.length, Vehicle.people
+  who Purser
+}
+
+screen Boarding for FerryManifestWork {
+  heading "Sailings"
+  form Sailing "Open boarding"
+  list Sailing as trip {
+    text "{departure} · {metres - sum(Vehicle.length where sailing == trip)} m free · {seats - sum(Vehicle.people where sailing == trip)} seats left"
+    if not closed { button "Close boarding" { closed = true } }
+    if closed { text "Final manifest" }
+  }
+  form Vehicle "Board vehicle"
+  list Vehicle by plate {
+    text "{sailing.departure} · {plate} · {length} m · {people} aboard"
+    if not sailing.closed { button "Disembark" { remove } }
+  }
+}

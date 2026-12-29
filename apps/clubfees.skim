@@ -1,0 +1,75 @@
+app ClubFees
+
+roles Treasurer, Board
+
+data Member {
+  name: Text
+  email: Text
+  fee: public Int
+  siblings: Int
+  paid: Int = 0
+  reminders: Int = 0
+}
+
+purpose Collect {
+  reason "Collect the yearly membership fee from each member"
+  basis "Membership of the club"
+  uses Member.name, Member.email, Member.siblings
+  who Treasurer
+}
+
+purpose Totals {
+  reason "Follow how much each fee has brought in"
+  uses Member.siblings
+  who Board
+}
+
+fn due(fee: Int, siblings: personal Int) -> personal Int {
+  return fee - siblings * 100
+}
+
+screen Register for Collect {
+  heading "Members"
+  form Member "Add member"
+  list Member empty "No members yet." {
+    text name
+    text email
+    text "Left to pay"
+    text due(fee, siblings) - paid
+    text "Reminders"
+    text reminders
+    button "Received 100" { paid = paid + 100 }
+    button "Reminder sent" {
+      reminders = reminders + 1
+      log("Reminder sent to " + mask(email))
+    }
+    if paid > 0 {
+      button "Undo 100" { paid = paid - 100 }
+    }
+  }
+}
+
+screen Settled for Collect {
+  heading "Paid in full"
+  list Member where paid >= fee - siblings * 100 empty "Nobody has paid yet." {
+    text name
+    text "Paid"
+    text paid
+    if paid > due(fee, siblings) {
+      text "To refund"
+      text paid - due(fee, siblings)
+    }
+  }
+}
+
+screen Ledger for Totals {
+  heading "Fees"
+  list Member empty "No members." {
+    text "Fee"
+    text fee
+    text "After discount"
+    text due(fee, siblings)
+    text "Paid"
+    text paid
+  }
+}

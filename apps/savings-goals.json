@@ -1,0 +1,18 @@
+[
+  ["refuse", "Goal", { "name": "Emergency Fund", "target": "50", "deadline": "2027-06-01", "priority": "Essential" }, "between 100 and 10000000"],
+  ["add", "Goal", { "name": "Emergency Fund", "target": "10000", "deadline": "2027-06-01", "priority": "Essential" }],
+  ["add", "Goal", { "name": "Japan Trip", "target": "2500", "deadline": "2027-10-01", "priority": "Wish" }],
+  ["add", "Deposit", { "goal": "Emergency Fund", "deposited_on": "2026-04-01", "amount": "4000", "note": "Tax refund" }],
+  ["add", "Deposit", { "goal": "Emergency Fund", "deposited_on": "2026-05-01", "amount": "6000", "note": "" }],
+  ["see", "Goals", "Total saved: 10000", "Saved 10000 (Reached)"],
+  ["press", "Goals", "Japan Trip", "Pause"],
+  ["refuse", "Deposit", { "goal": "Japan Trip", "deposited_on": "2026-05-02", "amount": "500", "note": "" }, "cannot be chosen now"],
+  ["press", "Goals", "Japan Trip", "Resume"],
+  ["press", "Goals", "Japan Trip", "Edit target", { "target": "3000", "deadline": "2027-12-01" }],
+  ["see", "Goals", "target 3000 by 2027-12-01"],
+  ["press", "Deposits", "Tax refund", "Edit amount", { "amount": "4500", "note": "Updated refund" }],
+  ["see", "Deposits", "+4500 toward Emergency Fund", "Updated refund"],
+  ["press", "Deposits", "Updated refund", "Delete"],
+  ["press", "Goals", "Japan Trip", "Remove"],
+  ["not", "Goals", "Japan Trip"]
+]

@@ -1,0 +1,41 @@
+app Freelance
+
+data Job {
+  title: public Text
+  kind "Type of work": public Choice("Design", "Code", "Advice")
+  due "Deliver by": public optional Date
+  price "Price in kronor": public Int
+  hours: public Int = 0
+  status: Choice("Planned", "Doing", "Paid") = "Planned"
+}
+
+fn timing(due: Date) -> Text {
+  if due < today { return "Late since {due}" }
+  if due == today { return "Due today" }
+  if due > today { return "{due - today} days left" }
+  return "No date"
+}
+
+screen Jobs {
+  heading "{count(Job where status != "Paid")} open jobs"
+  form Job "Add job"
+  list Job where status != "Paid" by due empty "No open jobs." {
+    text title
+    text "{kind}, {status}"
+    text timing(due)
+    if status == "Planned" {
+      button "Start" { status = "Doing" }
+    }
+    button "Change" asks title, due, price
+    button "Paid" asks hours { status = "Paid" }
+  }
+}
+
+screen Income {
+  heading "{sum(Job.price where status == "Paid")} kronor"
+  text "Still to come: {sum(Job.price where status != "Paid")} kronor"
+  list Job where status == "Paid" by title empty "Nothing is paid yet." {
+    text title
+    text "{price} kronor for {hours} hours"
+  }
+}

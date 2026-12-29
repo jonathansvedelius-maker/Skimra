@@ -1,0 +1,22 @@
+[
+  ["as", "sek", "Secretary"],
+  ["refuse", "Item", { "meeting": "March board", "number": "1", "decision": "Paint the clubhouse", "owner": "" }, "Fill in owner"],
+  ["add", "Item", { "meeting": "March board", "number": "1", "decision": "Paint the clubhouse", "owner": "Rolf Ask" }],
+  ["add", "Item", { "meeting": "March board", "number": "2", "decision": "Typo", "owner": "Nobody" }],
+  ["press", "Draft", "Typo", "Strike out"],
+  ["as", "med", "Member"],
+  ["absent", "Draft"],
+  ["absent", "Actions"],
+  ["see", "Archive", "No approved minutes."],
+  ["not", "Archive", "Paint the clubhouse"],
+  ["as", "sek", "Secretary"],
+  ["press", "Draft", "Paint the clubhouse", "Approve"],
+  ["log", "Approved item in March board"],
+  ["see", "Actions", "March board | Paint the clubhouse | Rolf Ask"],
+  ["as", "med", "Member"],
+  ["see", "Archive", "March board | Item | 1 | Paint the clubhouse"],
+  ["not", "Archive", "Rolf Ask"],
+  ["as", "sek", "Secretary"],
+  ["press", "Actions", "Rolf Ask", "Done"],
+  ["see", "Actions", "Everything is done."]
+]

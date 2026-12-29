@@ -1,0 +1,78 @@
+app PetCare
+
+theme { color "#65a30d" font sans density normal }
+
+data Pet {
+  name: public Text
+  species: public Text
+  targetMeals: public Int
+  vetPhone: Text
+  mealsToday: Int = 0
+  walked: Bool = false
+}
+
+data Supply {
+  item: public Text
+  bagsLeft: public Int
+  reorderAt: public Int
+}
+
+purpose VetEmergency {
+  reason "Store and dial the veterinarian phone number in an emergency"
+  basis "Pet owner care records"
+  uses Pet.vetPhone
+}
+
+fn mealStatus(pet: Pet) -> Text {
+  if pet.mealsToday >= pet.targetMeals { return "Fed for today" }
+  return "Still hungry"
+}
+
+screen DailyCare {
+  heading "Daily pet care"
+  list Pet empty "No pets registered yet." {
+    text name + " (" + species + ")"
+    text mealStatus(it)
+    text mealsToday
+    if mealsToday < targetMeals {
+      button "Feed" { mealsToday = mealsToday + 1 }
+    }
+    if not walked {
+      button "Walked" { walked = true }
+    }
+    button "New day" {
+      mealsToday = 0
+      walked = false
+    }
+  }
+}
+
+screen VetContacts for VetEmergency {
+  heading "Pets and vet contacts"
+  form Pet "Register pet"
+  list Pet empty "No pets registered yet." {
+    text name + " (" + species + ")"
+    text vetPhone
+    button "Log vet call" {
+      log("Called vet " + mask(vetPhone) + " for " + name)
+    }
+    button "Remove pet" { remove }
+  }
+}
+
+screen Supplies {
+  heading "Pet supplies"
+  form Supply "Add supply"
+  list Supply empty "No supplies tracked." {
+    text item
+    text bagsLeft
+    if bagsLeft <= reorderAt {
+      text "Order more soon"
+    }
+    if bagsLeft > 0 {
+      button "Open bag" { bagsLeft = bagsLeft - 1 }
+    }
+    button "Buy +2" { bagsLeft = bagsLeft + 2 }
+    button "Remove" { remove }
+  }
+}

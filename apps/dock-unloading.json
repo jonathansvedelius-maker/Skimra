@@ -1,0 +1,12 @@
+[
+  ["as", "alex", "Dispatcher"],
+  ["add", "Bay", {"code": "East", "capacity": "8"}],
+  ["add", "Bay", {"code": "West", "capacity": "5"}],
+  ["add", "Truck", {"trailer": "T1", "bay": "East", "pallets": "5"}],
+  ["refuse", "Truck", {"trailer": "T2", "bay": "East", "pallets": "4"}, "Too few"],
+  ["see", "Yard", "East: 3 spaces free"],
+  ["press", "Yard", "T1", "Move trailer", {"bay": "West"}],
+  ["see", "Yard", "East: 8 spaces free", "West: 0 spaces free"],
+  ["press", "Yard", "T1", "Check out"],
+  ["see", "Yard", "Yard clear.", "West: 5 spaces free"]
+]

@@ -1,0 +1,94 @@
+app HairSalon
+
+theme { color "#831843" font sans density normal }
+
+roles Reception, Stylist
+
+data Service {
+  name: public Text
+  minutes "Duration (min)": public Int
+  price: public Int
+  unique name "That service is already on the price list."
+  check minutes >= 15 and minutes <= 240 "Duration must be between 15 and 240 minutes."
+  check price >= 50 and price <= 10000 "Price must be between 50 and 10000."
+}
+
+data StylistProfile {
+  name: public Text
+  specialty: public Choice("Cut", "Color", "Styling", "All-round")
+  active: Bool = true
+  unique name "That stylist is already listed."
+}
+
+data Appointment {
+  day: Date
+  slot: Choice("09:00", "10:30", "13:00", "14:30", "16:00")
+  stylist: public StylistProfile where active
+  service: public Service
+  client_name "Client": Text
+  client_phone "Phone": Text
+  booked_by: Text = me
+  status: personal Choice("Booked", "Checked in", "Completed", "Cancelled") = "Booked"
+  unique stylist, day, slot where status != "Cancelled" "That stylist is already booked for that slot."
+  check day >= today "Choose today or a future date."
+}
+
+purpose BookingDesk {
+  reason "Book hair salon appointments and reach clients if a slot changes"
+  basis "Service booking agreement with client"
+  uses Appointment.day, Appointment.slot, Appointment.client_name, Appointment.client_phone, Appointment.booked_by, Appointment.status
+  who Reception
+}
+
+purpose ChairSchedule {
+  reason "Show stylists their scheduled appointments and client names"
+  basis "Service delivery"
+  uses Appointment.day, Appointment.slot, Appointment.client_name, Appointment.status
+  who Stylist
+}
+
+screen Bookings for BookingDesk {
+  heading "{count(Appointment where status != "Completed" and status != "Cancelled")} open bookings"
+  form Appointment "Book appointment"
+  list Appointment where status != "Completed" and status != "Cancelled" by day empty "No open appointments." {
+    text "{day} {slot} - {stylist.name}: {service.name} ({service.price})"
+    text "Client: {client_name} ({client_phone}) - {status} (booked by {booked_by})"
+    if status == "Booked" {
+      button "Check in" { status = "Checked in" }
+    }
+    button "Reschedule" asks day, slot
+    button "Cancel booking" { status = "Cancelled" }
+  }
+  list Appointment where status == "Cancelled" by day down empty "No cancelled appointments." {
+    text "Cancelled: {day} {slot}, {client_name}"
+  }
+}
+
+screen Chair for ChairSchedule {
+  heading "{count(Appointment where status != "Completed" and status != "Cancelled")} upcoming clients"
+  list Appointment where status != "Completed" and status != "Cancelled" by day empty "No upcoming clients." {
+    text "{day} {slot} - {stylist.name}: {service.name} ({service.minutes} min)"
+    text "Client: {client_name} ({status})"
+    button "Complete" { status = "Completed" }
+  }
+}
+
+screen Catalog who Reception {
+  heading "Services and stylists"
+  form Service "Add service"
+  list Service by name empty "No services yet." {
+    text "{name} - {minutes} min, {price}"
+    button "Reprice" asks price
+    button "Remove service" { remove }
+  }
+  form StylistProfile "Add stylist"
+  list StylistProfile by name empty "No stylists yet." {
+    text "{name} ({specialty})"
+    if active {
+      button "Mark off" { active = false }
+    } else {
+      button "Mark active" { active = true }
+    }
+    button "Remove stylist" { remove }
+  }
+}

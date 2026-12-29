@@ -1,0 +1,86 @@
+app Apprenticeship
+
+roles Apprentice, Supervisor, Tutor
+
+theme { color "#7c2d12" density normal }
+
+data Placement {
+  person "Apprentice's username": Text
+  trade: public Choice("Carpentry", "Electrics", "Plumbing")
+  company: Text
+  start: Date
+  finish "Planned end": Date
+  unique person "This apprentice already has a placement."
+  check finish > start "The end must be after the start."
+}
+
+data Week as week {
+  number "Week number": Int
+  hours: Int
+  work "What you practised": Text
+  apprentice: Text = me
+  approved: personal Bool = false
+  remark "Supervisor's remark": personal Text = ""
+  unique apprentice, number "You have already written that week."
+  check number >= 1 and number <= 53 "Enter a week between 1 and 53."
+  check hours >= 1 and hours <= 48 "Enter between 1 and 48 hours."
+  check count(Placement where person == week.apprentice) == 1 "Ask your supervisor to add your placement first."
+}
+
+purpose Diary {
+  reason "Write down what you have practised and get it signed off"
+  basis "Apprenticeship agreement"
+  uses Placement.person, Week.apprentice, Week.number, Week.hours, Week.work, Week.approved, Week.remark
+  who Apprentice
+}
+
+purpose Supervise {
+  reason "Follow the apprentice's training and sign off the weeks"
+  basis "Apprenticeship agreement"
+  uses Placement.person, Placement.company, Placement.start, Placement.finish, Week.apprentice, Week.number, Week.hours, Week.work, Week.approved, Week.remark
+  who Supervisor
+}
+
+purpose Follow {
+  reason "See that each apprentice gets enough approved hours"
+  basis "School duty to follow up"
+  uses Placement.person, Placement.company, Placement.start, Placement.finish, Week.apprentice, Week.hours, Week.approved
+  who Tutor
+}
+
+screen MyWeeks for Diary {
+  heading "Your weeks"
+  form Week "Add week"
+  list Week where apprentice == me by number down empty "No weeks written." {
+    text "Week {number}: {hours} hours"
+    text work
+    if approved {
+      text "Approved"
+    } else {
+      button "Edit" asks hours, work
+    }
+    if remark != "" {
+      text "Remark: {remark}"
+    }
+  }
+}
+
+screen SignOff for Supervise {
+  heading "Waiting for your signature"
+  form Placement "Add apprentice"
+  list Week where not approved by number empty "Nothing to sign." {
+    text "{apprentice}, week {number}: {hours} hours"
+    text work
+    button "Send back" asks remark
+    button "Approve" { approved = true }
+  }
+}
+
+screen Progress for Follow {
+  heading "Progress"
+  list Placement as p by person empty "No apprentices." {
+    text "{person}, {trade} at {company}"
+    text "{start} to {finish}"
+    text "{sum(Week.hours where apprentice == p.person and approved)} approved hours"
+  }
+}

@@ -1,0 +1,130 @@
+app NimGame
+
+theme { color "#0f172a" font mono density normal }
+
+data NimPlayer {
+  name: public Text
+  unique name "That player name is already taken."
+}
+
+data NimMatch {
+  title: public Text
+  player_one: public NimPlayer
+  player_two: public NimPlayer
+  pile_a: Int = 3
+  pile_b: Int = 5
+  pile_c: Int = 7
+  turn: Int = 1
+  one_wins: Int = 0
+  two_wins: Int = 0
+  unique title "A match with that title already exists."
+  check player_one != player_two "Choose two different players."
+}
+
+fn flipTurn(turn: Int) -> Int {
+  if turn == 1 { return 2 }
+  return 1
+}
+
+fn totalStones(m: NimMatch) -> Int {
+  return m.pile_a + m.pile_b + m.pile_c
+}
+
+fn matchStatus(m: NimMatch) -> Text {
+  if totalStones(m) == 0 {
+    if m.turn == 2 { return "{m.player_one.name} wins this round!" }
+    return "{m.player_two.name} wins this round!"
+  }
+  if m.turn == 1 { return "Turn: {m.player_one.name}" }
+  return "Turn: {m.player_two.name}"
+}
+
+screen Play {
+  heading "Nim (3-5-7)"
+  form NimMatch "New match"
+  list NimMatch by title empty "Create a match to play Nim." {
+    text "{title}: {player_one.name} ({one_wins}) vs {player_two.name} ({two_wins})"
+    text matchStatus(it)
+    text "Piles -> A: {pile_a} | B: {pile_b} | C: {pile_c}"
+    if pile_a >= 1 {
+      button "A -1" {
+        pile_a = pile_a - 1
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_a >= 2 {
+      button "A -2" {
+        pile_a = pile_a - 2
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_a >= 3 {
+      button "A -3" {
+        pile_a = pile_a - 3
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_b >= 1 {
+      button "B -1" {
+        pile_b = pile_b - 1
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_b >= 2 {
+      button "B -2" {
+        pile_b = pile_b - 2
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_b >= 3 {
+      button "B -3" {
+        pile_b = pile_b - 3
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_c >= 1 {
+      button "C -1" {
+        pile_c = pile_c - 1
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_c >= 2 {
+      button "C -2" {
+        pile_c = pile_c - 2
+        turn = flipTurn(turn)
+      }
+    }
+    if pile_c >= 3 {
+      button "C -3" {
+        pile_c = pile_c - 3
+        turn = flipTurn(turn)
+      }
+    }
+    if totalStones(it) == 0 {
+      button "Record win & rematch" {
+        if turn == 2 {
+          one_wins = one_wins + 1
+          log("Nim round won by " + player_one.name)
+        } else {
+          two_wins = two_wins + 1
+          log("Nim round won by " + player_two.name)
+        }
+        pile_a = 3
+        pile_b = 5
+        pile_c = 7
+        turn = 1
+      }
+    }
+    button "Delete match" { remove }
+  }
+}
+
+screen Players {
+  heading "{count(NimPlayer)} players"
+  form NimPlayer "Add player"
+  list NimPlayer as p by name empty "Add players first." {
+    text "{name} - {count(NimMatch where player_one == p or player_two == p)} active matches"
+    button "Rename" asks name
+    button "Remove" { remove }
+  }
+}

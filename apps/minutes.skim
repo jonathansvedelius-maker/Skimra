@@ -1,0 +1,64 @@
+app Minutes
+
+roles Secretary, Member
+
+theme { color "#4a4a4a" font mono }
+
+data Item {
+  meeting: public Text
+  number: public Int
+  decision: Text
+  owner: Text
+  approved: Bool = false
+  done: Bool = false
+}
+
+purpose Records {
+  reason "Keep the minutes and follow up who does what"
+  basis "Statutes of the association"
+  uses Item.decision, Item.owner
+  who Secretary
+}
+
+purpose Reading {
+  reason "Let members read what the board has decided"
+  basis "Statutes of the association"
+  uses Item.decision
+  who Member
+}
+
+screen Draft for Records {
+  heading "Draft minutes"
+  form Item "Add item"
+  list Item where not approved empty "No draft items." {
+    text meeting
+    text number
+    text decision
+    text owner
+    button "Approve" {
+      approved = true
+      log("Approved item in " + meeting)
+    }
+    button "Strike out" { remove }
+  }
+}
+
+screen Actions for Records {
+  heading "Still to do"
+  list Item where approved and not done empty "Everything is done." {
+    text meeting
+    text decision
+    text owner
+    button "Done" { done = true }
+  }
+}
+
+screen Archive for Reading {
+  heading "Approved decisions"
+  list Item where approved empty "No approved minutes." {
+    text meeting
+    text "Item"
+    text number
+    text decision
+  }
+}

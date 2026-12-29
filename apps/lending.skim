@@ -1,0 +1,49 @@
+app Lending
+
+roles Staff
+
+data Book {
+  title: public Text
+  isbn "ISBN": public Text
+  copies: public Int
+  unique isbn "This ISBN is already registered."
+  check copies >= 1 and copies <= 50 "Enter between 1 and 50 copies."
+}
+
+data Loan as loan {
+  book: Book
+  borrower: Text
+  back "Back by": Date
+  returned: personal Bool = false
+  handled_by: Text = me
+  check back > today "Choose a day after today."
+  check count(Loan where book == loan.book and not returned) <= loan.book.copies "Every copy is lent."
+}
+
+purpose Lend {
+  reason "Know who has a book, to get it back"
+  uses Loan.book, Loan.borrower, Loan.back, Loan.returned, Loan.handled_by
+  who Staff
+}
+
+screen Books for Lend {
+  heading "Books"
+  form Book "Add book"
+  list Book as shelf by title empty "No books yet." {
+    text title
+    text "{copies - count(Loan where book == shelf and not returned)} of {copies} in"
+    button "Change" asks title, copies
+    button "Remove" { remove }
+  }
+}
+
+screen Loans for Lend {
+  heading "{count(Loan where not returned)} loans"
+  form Loan "Lend"
+  list Loan where not returned by back empty "Nothing is lent." {
+    text "{book.title} to {borrower}"
+    text "Back by {back}, lent by {handled_by}"
+    button "Longer" asks back
+    button "Returned" { returned = true }
+  }
+}

@@ -1,0 +1,19 @@
+[
+  ["refuse", "Record", { "title": "Kind of Blue", "artist": "Miles Davis", "year": "1920", "format": "LP", "condition": "VG+", "shelf_code": "J-01" }, "between 1940 and 2030"],
+  ["add", "Record", { "title": "Kind of Blue", "artist": "Miles Davis", "year": "1959", "format": "LP", "condition": "VG+", "shelf_code": "J-01" }],
+  ["add", "Record", { "title": "Blue", "artist": "Joni Mitchell", "year": "1971", "format": "LP", "condition": "Near Mint", "shelf_code": "F-04" }],
+  ["refuse", "RecordLoan", { "record": "Kind of Blue", "friend": "Nils", "lent_on": "2026-04-10", "return_by": "2026-04-05" }, "after the lent date"],
+  ["add", "RecordLoan", { "record": "Kind of Blue", "friend": "Nils", "lent_on": "2026-04-10", "return_by": "2026-04-24" }],
+  ["refuse", "RecordLoan", { "record": "Kind of Blue", "friend": "Freja", "lent_on": "2026-04-12", "return_by": "2026-04-28" }, "already lent out"],
+  ["see", "Collection", "2 records (1 lent out)", "Currently lent out", "On shelf"],
+  ["see", "ActiveLoans", "Miles Davis - Kind of Blue lent to Nils"],
+  ["press", "ActiveLoans", "Kind of Blue", "Extend", { "return_by": "2026-05-01" }],
+  ["see", "ActiveLoans", "due back 2026-05-01"],
+  ["press", "ActiveLoans", "Kind of Blue", "Returned"],
+  ["see", "LoanHistory", "1 returned loans", "borrowed by Nils"],
+  ["press", "LoanHistory", "Kind of Blue", "Delete record"],
+  ["press", "Collection", "Blue (1971", "Update condition", { "condition": "Mint", "shelf_code": "F-05" }],
+  ["see", "Collection", "Shelf F-05 - Mint"],
+  ["press", "Collection", "Blue (1971", "Remove"],
+  ["not", "Collection", "Joni Mitchell"]
+]

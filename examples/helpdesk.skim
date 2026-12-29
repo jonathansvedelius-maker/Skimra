@@ -1,0 +1,33 @@
+app Helpdesk
+
+roles Staff, Admin
+
+data Ticket {
+  title: public Text
+  name: Text
+  done: Bool = false
+}
+
+purpose Contact {
+  reason "Call the person who reported the problem"
+  uses Ticket.name
+  who Staff
+}
+
+screen Open for Contact {
+  heading "Open tickets"
+  form Ticket "Add"
+  list Ticket where not done empty "No open tickets." {
+    text title
+    text name
+    button "Done" { done = true }
+  }
+}
+
+screen Cleanup who Admin {
+  heading "Done tickets"
+  list Ticket where done empty "Nothing to remove." {
+    text title
+    button "Delete" { remove }
+  }
+}

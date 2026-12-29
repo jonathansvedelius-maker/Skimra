@@ -1,0 +1,22 @@
+[
+  ["refuse", "Starter", { "name": "Rye Mother", "flour": "Rye", "started_on": "2025-01-10", "feed_days": "0" }, "between 1 and 14"],
+  ["add", "Starter", { "name": "Rye Mother", "flour": "Rye", "started_on": "2025-01-10", "feed_days": "3" }],
+  ["add", "Starter", { "name": "White Levain", "flour": "White wheat", "started_on": "2026-01-05", "feed_days": "2" }],
+  ["add", "Feeding", { "starter": "Rye Mother", "fed_on": "2026-04-01", "flour_grams": "50", "water_grams": "50", "peak_hours": "5" }],
+  ["refuse", "Feeding", { "starter": "Rye Mother", "fed_on": "2026-04-02", "flour_grams": "5", "water_grams": "50", "peak_hours": "5" }, "between 10 and 500"],
+  ["see", "Feedings", "2026-04-01: Rye Mother", "next due 2026-04-04"],
+  ["press", "Feedings", "Rye Mother", "Fix peak", { "peak_hours": "6" }],
+  ["see", "Feedings", "Peaked in 6h"],
+  ["add", "Bake", { "loaf": "Country Boule", "starter": "Rye Mother", "baked_on": "2026-04-02", "flour_grams": "500", "water_grams": "375", "bulk_hours": "5", "crumb": "Open", "notes": "Crisp ear, baked at 240C" }],
+  ["see", "Bakes", "1 bakes logged", "Country Boule (2026-04-02) using Rye Mother", "Crisp ear"],
+  ["press", "Bakes", "Country Boule", "Edit notes", { "crumb": "Balanced", "notes": "Even crumb, great tang" }],
+  ["see", "Bakes", "crumb: Balanced", "Even crumb"],
+  ["press", "Starters", "White Levain", "Change schedule", { "feed_days": "5" }],
+  ["press", "Starters", "White Levain", "Retire"],
+  ["refuse", "Bake", { "loaf": "Test", "starter": "White Levain", "baked_on": "2026-04-03", "flour_grams": "500", "water_grams": "350", "bulk_hours": "4", "crumb": "Open", "notes": "" }, "cannot be chosen now"],
+  ["press", "Starters", "White Levain", "Revive"],
+  ["press", "Starters", "White Levain", "Remove"],
+  ["not", "Starters", "White Levain"],
+  ["press", "Bakes", "Country Boule", "Delete"],
+  ["press", "Feedings", "Rye Mother", "Delete"]
+]

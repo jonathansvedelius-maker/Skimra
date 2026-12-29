@@ -1,0 +1,66 @@
+app Subscriptions
+
+theme { color "#4338ca" font sans density compact }
+
+data Provider {
+  name: public Text
+  category: public Choice("Streaming", "Software", "News", "Utilities", "Fitness")
+  support_email "Support or account email": optional Text
+  unique name "That provider is already registered."
+}
+
+data Plan {
+  provider: public Provider
+  plan_name "Plan": public Text
+  monthly_cost: Int
+  cycle: public Choice("Monthly", "Quarterly", "Yearly")
+  renews_on "Next renewal": Date
+  active: personal Bool = true
+  unique provider, plan_name "That plan already exists for this provider."
+  check monthly_cost >= 1 and monthly_cost <= 100000 "Monthly cost must be between 1 and 100000."
+}
+
+purpose BillingManagement {
+  reason "Monitor recurring costs, renewal dates and account emails to avoid unwanted renewals"
+  basis "Personal household subscription tracking"
+  uses Provider.support_email, Plan.monthly_cost, Plan.renews_on, Plan.active
+}
+
+fn renewalStatus(renews: personal Date) -> personal Text {
+  if renews < today { return "Renewal overdue ({renews})" }
+  if renews <= today + 14 { return "Renews soon ({renews})" }
+  return "Renews {renews}"
+}
+
+screen Active for BillingManagement {
+  heading "{count(Plan where active)} active - {sum(Plan.monthly_cost where active)}/month"
+  form Plan "Add subscription"
+  list Plan where active by renews_on empty "No active subscriptions." {
+    text "{provider.name} - {plan_name} ({cycle})"
+    text "{monthly_cost}/month - {renewalStatus(renews_on)}"
+    button "Update cost" asks monthly_cost, renews_on
+    button "Cancel plan" { active = false }
+  }
+}
+
+screen Cancelled for BillingManagement {
+  heading "{count(Plan where not active)} cancelled"
+  list Plan where not active by renews_on down empty "No cancelled subscriptions." {
+    text "{provider.name} - {plan_name} ({monthly_cost}/month)"
+    button "Reactivate" asks renews_on { active = true }
+    button "Delete" { remove }
+  }
+}
+
+screen Providers for BillingManagement {
+  heading "{count(Provider)} providers"
+  form Provider "Add provider"
+  list Provider as p by name empty "No providers yet." {
+    text "{name} ({category}) - {count(Plan where provider == p and active)} active"
+    if support_email != "" {
+      text "Account: {support_email}"
+    }
+    button "Edit email" asks support_email
+    button "Remove" { remove }
+  }
+}

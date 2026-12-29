@@ -1,0 +1,73 @@
+app KnittingProjects
+
+theme { color "#9d174d" font serif density normal }
+
+data Yarn {
+  shown "{name}, {colorway}"
+  name: public Text
+  colorway: public Text
+  weight: public Choice("Lace", "Fingering", "DK", "Worsted", "Bulky")
+  skeins_bought "Skeins in stash": public Int
+  unique name, colorway "That yarn and colorway is already in your stash."
+  check skeins_bought >= 1 and skeins_bought <= 100 "Skeins must be between 1 and 100."
+}
+
+data Project {
+  pattern: public Text
+  recipient "Gift recipient": optional Text
+  target_date: optional Date
+  status: public Choice("Queued", "In progress", "Blocking", "Finished") = "Queued"
+  unique pattern "A project with that pattern name already exists."
+}
+
+data YarnUse as u {
+  project: public Project where status != "Finished"
+  yarn: public Yarn
+  skeins: public Int
+  unique project, yarn "That yarn is already assigned to this project."
+  check skeins >= 1 and skeins <= 50 "Skeins assigned must be between 1 and 50."
+  check sum(YarnUse.skeins where yarn == u.yarn) <= u.yarn.skeins_bought "Not enough skeins left in stash."
+}
+
+purpose CraftPlanning {
+  reason "Keep gift recipients and target completion dates for personal knitting projects"
+  basis "Personal craft planning"
+  uses Project.recipient, Project.target_date
+}
+
+screen Projects for CraftPlanning {
+  heading "{count(Project where status != "Finished")} active projects"
+  form Project "Start project"
+  list Project as p by pattern empty "No knitting projects yet." {
+    text "{pattern} - {status} ({sum(YarnUse.skeins where project == p)} skeins assigned)"
+    if recipient != "" {
+      text "For {recipient}"
+    }
+    if target_date != none {
+      text "Target date: {target_date}"
+    }
+    button "Update status" asks status, target_date
+    button "Remove" { remove }
+  }
+}
+
+screen Stash {
+  heading "{count(Yarn)} yarns ({sum(Yarn.skeins_bought)} skeins bought)"
+  form Yarn "Add yarn"
+  list Yarn as y by name empty "Your yarn stash is empty." {
+    text "{name} - {colorway} ({weight})"
+    text "{skeins_bought - sum(YarnUse.skeins where yarn == y)} of {skeins_bought} skeins free"
+    button "Buy more" asks skeins_bought
+    button "Remove" { remove }
+  }
+}
+
+screen Allocations {
+  heading "Yarn assigned to projects"
+  form YarnUse "Assign yarn"
+  list YarnUse by skeins down empty "No yarn assigned to projects yet." {
+    text "{project.pattern}: {skeins} skeins of {yarn.name} ({yarn.colorway})"
+    button "Change skeins" asks skeins
+    button "Unassign" { remove }
+  }
+}

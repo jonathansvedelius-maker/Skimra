@@ -1,0 +1,50 @@
+{
+  "name": "skimra",
+  "displayName": "Skimra",
+  "description": "Syntax highlighting and language server support for Skimra (.skim) files.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:skimra"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "skimra",
+        "aliases": [
+          "Skimra",
+          "skimra"
+        ],
+        "extensions": [
+          ".skim"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "skimra",
+        "scopeName": "source.skimra",
+        "path": "./syntaxes/skimra.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Skimra",
+      "properties": {
+        "skimra.path": {
+          "type": "string",
+          "default": "skimra",
+          "description": "Path to the skimra executable used to start the language server.",
+          "scope": "machine"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+app VaccinationClinic
+
+roles Reception, Nurse
+
+theme { color "#0f6674" density normal }
+
+data Session {
+  name "Session": public Text
+  day: public Date
+  vaccine: public Choice("Influenza", "Covid-19", "TBE")
+  places: public Int
+  unique name "Another session already has this name."
+  check places >= 1 and places <= 200 "Enter between 1 and 200 places."
+}
+
+data Appointment as booked {
+  session: Session
+  patient: Text
+  born "Date of birth": Date
+  phone: Text
+  consent "Consents to the vaccination": Bool
+  reaction "Allergy or earlier reaction": optional Text
+  state: personal Choice("Booked", "Vaccinated", "Not given") = "Booked"
+  batch "Batch number": personal Text = ""
+  unique session, patient, born "This person is already booked for the session."
+  check consent "Consent is needed before a time can be booked."
+  check born < today "Enter a date of birth in the past."
+  check count(Appointment where session == booked.session) <= booked.session.places "The session is full."
+}
+
+purpose Booking {
+  reason "Book a time and reach the person if the session changes"
+  basis "Public health task"
+  uses Appointment.session, Appointment.patient, Appointment.born, Appointment.phone, Appointment.consent, Appointment.reaction, Appointment.state
+  who Reception
+}
+
+purpose Vaccinate {
+  reason "Give the right vaccine safely and record which batch was given"
+  basis "Patient record duty"
+  uses Appointment.session, Appointment.patient, Appointment.born, Appointment.reaction, Appointment.state, Appointment.batch
+  who Nurse
+}
+
+screen Plan who Nurse {
+  heading "Vaccination sessions"
+  form Session "Add session"
+  list Session by day empty "No sessions planned." {
+    text name
+    text "{vaccine} on {day}, {places} places"
+    button "Change places" asks places
+  }
+}
+
+screen Desk for Booking {
+  heading "Bookings"
+  list Session as s by day empty "No sessions to book." {
+    text name
+    text "{places - count(Appointment where session == s)} places left"
+  }
+  form Appointment "Book"
+  list Appointment where state == "Booked" empty "Nobody is waiting." {
+    text "{patient}, born {born}"
+    text "{session.name}, phone {phone}"
+    button "Cancel booking" { remove }
+  }
+}
+
+screen Room for Vaccinate {
+  heading "Waiting for the nurse"
+  list Appointment where state == "Booked" empty "Nobody is waiting." {
+    text "{patient}, born {born}"
+    text session.name
+    if reaction != "" {
+      text "Warning: {reaction}"
+    }
+    button "Vaccinated" asks batch { state = "Vaccinated" }
+    button "Not given" { state = "Not given" }
+  }
+  list Appointment where state == "Vaccinated" empty "No vaccinations recorded." {
+    text "{patient}: batch {batch}"
+  }
+}

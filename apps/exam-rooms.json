@@ -1,0 +1,23 @@
+[
+  ["as", "olga", "Office"],
+  ["add", "Room", { "name": "B12", "seats": "20" }],
+  ["add", "Exam", { "title": "Physics 1", "room": "B12", "day": "9999-03-01" }],
+  ["refuse", "Exam", { "title": "History 1", "room": "B12", "day": "9999-03-01" }, "already has an exam"],
+  ["press", "Rooms", "Physics 1", "Move", { "room": "B12", "day": "9999-03-02" }],
+  ["refuse", "Candidate", { "exam": "Physics 1", "student": "Ebba Ros", "seat": "21", "extra": "0", "grounds": "" }, "does not exist"],
+  ["add", "Candidate", { "exam": "Physics 1", "student": "Ebba Ros", "seat": "3", "extra": "30", "grounds": "Dyslexia statement" }],
+  ["add", "Candidate", { "exam": "Physics 1", "student": "Ali Noor", "seat": "4", "extra": "0", "grounds": "" }],
+  ["stop", "Seating", "Ali Noor", "Change seat", "That seat is taken", { "seat": "3", "extra": "0" }],
+  ["press", "Seating", "Ali Noor", "Change seat", { "seat": "5", "extra": "15" }],
+  ["see", "Seating", "Grounds: Dyslexia statement"],
+  ["as", "ivan", "Invigilator"],
+  ["absent", "Seating"],
+  ["absent", "Rooms"],
+  ["see", "Hall", "Seat 3: Ebba Ros", "Physics 1, 30 extra minutes"],
+  ["not", "Hall", "Dyslexia"],
+  ["press", "Hall", "Ebba Ros", "Mark present"],
+  ["see", "Hall", "Present"],
+  ["as", "olga", "Office"],
+  ["press", "Seating", "Ali Noor", "Withdraw candidate"],
+  ["not", "Seating", "Ali Noor"]
+]

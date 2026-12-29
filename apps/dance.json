@@ -1,0 +1,21 @@
+[
+  ["as", "dom", "Judge"],
+  ["refuse", "Entry", { "dancer": "Alva Stern", "club": "Polka", "technique": "9.5", "artistry": "8", "rhythm": "8" }, "technique must be a whole number"],
+  ["add", "Entry", { "dancer": "Alva Stern", "club": "Polka", "technique": "9", "artistry": "8", "rhythm": "8" }],
+  ["add", "Entry", { "dancer": "Wrong Entry", "club": "None", "technique": "99", "artistry": "1", "rhythm": "1" }],
+  ["see", "Judging", "Wrong Entry | None | Total | 300 | Gold | A mark is above ten"],
+  ["press", "Judging", "Wrong Entry", "Strike"],
+  ["see", "Judging", "Alva Stern | Polka | Total | 51 | Gold"],
+  ["press", "Judging", "Alva Stern", "Penalty 2"],
+  ["see", "Judging", "Total | 49 | Silver"],
+  ["as", "spik", "Speaker"],
+  ["absent", "Judging"],
+  ["see", "Announce", "No results yet."],
+  ["not", "Announce", "Alva Stern"],
+  ["as", "dom", "Judge"],
+  ["press", "Judging", "Alva Stern", "Send to speaker"],
+  ["log", "A result was sent for Polka"],
+  ["as", "spik", "Speaker"],
+  ["see", "Announce", "Alva Stern | Polka | Silver"],
+  ["not", "Announce", "Total"]
+]

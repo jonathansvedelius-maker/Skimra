@@ -1,0 +1,84 @@
+app Parish
+
+roles Office, Kitchen
+
+theme { color "#54407a" font serif }
+
+data Gathering {
+  title: public Text
+  date: public Text
+  places: public Int
+  held: Bool = false
+}
+
+data Signup {
+  guest: Text
+  phone: Text
+  gathering: public Text
+  persons: public Int
+  diet: Text
+  seated: Bool = false
+}
+
+purpose Welcome {
+  reason "Keep the guest list and call if a gathering changes"
+  basis "Consent given at sign-up"
+  uses Signup.guest, Signup.phone, Signup.diet
+  who Office
+}
+
+purpose Catering {
+  reason "Cook food that the guests can eat"
+  basis "Consent given at sign-up"
+  uses Signup.diet
+  who Kitchen
+}
+
+screen Calendar who Office, Kitchen {
+  heading "Coming gatherings"
+  list Gathering where not held empty "Nothing is planned." {
+    text title
+    text date
+    text "Places"
+    text places
+  }
+}
+
+screen Reception for Welcome {
+  heading "Sign-ups"
+  form Gathering "Add gathering"
+  form Signup "Sign up a guest"
+  list Signup where not seated empty "No open sign-ups." {
+    text guest
+    text phone
+    text gathering
+    text "Persons"
+    text persons
+    text diet
+    if persons > 8 {
+      text "Large party: check the hall"
+    }
+    button "Arrived" { seated = true }
+    button "Cancelled" {
+      log("A sign-up was cancelled for " + gathering)
+      remove
+    }
+  }
+  list Gathering where not held empty "No open gathering." {
+    text title
+    button "Gathering held" { held = true }
+  }
+}
+
+screen Stove for Catering {
+  heading "What to cook"
+  list Signup empty "Nobody has signed up." {
+    text gathering
+    text "Persons"
+    text persons
+    text "Diet"
+    text diet
+    text "Portions with seconds"
+    text persons * 2
+  }
+}

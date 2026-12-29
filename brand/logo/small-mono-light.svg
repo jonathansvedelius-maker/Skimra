@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 0 100 100" fill="#10111a" role="img" aria-label="Skimra" fill-rule="evenodd">
+  <defs>
+    <g id="letters">
+      <path transform="translate(0)" d="M1 69L32 65Q34 78 49 78Q62 78 62 71C62 60 2 73 2 31Q2 0 46 0Q86 0 91 30L61 34Q59 22 46 22Q33 22 33 29C33 38 94 29 94 68Q94 100 48 100Q5 100 1 69Z"/>
+    </g>
+    <clipPath id="air"><path d="M-4 37Q22 29 50 42T104 45V-10H-4Z"/></clipPath>
+    <clipPath id="sea"><path d="M-4 37Q22 29 50 42T104 45V110H-4Z"/></clipPath>
+  </defs>
+  <use href="#letters" clip-path="url(#air)"/>
+  <g clip-path="url(#sea)" transform="translate(0 11)" fill="#10111a"><use href="#letters" y="-11"/></g>
+</svg>

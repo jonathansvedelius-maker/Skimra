@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Storekeeper"],
+  ["add", "Order", {"reference": "P1", "supplier": "Oak", "item": "Bolts", "ordered": "40", "due": "2020-03-01"}],
+  ["add", "Receipt", {"order": "P1", "slip": "A", "units": "28"}],
+  ["see", "Receiving", "12 outstanding", "Chase supplier"],
+  ["refuse", "Receipt", {"order": "P1", "slip": "B", "units": "13"}, "exceeds"],
+  ["press", "Receiving", "P1", "Record revised date", {"due": "2099-01-01"}],
+  ["not", "Receiving", "Chase supplier"],
+  ["add", "Receipt", {"order": "P1", "slip": "B", "units": "12"}],
+  ["see", "Receiving", "0 outstanding", "Slip B · 12 × Bolts"]
+]

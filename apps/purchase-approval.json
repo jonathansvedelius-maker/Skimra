@@ -1,0 +1,18 @@
+[
+  ["as", "sol", "Buyer"],
+  ["add", "Order", {"item": "Cable", "requester": "Robin", "units": "7", "price": "35"}],
+  ["absent", "Review"],
+  ["as", "lin", "Manager"],
+  ["see", "Review", "Cable", "245"],
+  ["not", "Review", "Robin"],
+  ["press", "Review", "Cable", "Approve"],
+  ["as", "sol", "Buyer"],
+  ["see", "Orders", "Approved"],
+  ["add", "Order", {"item": "Lamp", "requester": "Mo", "units": "0", "price": "90"}],
+  ["as", "lin", "Manager"],
+  ["not", "Review", "Approve"],
+  ["press", "Review", "Lamp", "Reject"],
+  ["see", "Review", "Inbox clear."],
+  ["as", "sol", "Buyer"],
+  ["see", "Orders", "Rejected"]
+]

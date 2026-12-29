@@ -1,0 +1,83 @@
+app BoardGameScores
+
+theme { color "#7c2d12" font sans density normal }
+
+data Player {
+  name: Text
+  score: Int = 0
+  wins: Int = 0
+  active: Bool = true
+}
+
+data Game {
+  title: public Text
+  minPlayers: public Int
+  maxPlayers: public Int
+  coop: public Bool
+  plays: Int = 0
+}
+
+purpose GameNight {
+  reason "Display player names alongside their board game scores and wins"
+  basis "Friendly game night scorekeeping"
+  uses Player.name
+}
+
+fn playerBanner(name: personal Text, wins: Int) -> personal Text {
+  if wins >= 3 { return name + " (champion)" }
+  if wins >= 1 { return name + " (winner)" }
+  return name
+}
+
+fn gameStyle(g: Game) -> Text {
+  if g.coop {
+    if g.maxPlayers >= 5 { return "Large co-op" }
+    return "Co-op"
+  }
+  if g.minPlayers == 2 and g.maxPlayers == 2 { return "Two-player duel" }
+  return "Competitive"
+}
+
+screen Scoreboard for GameNight {
+  heading "Game night scoreboard"
+  form Player "Add player"
+  list Player where active empty "Add players to start keeping score." {
+    text playerBanner(name, wins)
+    text score
+    text wins
+    button "+1" { score = score + 1 }
+    button "+5" { score = score + 5 }
+    button "+10" { score = score + 10 }
+    button "-1" { score = score - 1 }
+    button "Won round" {
+      wins = wins + 1
+      score = 0
+      log("Round won by " + mask(name))
+    }
+    button "Sit out" { active = false }
+  }
+}
+
+screen Bench for GameNight {
+  heading "Sitting out"
+  list Player where not active empty "Everyone is playing." {
+    text playerBanner(name, wins)
+    text wins
+    button "Rejoin" { active = true }
+    button "Remove" { remove }
+  }
+}
+
+screen Games {
+  heading "Game shelf"
+  form Game "Add game"
+  list Game empty "No games on the shelf yet." {
+    text title
+    text gameStyle(it)
+    text minPlayers
+    text maxPlayers
+    text plays
+    button "Log play" { plays = plays + 1 }
+    button "Remove" { remove }
+  }
+}

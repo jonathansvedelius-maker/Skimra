@@ -1,0 +1,51 @@
+app ShiftSwaps
+
+roles Scheduler, Supervisor
+
+data Exchange {
+  firstWorker: Text
+  firstShift: Text
+  secondWorker: Text
+  secondShift: Text
+  agreed: Bool = false
+  approved: Bool = false
+}
+
+purpose Consent {
+  reason "Record a proposed exchange and confirm consent with both workers"
+  uses Exchange.firstWorker, Exchange.firstShift, Exchange.secondWorker, Exchange.secondShift
+  who Scheduler
+}
+
+purpose Cover {
+  reason "Check both workers can cover the exchanged shifts before approval"
+  uses Exchange.firstWorker, Exchange.firstShift, Exchange.secondWorker, Exchange.secondShift
+  who Supervisor
+}
+
+screen Requests for Consent {
+  heading "Proposed exchanges"
+  form Exchange "Propose swap"
+  list Exchange where not approved {
+    text firstWorker + " offers " + firstShift
+    text secondWorker + " offers " + secondShift
+    if not agreed {
+      button "Both consented" { agreed = true }
+    }
+    if agreed { text "Awaiting supervisor" }
+    button "Withdraw" { remove }
+  }
+  list Exchange where approved {
+    text firstWorker + " now covers " + secondShift
+    text secondWorker + " now covers " + firstShift
+  }
+}
+
+screen Coverage for Cover {
+  heading "Check proposed assignments"
+  list Exchange where agreed and not approved empty "No swaps to approve." {
+    text firstWorker + " to " + secondShift
+    text secondWorker + " to " + firstShift
+    button "Approve swap" { approved = true }
+  }
+}

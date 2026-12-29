@@ -1,0 +1,76 @@
+app FoodBank
+
+roles Intake, Volunteer
+
+theme { color "#3d6b1f" density normal }
+
+data Household {
+  number "Ticket number": Text
+  contact "Contact person": Text
+  members "People in the household": Int
+  avoid "Foods to avoid": optional Text
+  until "Registered until": Date
+  unique number "This ticket number is already used."
+  check members >= 1 "A household has at least one person."
+}
+
+data Visit as visit {
+  household: Household where until >= today
+  day: Date
+  check day <= today "A visit cannot be in the future."
+  check day <= household.until "The registration had ended that day."
+  check count(Visit where household == visit.household and day > visit.day - 7 and day < visit.day + 7) <= 1 "This household has had a bag within seven days."
+}
+
+data Shelf {
+  item "Food": public Text
+  packs "Packs on the shelf": public Int
+  unique item "This food already has a shelf."
+  check packs >= 0 "The shelf cannot go below empty."
+}
+
+purpose Admit {
+  reason "Decide who may collect food and renew the registration"
+  basis "Agreement with the household"
+  uses Household.number, Household.contact, Household.members, Household.avoid, Household.until
+  who Intake
+}
+
+purpose Serve {
+  reason "Pack a bag of the right size without knowing who collects it"
+  basis "Agreement with the household"
+  uses Household.number, Household.members, Household.avoid, Household.until, Visit.household, Visit.day
+  who Volunteer
+}
+
+screen Registrations for Admit {
+  heading "Households"
+  form Household "Register household"
+  list Household by number empty "No households registered." {
+    text "{number}: {contact}"
+    text "{members} people, registered until {until}"
+    button "Renew" asks until, members
+  }
+}
+
+screen Counter for Serve {
+  heading "The counter"
+  form Visit "Hand out a bag"
+  list Visit by day down empty "No bags handed out." {
+    text "{household.number} on {day}: bag for {household.members}"
+    if household.avoid != "" {
+      text "Avoid: {household.avoid}"
+    }
+    button "Undo" { remove }
+  }
+}
+
+screen Stock who Volunteer, Intake {
+  heading "Stock"
+  form Shelf "Add shelf"
+  list Shelf by item empty "No shelves." {
+    text "{item}: {packs}"
+    button "Take one" { packs = packs - 1 }
+    button "Restock" asks packs
+  }
+}

@@ -1,0 +1,33 @@
+/* Code in Skimra, dark or light. The colours are those of the brand page. Put class="skimra" around the code,
+   and "skimra light" on a light page. Each colour has a contrast of at least 4.5 to its background. */
+.skimra {
+  --back: #131a2b; --edge: #26314a; --ink: #f5f8fd; --title: #d5ddeb;
+  --word: #b39af0; --value: #f2b872; --string: #7fd3a3; --type: #5ccbd4; --name: #9cc4ff;
+  --number: #f2b872; --call: #c4f5ec; --hole: #f2a7c3; --comment: #92a0b8; --sign: #a3b0c7;
+  --more: #f2b872; --less: #7fd3a3; --stop: #ff9d8a;
+  color: var(--ink); background: var(--back); border: 1px solid var(--edge); border-radius: 16px; overflow: hidden; margin: 0;
+}
+.skimra.light {
+  --back: #f7f9fc; --edge: #cbd3df; --ink: #141a26; --title: #3b4558;
+  --word: #6440b8; --value: #8f4a00; --string: #1b6b42; --type: #0f6b75; --name: #2456a6;
+  --number: #8f4a00; --call: #0d5f67; --hole: #9c2f69; --comment: #5a657a; --sign: #525d74;
+  --more: #8f4a00; --less: #1b6b42; --stop: #a33321;
+}
+.skimra figcaption { padding: 14px 24px; border-bottom: 1px solid var(--edge); color: var(--title); font: 500 15px/20px Geist, "Segoe UI", system-ui, sans-serif }
+.skimra pre { margin: 0; padding: 20px 24px; overflow-x: auto; font: 400 18px/28px Consolas, ui-monospace, "SF Mono", monospace; tab-size: 2 }
+.skimra pre + pre { border-top: 1px solid var(--edge) }
+.skimra code { font: inherit }
+.sk-word { color: var(--word) }
+.sk-value { color: var(--value); font-weight: 700 }
+.sk-string { color: var(--string) }
+.sk-type { color: var(--type) }
+.sk-name { color: var(--name) }
+.sk-number { color: var(--number) }
+.sk-call { color: var(--call) }
+.sk-hole { color: var(--hole) }
+.sk-comment { color: var(--comment); font-style: italic }
+.sk-sign { color: var(--sign) }
+.sk-more { color: var(--more); font-weight: 700 }
+.sk-less { color: var(--less); font-weight: 700 }
+.sk-stop { color: var(--stop); font-weight: 700 }
+@media print { .skimra { break-inside: avoid } }

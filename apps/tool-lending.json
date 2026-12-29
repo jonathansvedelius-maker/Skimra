@@ -1,0 +1,17 @@
+[
+  ["as", "elsa", "Custodian"],
+  ["add", "Loan", {"asset": "165", "borrower": "Finn", "due": "Friday"}],
+  ["see", "Counter", "Finn due Friday"],
+  ["as", "teo", "Technician"],
+  ["absent", "Counter"],
+  ["not", "Bench", "165"],
+  ["as", "elsa", "Custodian"],
+  ["press", "Counter", "165", "Receive"],
+  ["see", "Counter", "All tools returned."],
+  ["as", "teo", "Technician"],
+  ["see", "Bench", "165"],
+  ["not", "Bench", "Finn", "Friday"],
+  ["press", "Bench", "165", "Clear for reuse"],
+  ["log", "Tool inspection passed"],
+  ["see", "Bench", "Inspection bench clear."]
+]

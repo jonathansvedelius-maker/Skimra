@@ -1,0 +1,15 @@
+[
+  ["as", "ivy", "Coordinator"],
+  ["add", "Slot", {"room": "Oak", "time": "Mon 10", "organizer": "Eli", "seats": "12"}],
+  ["add", "Slot", {"room": "Oak", "time": "Mon 10", "organizer": "Kim", "seats": "6"}],
+  ["press", "Calendar", "Eli", "Confirm"],
+  ["press", "Calendar", "Kim", "Decline"],
+  ["not", "Calendar", "Kim"],
+  ["as", "tim", "Attendant"],
+  ["absent", "Calendar"],
+  ["see", "Setup", "Oak at Mon 10", "12"],
+  ["not", "Setup", "Eli"],
+  ["as", "ivy", "Coordinator"],
+  ["press", "Calendar", "Eli", "Cancel booking"],
+  ["see", "Calendar", "No confirmed bookings."]
+]

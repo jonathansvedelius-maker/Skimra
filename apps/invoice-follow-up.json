@@ -1,0 +1,14 @@
+[
+  ["as", "ada", "Accounts"],
+  ["refuse", "Invoice", {"reference": "INV4", "billingContact": "Noa", "balance": "8.5"}, "whole number"],
+  ["add", "Invoice", {"reference": "INV4", "billingContact": "Noa", "balance": "830"}],
+  ["press", "Outstanding", "INV4", "Record reminder sent"],
+  ["not", "Outstanding", "Call billing contact"],
+  ["press", "Outstanding", "INV4", "Record reminder sent"],
+  ["see", "Outstanding", "Call billing contact"],
+  ["not", "Outstanding", "Record reminder sent"],
+  ["press", "Outstanding", "INV4", "Payment received"],
+  ["see", "Outstanding", "No outstanding balances."],
+  ["see", "Paid", "INV4", "830"],
+  ["not", "Paid", "Noa"]
+]

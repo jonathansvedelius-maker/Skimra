@@ -1,0 +1,100 @@
+app Conference
+
+roles Organiser, Attendee
+
+theme { color "#0b4f8a" font serif density normal }
+
+data Speaker {
+  name: Text
+  email: Text
+  publish "Agrees to be named in the programme": Bool
+  unique email "This speaker is already registered."
+  check publish "A speaker must agree to be named before being listed."
+}
+
+data Talk {
+  title: public Text
+  speaker: Speaker
+  slot: public Choice("09:00", "11:00", "14:00")
+  room: public Choice("Aula", "Studio", "Library")
+  seats: public Int
+  unique title "This title is already in the programme."
+  unique room, slot "The room is taken at that time."
+  unique speaker, slot "The speaker is already talking at that time."
+  check seats >= 1 "A session needs at least one seat."
+}
+
+data Seat as reserved {
+  talk "Session": Talk
+  attendee: Text = me
+  unique talk, attendee "You already have a seat."
+  check count(Seat where talk == reserved.talk) <= reserved.talk.seats "The session is full."
+}
+
+data Lunch {
+  diet: Choice("Anything", "Vegetarian", "Vegan", "Gluten free")
+  attendee: Text = me
+  unique attendee "You have already chosen lunch."
+}
+
+purpose Programme {
+  reason "Run the programme and reach the speakers about their sessions"
+  basis "Speaker agreement"
+  uses Speaker.name, Speaker.email, Speaker.publish, Talk.speaker, Seat.talk
+  who Organiser
+}
+
+purpose Attend {
+  reason "Show the programme and keep your seats and lunch"
+  basis "Registration for the conference"
+  uses Speaker.name, Talk.speaker, Seat.talk, Seat.attendee, Lunch.diet, Lunch.attendee
+  who Attendee
+}
+
+purpose Catering {
+  reason "Order the right number of each lunch without naming anyone"
+  basis "Registration for the conference"
+  uses Lunch.diet
+  who Organiser
+}
+
+screen Planning for Programme {
+  heading "Plan the programme"
+  form Speaker "Add speaker"
+  list Speaker by name empty "No speakers yet." {
+    text "{name}, {email}"
+  }
+  form Talk "Add session"
+  list Talk as t by slot empty "No sessions yet." {
+    text "{slot} {room}: {title}"
+    text "{speaker.name}, {count(Seat where talk == t)} of {seats} seats taken"
+    button "Reschedule" asks slot, room
+    button "Cancel session" { remove }
+  }
+}
+
+screen Kitchen for Catering {
+  heading "Lunch order"
+  text "Anything: {count(Lunch where diet == "Anything")}"
+  text "Vegetarian: {count(Lunch where diet == "Vegetarian")}"
+  text "Vegan: {count(Lunch where diet == "Vegan")}"
+  text "Gluten free: {count(Lunch where diet == "Gluten free")}"
+}
+
+screen Agenda for Attend {
+  heading "Programme"
+  list Talk as t by slot empty "The programme is not out yet." {
+    text "{slot} {room}: {title}"
+    text "{speaker.name}, {seats - count(Seat where talk == t)} seats left"
+  }
+  form Seat "Reserve a seat"
+  list Seat where attendee == me empty "You have no seats." {
+    text talk.title
+    button "Give up seat" { remove }
+  }
+  form Lunch "Choose lunch"
+  list Lunch where attendee == me empty "No lunch chosen." {
+    text "Your lunch: {diet}"
+    button "Change lunch" asks diet
+  }
+}

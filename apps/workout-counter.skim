@@ -1,0 +1,60 @@
+app WorkoutCounter
+
+theme { color "#be123c" font sans density normal }
+
+data Exercise {
+  name: public Text
+  reps: public Int
+  weightKg: public Int
+  sets: Int = 0
+  personalBest: Int = 0
+  completed: Bool = false
+}
+
+fn volume(ex: Exercise) -> Int {
+  return ex.sets * ex.reps * ex.weightKg
+}
+
+fn logPb(name: Text) uses log {
+  log("New personal best: " + name)
+}
+
+screen Session {
+  heading "Today's workout"
+  form Exercise "Add exercise"
+  list Exercise where not completed empty "Add exercises to begin." {
+    text name
+    text sets
+    text reps
+    text weightKg
+    text volume(it)
+    button "+1 set" {
+      sets = sets + 1
+      if weightKg > personalBest {
+        personalBest = weightKg
+        logPb(name)
+      }
+    }
+    button "+5 kg" { weightKg = weightKg + 5 }
+    if weightKg > 5 {
+      button "-5 kg" { weightKg = weightKg - 5 }
+    }
+    if sets > 0 {
+      button "Done" { completed = true }
+    }
+  }
+}
+
+screen Completed {
+  heading "Finished exercises"
+  list Exercise where completed empty "No exercises completed yet." {
+    text name
+    text volume(it)
+    text personalBest
+    button "Do again" {
+      completed = false
+      sets = 0
+    }
+    button "Remove" { remove }
+  }
+}

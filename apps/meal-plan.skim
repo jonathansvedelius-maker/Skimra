@@ -1,0 +1,87 @@
+app MealPlan
+
+theme { color "#15803d" font sans density normal }
+
+data Dish {
+  name: public Text
+  category: public Choice("Quick", "Family", "Batch", "Vegetarian")
+  servings: public Int
+  prep_minutes "Prep (min)": public Int
+  unique name "That dish is already in your meal book."
+  check servings >= 1 and servings <= 20 "Servings must be between 1 and 20."
+  check prep_minutes >= 5 and prep_minutes <= 360 "Prep time must be between 5 and 360 minutes."
+}
+
+data Ingredient {
+  dish: public Dish
+  item: public Text
+  grams: public Int
+  aisle: public Choice("Produce", "Dairy", "Pantry", "Meat", "Bakery")
+  unique dish, item "That ingredient is already listed for this dish."
+  check grams >= 1 and grams <= 10000 "Enter grams between 1 and 10000."
+}
+
+data PlannedMeal {
+  day: public Date
+  slot: public Choice("Breakfast", "Lunch", "Dinner")
+  dish: public Dish
+  note: optional Text
+  cooked: Bool = false
+  unique day, slot "A meal is already planned for that slot."
+}
+
+purpose HouseholdNotes {
+  reason "Keep dietary reminders and leftovers notes on planned meals"
+  basis "Personal household meal planning"
+  uses PlannedMeal.note
+}
+
+screen Schedule for HouseholdNotes {
+  heading "{count(PlannedMeal where not cooked)} meals planned"
+  form PlannedMeal "Plan meal"
+  list PlannedMeal where not cooked by day empty "No upcoming meals planned." {
+    text "{day} - {slot}: {dish.name}"
+    text "{dish.servings} servings, {dish.prep_minutes} min ({count(Ingredient where dish == it.dish)} ingredients)"
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Edit note" asks note
+    button "Swap dish" asks dish
+    button "Mark cooked" { cooked = true }
+    button "Cancel" { remove }
+  }
+}
+
+screen Dishes {
+  heading "{count(Dish)} dishes"
+  form Dish "Add dish"
+  list Dish as current by name empty "Add your first dish." {
+    text "{name} ({category})"
+    text "{servings} servings, {prep_minutes} min, {sum(Ingredient.grams where dish == current)}g total"
+    button "Update" asks servings, prep_minutes
+    button "Remove" { remove }
+  }
+}
+
+screen Ingredients {
+  heading "Recipe ingredients"
+  form Ingredient "Add ingredient"
+  list Ingredient by item empty "No ingredients added yet." {
+    text "{dish.name}: {item} ({grams}g)"
+    text "Aisle: {aisle}"
+    button "Change grams" asks grams
+    button "Remove" { remove }
+  }
+}
+
+screen History for HouseholdNotes {
+  heading "{count(PlannedMeal where cooked)} cooked meals"
+  list PlannedMeal where cooked by day down empty "Nothing cooked yet." {
+    text "{day} - {slot}: {dish.name}"
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Plan again" { cooked = false }
+    button "Remove" { remove }
+  }
+}

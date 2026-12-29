@@ -1,0 +1,11 @@
+[
+  ["as", "anna", "Board"],
+  ["add", "Notice", { "title": "Spring cleaning", "text": "Bring gloves on Saturday." }],
+  ["see", "Notices", "Spring cleaning | Bring gloves"],
+  ["as", "bo", "Member"],
+  ["see", "Notices", "Spring cleaning"],
+  ["absent", "Write"],
+  ["as", "anna", "Board"],
+  ["press", "Write", "Spring cleaning", "Take down"],
+  ["see", "Notices", "No notices."]
+]

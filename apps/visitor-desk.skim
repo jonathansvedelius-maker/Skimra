@@ -1,0 +1,51 @@
+app VisitorDesk
+
+roles Reception, Marshal
+
+data Visit {
+  badge: public Int
+  visitor: Text
+  host: Text
+  inside: Bool = true
+}
+
+purpose Welcome {
+  reason "Notify the host and match the visitor to a returned badge"
+  uses Visit.visitor, Visit.host
+  who Reception
+}
+
+purpose Evacuate {
+  reason "Call the names of visitors still inside during evacuation"
+  uses Visit.visitor
+  who Marshal
+}
+
+screen Desk for Welcome {
+  heading "Issue a numbered badge"
+  form Visit "Check in"
+  list Visit where inside empty "All badges returned." {
+    text badge
+    text visitor + " visiting " + host
+    button "Check out" {
+      inside = false
+      log("Visitor checked out: " + mask(visitor))
+    }
+  }
+}
+
+screen RollCall for Evacuate {
+  heading "Visitors inside"
+  list Visit where inside empty "Building clear of visitors." {
+    text badge
+    text visitor
+  }
+}
+
+screen Returns who Reception {
+  heading "Returned badges"
+  list Visit where not inside {
+    text badge
+    button "Erase visit" { remove }
+  }
+}

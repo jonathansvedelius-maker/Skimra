@@ -1,0 +1,25 @@
+app ClubRoom "Club room"
+
+theme { design aquilora }
+
+roles Member, Board invites Member, Board
+
+data Notice {
+  title: public Text
+  text: public Text
+}
+
+screen Notices who Member, Board {
+  list Notice empty "No notices." {
+    text title
+    text text
+  }
+}
+
+screen Write "Write a notice" who Board {
+  form Notice "Publish"
+  list Notice empty "Nothing published." {
+    text title
+    button "Take down" { remove }
+  }
+}

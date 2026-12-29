@@ -1,0 +1,17 @@
+app DayTrip
+roles Organiser, Driver
+
+data Guest {
+  number: Text
+}
+
+purpose Contact {
+  reason "Call if the bus is late"
+  uses Guest.number
+  who Organiser, Driver
+}
+
+screen Contacts for Contact {
+  form Guest "Add a guest"
+  list Guest { phone number }
+}

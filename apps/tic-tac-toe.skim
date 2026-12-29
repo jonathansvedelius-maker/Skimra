@@ -1,0 +1,181 @@
+app TicTacToe
+
+theme { color "#1e3a8a" font mono density normal }
+
+data Match {
+  title: public Text
+  c1: Int = 0
+  c2: Int = 0
+  c3: Int = 0
+  c4: Int = 0
+  c5: Int = 0
+  c6: Int = 0
+  c7: Int = 0
+  c8: Int = 0
+  c9: Int = 0
+  turn: Int = 1
+  moves: Int = 0
+  xWins: Int = 0
+  oWins: Int = 0
+}
+
+fn mark(cell: Int) -> Text {
+  if cell == 1 { return "X" }
+  if cell == 2 { return "O" }
+  return "."
+}
+
+fn rowLine(a: Int, b: Int, c: Int) -> Text {
+  return mark(a) + " | " + mark(b) + " | " + mark(c)
+}
+
+fn lineWinner(a: Int, b: Int, c: Int) -> Int {
+  if a != 0 and a == b and b == c { return a }
+  return 0
+}
+
+fn winner(m: Match) -> Int {
+  let r1 = lineWinner(m.c1, m.c2, m.c3)
+  if r1 != 0 { return r1 }
+  let r2 = lineWinner(m.c4, m.c5, m.c6)
+  if r2 != 0 { return r2 }
+  let r3 = lineWinner(m.c7, m.c8, m.c9)
+  if r3 != 0 { return r3 }
+  let k1 = lineWinner(m.c1, m.c4, m.c7)
+  if k1 != 0 { return k1 }
+  let k2 = lineWinner(m.c2, m.c5, m.c8)
+  if k2 != 0 { return k2 }
+  let k3 = lineWinner(m.c3, m.c6, m.c9)
+  if k3 != 0 { return k3 }
+  let d1 = lineWinner(m.c1, m.c5, m.c9)
+  if d1 != 0 { return d1 }
+  return lineWinner(m.c3, m.c5, m.c7)
+}
+
+fn nextTurn(turn: Int) -> Int {
+  if turn == 1 { return 2 }
+  return 1
+}
+
+fn statusText(m: Match) -> Text {
+  let w = winner(m)
+  if w == 1 { return "X wins" }
+  if w == 2 { return "O wins" }
+  if m.moves == 9 { return "Draw" }
+  if m.turn == 1 { return "Turn: X" }
+  return "Turn: O"
+}
+
+screen Board {
+  heading "Tic-Tac-Toe"
+  form Match "New match"
+  list Match empty "Start a match to play." {
+    text title
+    text statusText(it)
+    text rowLine(c1, c2, c3)
+    text rowLine(c4, c5, c6)
+    text rowLine(c7, c8, c9)
+    if winner(it) == 0 {
+      if c1 == 0 {
+        button "A1" {
+          c1 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c2 == 0 {
+        button "A2" {
+          c2 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c3 == 0 {
+        button "A3" {
+          c3 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c4 == 0 {
+        button "B1" {
+          c4 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c5 == 0 {
+        button "B2" {
+          c5 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c6 == 0 {
+        button "B3" {
+          c6 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c7 == 0 {
+        button "C1" {
+          c7 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c8 == 0 {
+        button "C2" {
+          c8 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+      if c9 == 0 {
+        button "C3" {
+          c9 = turn
+          moves = moves + 1
+          turn = nextTurn(turn)
+        }
+      }
+    }
+    if winner(it) != 0 or moves == 9 {
+      button "Next round" {
+        if winner(it) == 1 {
+          xWins = xWins + 1
+          log("X won " + title)
+        }
+        if winner(it) == 2 {
+          oWins = oWins + 1
+          log("O won " + title)
+        }
+        c1 = 0
+        c2 = 0
+        c3 = 0
+        c4 = 0
+        c5 = 0
+        c6 = 0
+        c7 = 0
+        c8 = 0
+        c9 = 0
+        turn = 1
+        moves = 0
+      }
+    }
+    button "Delete match" { remove }
+  }
+}
+
+screen Standings {
+  heading "Match standings"
+  list Match empty "No matches yet." {
+    text title
+    text xWins
+    text oWins
+    button "Reset scores" {
+      xWins = 0
+      oWins = 0
+    }
+  }
+}

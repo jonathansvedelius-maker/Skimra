@@ -1,0 +1,81 @@
+app MarketStall
+
+theme { color "#166534" font sans density compact }
+
+roles Owner, Seller
+
+data Product {
+  name: public Text
+  category: public Choice("Produce", "Baked", "Preserves", "Flowers")
+  unit_price: public Int
+  batch_stock: public Int
+  unique name "That product is already listed."
+  check unit_price >= 1 and unit_price <= 5000 "Unit price must be between 1 and 5000."
+  check batch_stock >= 1 and batch_stock <= 1000 "Batch stock must be between 1 and 1000."
+}
+
+data MarketDay {
+  shown "{day} at {location}"
+  day: public Date
+  location: public Text
+  closed: Bool = false
+  unique day "That market day is already registered."
+}
+
+data Sale as s {
+  market: public MarketDay where not closed
+  product: public Product
+  quantity: public Int
+  payment: public Choice("Cash", "Card", "Swish")
+  receipt_note: optional Text
+  sold_by: Text = me
+  check quantity >= 1 and quantity <= 50 "Quantity per sale must be between 1 and 50."
+  check sum(Sale.quantity where product == s.product) <= s.product.batch_stock "Not enough stock left for this product."
+}
+
+purpose StallCounter {
+  reason "Record which seller handled each market sale and any customer receipt note"
+  basis "Small business point-of-sale record keeping"
+  uses Sale.sold_by, Sale.receipt_note
+  who Owner, Seller
+}
+
+screen Register for StallCounter {
+  heading "{count(Sale)} sales ({sum(Sale.quantity)} items sold)"
+  form Sale "Record sale"
+  list Sale by quantity down empty "No sales recorded yet." {
+    text "{market.day} ({market.location}): {quantity}x {product.name} = {quantity * product.unit_price}"
+    text "Paid by {payment}, handled by {sold_by}"
+    if receipt_note != "" {
+      text "Note: {receipt_note}"
+    }
+    button "Edit note" asks receipt_note
+    button "Void sale" { remove }
+  }
+}
+
+screen Stock who Owner {
+  heading "{count(Product)} products"
+  form Product "Add product"
+  list Product as p by name empty "Add products before opening the stall." {
+    text "{name} ({category}) - {unit_price} each"
+    text "{batch_stock - sum(Sale.quantity where product == p)} of {batch_stock} left ({sum(Sale.quantity where product == p) * unit_price} earned)"
+    button "Restock" asks batch_stock, unit_price
+    button "Remove product" { remove }
+  }
+}
+
+screen Markets who Owner {
+  heading "{count(MarketDay where not closed)} open market days"
+  form MarketDay "Add market day"
+  list MarketDay as m by day down empty "No market days scheduled." {
+    text "{day} - {location} ({count(Sale where market == m)} sales, {sum(Sale.quantity * Sale.product.unit_price where market == m)} earned)"
+    if closed {
+      text "Closed"
+      button "Reopen day" { closed = false }
+    } else {
+      button "Close day" { closed = true }
+    }
+    button "Remove day" { remove }
+  }
+}

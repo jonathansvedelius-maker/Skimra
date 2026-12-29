@@ -1,0 +1,18 @@
+[
+  ["as", "kim", "Scheduler"],
+  ["add", "Exchange", {"firstWorker": "Bo", "firstShift": "Mon", "secondWorker": "Li", "secondShift": "Wed"}],
+  ["as", "tom", "Supervisor"],
+  ["absent", "Requests"],
+  ["see", "Coverage", "No swaps to approve."],
+  ["as", "kim", "Scheduler"],
+  ["press", "Requests", "Bo", "Both consented"],
+  ["as", "tom", "Supervisor"],
+  ["see", "Coverage", "Bo to Wed", "Li to Mon"],
+  ["press", "Coverage", "Li", "Approve swap"],
+  ["see", "Coverage", "No swaps to approve."],
+  ["as", "kim", "Scheduler"],
+  ["see", "Requests", "Bo now covers Wed", "Li now covers Mon"],
+  ["add", "Exchange", {"firstWorker": "Sue", "firstShift": "Fri", "secondWorker": "Kai", "secondShift": "Sat"}],
+  ["press", "Requests", "Sue", "Withdraw"],
+  ["not", "Requests", "Sue"]
+]

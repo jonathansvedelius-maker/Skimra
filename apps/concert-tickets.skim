@@ -1,0 +1,82 @@
+app ConcertTickets
+
+roles Seller, Door
+
+theme { color "#4a1d5e" font serif density normal }
+
+data Concert {
+  title "Concert": public Text
+  day: public Date
+  seats: public Int
+  wheelchairs "Wheelchair places": public Int
+  unique title "This concert is already listed."
+  check seats >= 1 and wheelchairs >= 0 "Enter the number of seats."
+}
+
+data Order as order {
+  concert: public Concert where day >= today
+  buyer: Text
+  email: Text
+  adults: public Int
+  children: public Int
+  wheelchair "Needs a wheelchair place": Bool
+  paid: Bool = false
+  admitted: Bool = false
+  check adults >= 0 and children >= 0 and adults + children >= 1 and adults + children <= 8 "Order 1 to 8 tickets."
+  check sum(Order.adults where concert == order.concert) + sum(Order.children where concert == order.concert) <= order.concert.seats "Not enough seats are left."
+  check count(Order where concert == order.concert and wheelchair) <= order.concert.wheelchairs "Every wheelchair place is taken."
+}
+
+purpose Sell {
+  reason "Hold tickets and send the buyer news about the concert"
+  basis "Ticket purchase"
+  uses Order.buyer, Order.email, Order.wheelchair
+  who Seller
+}
+
+purpose Admit {
+  reason "Let in the people who have paid and show them to their places"
+  basis "Ticket purchase"
+  uses Order.buyer, Order.wheelchair
+  who Door
+}
+
+screen Concerts who Seller {
+  heading "Concerts"
+  form Concert "Add concert"
+  list Concert as c by day empty "No concerts." {
+    text "{title}, {day}"
+    text "{seats - sum(Order.adults where concert == c) - sum(Order.children where concert == c)} seats left"
+    button "Change seats" asks seats
+  }
+}
+
+screen Orders for Sell {
+  heading "Orders"
+  form Order "Order tickets"
+  list Order by paid empty "No orders." {
+    text "{buyer}, {email}"
+    text "{concert.title}: {adults} adults, {children} children"
+    if wheelchair {
+      text "Wheelchair place"
+    }
+    if paid {
+      text "Paid"
+    } else {
+      button "Payment received" { paid = true }
+      button "Cancel order" { remove }
+    }
+  }
+}
+
+screen Entrance for Admit {
+  heading "At the door"
+  list Order where paid and not admitted empty "Nobody is waiting to get in." {
+    text "{buyer}: {adults + children} tickets"
+    text concert.title
+    if wheelchair {
+      text "Wheelchair place"
+    }
+    button "Let in" { admitted = true }
+  }
+}

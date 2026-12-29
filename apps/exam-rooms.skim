@@ -1,0 +1,87 @@
+app ExamRooms
+
+roles Office, Invigilator
+
+theme { color "#2d3a7a" font sans density compact }
+
+data Room {
+  name "Room": public Text
+  seats: public Int
+  unique name "This room is already listed."
+  check seats >= 1 "A room needs at least one seat."
+}
+
+data Exam {
+  title "Exam": public Text
+  room: public Room
+  day: public Date
+  unique title "Give each exam its own name."
+  unique room, day "The room already has an exam that day."
+}
+
+data Candidate as candidate {
+  exam: Exam
+  student: Text
+  seat "Seat number": Int
+  extra "Extra minutes": Int
+  grounds "Grounds for extra time": optional Text
+  present: personal Bool = false
+  unique exam, seat "That seat is taken."
+  unique exam, student "The student is already placed in this exam."
+  check seat >= 1 and seat <= candidate.exam.room.seats "That seat does not exist in the room."
+  check extra >= 0 and extra <= 120 "Extra time is between 0 and 120 minutes."
+}
+
+purpose Place {
+  reason "Seat every candidate and give the support that has been decided"
+  basis "Examination rules"
+  uses Candidate.exam, Candidate.student, Candidate.seat, Candidate.extra, Candidate.grounds
+  who Office
+}
+
+purpose Invigilate {
+  reason "Check who is present and how long each candidate may write"
+  basis "Examination rules"
+  uses Candidate.exam, Candidate.student, Candidate.seat, Candidate.extra, Candidate.present
+  who Invigilator
+}
+
+screen Rooms who Office {
+  heading "Rooms and exams"
+  form Room "Add room"
+  list Room by name empty "No rooms." {
+    text "{name}: {seats} seats"
+  }
+  form Exam "Add exam"
+  list Exam by day empty "No exams scheduled." {
+    text title
+    text "{day} in {room.name}"
+    button "Move" asks room, day
+  }
+}
+
+screen Seating for Place {
+  heading "Seating"
+  form Candidate "Place candidate"
+  list Candidate by seat empty "Nobody is placed." {
+    text "Seat {seat}: {student}, {exam.title}"
+    if grounds != "" {
+      text "Grounds: {grounds}"
+    }
+    button "Change seat" asks seat, extra
+    button "Withdraw candidate" { remove }
+  }
+}
+
+screen Hall for Invigilate {
+  heading "In the hall"
+  list Candidate by seat empty "No candidates today." {
+    text "Seat {seat}: {student}"
+    text "{exam.title}, {extra} extra minutes"
+    if present {
+      text "Present"
+    } else {
+      button "Mark present" { present = true }
+    }
+  }
+}

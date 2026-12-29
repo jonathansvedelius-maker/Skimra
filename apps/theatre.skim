@@ -1,0 +1,91 @@
+app Theatre
+
+roles Seller, Manager
+
+theme { color "#8c1c13" font serif }
+
+data Show {
+  title: public Text
+  date: public Text
+  price: public Int
+  seats: public Int
+  sold: Int = 0
+}
+
+data Booking {
+  buyer: Text
+  email: Text
+  show: public Text
+  tickets: public Int
+  collected: Bool = false
+}
+
+purpose Pickup {
+  reason "Hand the reserved tickets to the right person at the door"
+  basis "Purchase agreement"
+  uses Booking.buyer, Booking.email
+  who Seller
+}
+
+fn left(seats: Int, sold: Int) -> Int {
+  return seats - sold
+}
+
+screen BoxOffice who Seller {
+  heading "Box office"
+  list Show where sold < seats empty "Everything is sold out." {
+    text title
+    text date
+    text "Price"
+    text price
+    text "Seats left"
+    text left(seats, sold)
+    button "Sell one" {
+      sold = sold + 1
+      log("Sold 1 ticket to " + title)
+    }
+    if left(seats, sold) >= 4 {
+      button "Sell a party of four" {
+        sold = sold + 4
+        log("Sold 4 tickets to " + title)
+      }
+    }
+  }
+  list Show where sold >= seats empty "No show is sold out." {
+    text title
+    text "Sold out"
+    button "Take back one" { sold = sold - 1 }
+  }
+}
+
+screen Reservations for Pickup {
+  heading "Reservations"
+  form Booking "Reserve"
+  list Booking where not collected empty "No open reservations." {
+    text buyer
+    text email
+    text show
+    text "Tickets"
+    text tickets
+    button "Collected" { collected = true }
+    button "Cancel" { remove }
+  }
+}
+
+screen Programme who Manager {
+  heading "Programme and takings"
+  form Show "Add show"
+  list Show empty "No shows planned." {
+    text title
+    text date
+    text "Sold"
+    text sold
+    text "Takings"
+    text sold * price
+    text "Possible takings"
+    text seats * price
+    if sold == 0 {
+      button "Remove show" { remove }
+    }
+  }
+}

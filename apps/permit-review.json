@@ -1,0 +1,21 @@
+[
+  ["as", "mia", "Registry"],
+  ["add", "Permit", {"caseNumber": "120", "contact": "Zoe", "work": "Fence", "site": "Lot G"}],
+  ["as", "sam", "Examiner"],
+  ["absent", "Cases"],
+  ["not", "Assessment", "Zoe"],
+  ["press", "Assessment", "Fence", "Request documents"],
+  ["see", "Assessment", "No pending cases."],
+  ["as", "mia", "Registry"],
+  ["press", "Cases", "Incomplete", "Documents received"],
+  ["as", "sam", "Examiner"],
+  ["press", "Assessment", "Lot G", "Grant"],
+  ["as", "mia", "Registry"],
+  ["see", "Cases", "Granted"],
+  ["add", "Permit", {"caseNumber": "121", "contact": "Ian", "work": "Deck", "site": "Lot A"}],
+  ["as", "sam", "Examiner"],
+  ["press", "Assessment", "121", "Deny"],
+  ["as", "mia", "Registry"],
+  ["see", "Cases", "Denied", "Granted"],
+  ["not", "Cases", "Documents received"]
+]

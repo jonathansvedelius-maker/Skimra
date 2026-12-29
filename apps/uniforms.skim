@@ -1,0 +1,73 @@
+app Uniforms
+
+roles Volunteer, Parent
+
+theme { color "#284b63" }
+
+data Garment {
+  kind: public Text
+  size: public Text
+  price: public Int
+  seller: Text
+  seller_phone: Text
+  reserved: Bool = false
+  sold: Bool = false
+  settled: Bool = false
+}
+
+purpose Consignment {
+  reason "Pay the family that handed in the garment"
+  basis "Consignment agreement"
+  uses Garment.seller, Garment.seller_phone
+  who Volunteer
+}
+
+fn payout(price: Int) -> Int {
+  return price - 10
+}
+
+screen Shop who Parent, Volunteer {
+  heading "For sale"
+  list Garment where not sold and not reserved empty "Nothing for sale in the rack." {
+    text kind
+    text "Size"
+    text size
+    text "Kronor"
+    text price
+    button "Reserve" {
+      reserved = true
+      log("Reserved: " + kind + " size " + size)
+    }
+  }
+}
+
+screen Desk for Consignment {
+  heading "Sales desk"
+  form Garment "Take in"
+  list Garment where not sold empty "The rack is empty." {
+    text kind
+    text size
+    text seller
+    if reserved {
+      text "Reserved"
+      button "Release" { reserved = false }
+    }
+    if price <= 10 {
+      text "Too cheap to cover the fee"
+    }
+    button "Sold" { sold = true }
+    button "Hand back" { remove }
+  }
+}
+
+screen Payouts for Consignment {
+  heading "To pay out"
+  list Garment where sold and not settled empty "Nothing to pay out." {
+    text kind
+    text seller
+    text seller_phone
+    text "Pay kronor"
+    text payout(price)
+    button "Paid out" { settled = true }
+  }
+}

@@ -1,0 +1,17 @@
+[
+  ["as", "alex", "Resident"],
+  ["add", "Booking", {"machine": "Dryer", "day": "2099-01-01", "period": "08–11"}],
+  ["see", "Laundry", "Your booking"],
+  ["as", "lee", "Resident"],
+  ["see", "Laundry", "Dryer"],
+  ["not", "Laundry", "Your booking", "alex"],
+  ["refuse", "Booking", {"machine": "Dryer", "day": "2099-01-01", "period": "08–11"}, "already booked"],
+  ["as", "alex", "Resident"],
+  ["press", "Laundry", "Dryer", "Cancel reservation"],
+  ["see", "Laundry", "All periods available."],
+  ["as", "lee", "Resident"],
+  ["add", "Booking", {"machine": "Dryer", "day": "2099-01-01", "period": "08–11"}],
+  ["see", "Laundry", "Your booking"],
+  ["add", "Booking", {"machine": "Washer A", "day": "2099-01-01", "period": "11–14"}],
+  ["refuse", "Booking", {"machine": "Washer B", "day": "2099-01-01", "period": "14–17"}, "Limit of two"]
+]

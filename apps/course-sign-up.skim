@@ -1,0 +1,52 @@
+app CourseSignUp
+
+roles Registrar, Tutor
+
+data Registration {
+  course: Text
+  learner: Text
+  email: Text
+  enrolled: Bool = false
+  attended: Bool = false
+}
+
+purpose Places {
+  reason "Manage the waiting list and notify learners when a place opens"
+  uses Registration.course, Registration.learner, Registration.email
+  who Registrar
+}
+
+purpose Attendance {
+  reason "Check in enrolled learners at the start of their course"
+  uses Registration.course, Registration.learner
+  who Tutor
+}
+
+screen Waiting for Places {
+  heading "Check available places before admission"
+  form Registration "Join waiting list"
+  list Registration where not enrolled empty "Waiting list empty." {
+    text course
+    text learner
+    text email
+    button "Admit" { enrolled = true }
+    button "Withdraw" { remove }
+  }
+  list Registration where enrolled and not attended {
+    text learner + " enrolled in " + course
+    text email
+    button "Return to waiting list" { enrolled = false }
+  }
+}
+
+screen Register for Attendance {
+  heading "Expected learners"
+  list Registration where enrolled and not attended {
+    text course
+    text learner
+    button "Present" { attended = true }
+  }
+  list Registration where attended {
+    text learner + " attended " + course
+  }
+}

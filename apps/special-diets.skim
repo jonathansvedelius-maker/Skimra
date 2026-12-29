@@ -1,0 +1,64 @@
+app SpecialDiets
+
+roles SchoolNurse, Cook
+
+theme { color "#7a5200" density normal }
+
+data Pupil {
+  name: Text
+  form_group "Class": Text
+  unique name, form_group "This pupil is already registered."
+}
+
+data Diet {
+  pupil: Pupil
+  food: Choice("Nut free", "Gluten free", "Lactose free", "Egg free", "Fish free")
+  severity: Choice("Life threatening", "Makes ill", "Preference")
+  background "Medical background": optional Text
+  review "Ask again on": Date
+  last_served: personal Date = 2000-01-01
+  unique pupil, food "This diet is already registered for the pupil."
+  check review > today "Choose a review date after today."
+}
+
+purpose Health {
+  reason "Decide which pupils need a special diet and follow up the decision"
+  basis "School health duty"
+  uses Pupil.name, Pupil.form_group, Diet.pupil, Diet.food, Diet.severity, Diet.background, Diet.review
+  who SchoolNurse
+}
+
+purpose Plate {
+  reason "Give each pupil a plate that does not make them ill"
+  basis "School health duty"
+  uses Pupil.name, Pupil.form_group, Diet.pupil, Diet.food, Diet.severity, Diet.last_served
+  who Cook
+}
+
+screen Register for Health {
+  heading "Special diets"
+  form Pupil "Add pupil"
+  list Pupil by name empty "No pupils registered." {
+    text "{name}, class {form_group}"
+  }
+  form Diet "Add diet"
+  list Diet by review empty "No diets registered." {
+    text "{pupil.name}, class {pupil.form_group}"
+    text "{food}: {severity}"
+    text "Ask again on {review}"
+    if background != "" {
+      text "Background: {background}"
+    }
+    button "Renew" asks severity, review
+    button "End diet" { remove }
+  }
+}
+
+screen Kitchen for Plate {
+  heading "Plates today"
+  list Diet where last_served != today empty "Every special plate is served." {
+    text "{pupil.name}, class {pupil.form_group}"
+    text "{food}: {severity}"
+    button "Served" { last_served = today }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  ["see", "Reading", "No book is being read."],
+  ["refuse", "Book", { "title": "Stoner", "writer": "John Williams", "pages": "lots" }, "pages must be a whole number"],
+  ["add", "Book", { "title": "Stoner", "writer": "John Williams", "pages": "40" }],
+  ["add", "Book", { "title": "Middlemarch", "writer": "George Eliot", "pages": "880" }],
+  ["press", "Shortlist", "Stoner", "I would read this"],
+  ["see", "Shortlist", "Stoner | John Williams | Pages | 40 | Interested | 1"],
+  ["press", "Shortlist", "Stoner", "Choose it"],
+  ["log", "Next book: Stoner"],
+  ["press", "Shortlist", "Middlemarch", "Drop it"],
+  ["see", "Shortlist", "No suggestions."],
+  ["see", "Reading", "Stoner | John Williams | Pages left | 40"],
+  ["press", "Reading", "Stoner", "Read 25 more"],
+  ["see", "Reading", "Pages left | 15 | Past the middle"],
+  ["press", "Reading", "Stoner", "Read 25 more"],
+  ["see", "Reading", "Stoner | Finished", "No book is being read."],
+  ["add", "Evening", { "date": "12 April", "host": "Maria Lind", "address": "Storgatan 4" }],
+  ["see", "Evenings", "12 April | Maria Lind | Storgatan 4"],
+  ["not", "Shortlist", "Storgatan 4"],
+  ["press", "Evenings", "Maria Lind", "Called off"],
+  ["log", "Called off the evening on 12 April"],
+  ["see", "Evenings", "No evening planned."]
+]

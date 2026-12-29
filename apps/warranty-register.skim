@@ -1,0 +1,73 @@
+app WarrantyRegister
+
+theme { color "#1d4ed8" font sans density normal }
+
+data Store {
+  name: public Text
+  category: public Choice("Electronics", "Appliances", "Furniture", "Tools")
+  support_contact "Support phone or email": optional Text
+  unique name "That store is already listed."
+}
+
+data Item {
+  name: public Text
+  serial "Serial number": Text
+  store: public Store
+  purchased: Date
+  warranty_ends "Warranty expires": Date
+  price: Int
+  claim: personal Choice("None", "Submitted", "Approved", "Replaced") = "None"
+  unique serial "An item with that serial number is already registered."
+  check warranty_ends > purchased "Warranty end date must be after purchase date."
+  check price >= 1 and price <= 1000000 "Price must be between 1 and 1000000."
+}
+
+purpose WarrantyClaims {
+  reason "Keep purchase details, serial numbers and store contacts to make warranty claims"
+  basis "Personal household asset records"
+  uses Store.support_contact, Item.serial, Item.purchased, Item.warranty_ends, Item.price, Item.claim
+}
+
+fn coverageNote(ends: personal Date) -> personal Text {
+  if ends < today { return "Expired on {ends}" }
+  if ends <= today + 60 { return "Expires soon ({ends - today} days left)" }
+  return "Covered until {ends}"
+}
+
+screen Covered for WarrantyClaims {
+  heading "{count(Item where warranty_ends >= today)} items under warranty"
+  text "Total insured value: {sum(Item.price where warranty_ends >= today)}"
+  form Item "Register item"
+  list Item where warranty_ends >= today by warranty_ends empty "No active warranties." {
+    text "{name} from {store.name} (S/N {serial})"
+    text "{coverageNote(warranty_ends)} - bought {purchased} for {price}"
+    if claim != "None" {
+      text "Claim status: {claim}"
+    }
+    button "Update claim" asks claim
+    button "Extend warranty" asks warranty_ends
+    button "Remove" { remove }
+  }
+}
+
+screen Expired for WarrantyClaims {
+  heading "{count(Item where warranty_ends < today)} expired warranties"
+  list Item where warranty_ends < today by warranty_ends down empty "No expired warranties." {
+    text "{name} from {store.name} (S/N {serial})"
+    text "Expired on {warranty_ends} - bought {purchased}"
+    button "Delete" { remove }
+  }
+}
+
+screen Stores for WarrantyClaims {
+  heading "{count(Store)} stores"
+  form Store "Add store"
+  list Store as s by name empty "No stores registered yet." {
+    text "{name} ({category}) - {count(Item where store == s)} items"
+    if support_contact != "" {
+      text "Support: {support_contact}"
+    }
+    button "Edit support" asks support_contact
+    button "Remove" { remove }
+  }
+}

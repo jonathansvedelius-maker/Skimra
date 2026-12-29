@@ -1,0 +1,18 @@
+[
+  ["refuse", "Stock", {"bin": "B", "minimum": "2"}, "whole number"],
+  ["add", "Stock", {"bin": "304", "minimum": "2"}],
+  ["see", "Stores", "Restock by", "2"],
+  ["not", "Stores", "Issue one"],
+  ["press", "Stores", "304", "Receive one"],
+  ["see", "Stores", "1"],
+  ["press", "Stores", "304", "Receive one"],
+  ["not", "Stores", "Restock by"],
+  ["press", "Stores", "304", "Issue one"],
+  ["see", "Stores", "Restock by"],
+  ["add", "Repair", {"serial": "892", "bin": "304"}],
+  ["see", "Repairs", "892", "304"],
+  ["press", "Stores", "304", "Receive one"],
+  ["press", "Repairs", "892", "Received into stock"],
+  ["see", "Repairs", "Nothing in repair."],
+  ["not", "Stores", "Restock by"]
+]

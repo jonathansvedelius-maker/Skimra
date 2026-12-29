@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Accountant"],
+  ["refuse", "Asset", {"tag": "Lift", "cost": "100", "residual": "125"}, "Cost must exceed"],
+  ["add", "Asset", {"tag": "Lift", "cost": "1003", "residual": "100"}],
+  ["see", "Ledger", "0: €1003"],
+  ["press", "Ledger", "Lift", "Close next year"],
+  ["see", "Ledger", "1: €823"],
+  ["stop", "Ledger", "Lift", "Correct years posted", "zero to five", {"years": "6"}],
+  ["press", "Ledger", "Lift", "Correct years posted", {"years": "5"}],
+  ["see", "Ledger", "Fully depreciated", "5: €100"]
+]

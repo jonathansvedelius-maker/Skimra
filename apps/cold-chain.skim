@@ -1,0 +1,48 @@
+app ColdChain
+
+roles Receiver
+
+data Product {
+  label "Product code": Text
+  low "Minimum °C": Int
+  high "Maximum °C": Int
+  unique label "Product already listed."
+  check low <= high "Minimum exceeds maximum."
+}
+
+data Batch {
+  lot "Lot number": Text
+  product: Product
+  temperature "Arrival temperature °C": Int
+  outcome: personal Choice("Pending", "Stored", "Rejected") = "Pending"
+  unique lot "Lot already inspected."
+}
+
+purpose ColdChainWork {
+  reason "Hold refrigerated consignments that exceed the product temperature range"
+  uses Product.label, Product.low, Product.high, Batch.lot, Batch.product, Batch.temperature, Batch.outcome
+  who Receiver
+}
+
+screen Intake for ColdChainWork {
+  heading "Storage ranges"
+  form Product "Set range"
+  list Product {
+    text "{label}: {low} to {high} °C"
+  }
+  form Batch "Log arrival"
+  list Batch where outcome == "Pending" empty "No lots waiting." {
+    text "{lot} · {product.label} · {temperature} °C"
+    if temperature < product.low or temperature > product.high {
+      text "Hold outside normal stock"
+      button "Reject lot" { outcome = "Rejected" }
+    }
+    if temperature >= product.low and temperature <= product.high {
+      button "Put away" { outcome = "Stored" }
+    }
+  }
+  heading "Inspection history"
+  list Batch where outcome != "Pending" {
+    text "{lot} · {temperature} °C · {outcome}"
+  }
+}

@@ -1,0 +1,82 @@
+app FosterAnimals
+
+roles Shelter, Foster
+
+theme { color "#8a4b08" density normal }
+
+data Animal {
+  name: public Text
+  species: public Choice("Cat", "Dog", "Rabbit")
+  needs "Special needs": public optional Text
+  unique name "Give each animal its own name."
+}
+
+data Home {
+  keeper "Foster carer's username": Text
+  address: Text
+  phone: Text
+  room "Animals at most": Int
+  unique keeper "This carer already has a home on file."
+  check room >= 1 and room <= 6 "A foster home takes 1 to 6 animals."
+}
+
+data Placement as placed {
+  animal: Animal
+  home: Home
+  since: Date
+  ended: personal Bool = false
+  weight "Latest weight in grams": personal Int = 0
+  check count(Placement where animal == placed.animal and not ended) <= 1 "The animal already lives in a foster home."
+  check count(Placement where home == placed.home and not ended) <= placed.home.room "The foster home is full."
+  check weight >= 0 "A weight cannot be negative."
+}
+
+purpose Match {
+  reason "Place animals in suitable homes and visit them"
+  basis "Foster agreement"
+  uses Home.keeper, Home.address, Home.phone, Home.room, Placement.animal, Placement.home, Placement.since, Placement.ended, Placement.weight
+  who Shelter
+}
+
+purpose Fostering {
+  reason "Let a carer see and report on the animals in their own home"
+  basis "Foster agreement"
+  uses Home.keeper, Placement.animal, Placement.home, Placement.since, Placement.ended, Placement.weight
+  who Foster
+}
+
+screen Animals who Shelter {
+  heading "Animals"
+  form Animal "Add animal"
+  list Animal by name empty "No animals." {
+    text "{name}, {species}"
+    text needs
+    button "Update needs" asks needs
+  }
+}
+
+screen Placements for Match {
+  heading "Foster homes"
+  form Home "Add home"
+  list Home as h by keeper empty "No foster homes." {
+    text "{keeper}, {address}, {phone}"
+    text "{count(Placement where home == h and not ended)} of {room} places used"
+  }
+  form Placement "Place animal"
+  list Placement where not ended by since empty "Nobody is in foster care." {
+    text "{animal.name} with {home.keeper} since {since}"
+    if weight > 0 {
+      text "Weighs {weight} g"
+    }
+    button "Back at shelter" { ended = true }
+  }
+}
+
+screen MyAnimals for Fostering {
+  heading "In your home"
+  list Placement where not ended and home.keeper == me empty "No animals with you now." {
+    text "{animal.name}, {animal.species}, since {since}"
+    text animal.needs
+    button "Report weight" asks weight
+  }
+}

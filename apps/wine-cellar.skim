@@ -1,0 +1,86 @@
+app WineCellar
+
+theme { color "#881337" font serif density normal }
+
+data Bottle {
+  wine: public Text
+  region: public Text
+  vintage: public Int
+  drinkFrom: public Int
+  bottles: public Int
+  price: public Int
+  opened: Int = 0
+  chilled: Bool = false
+}
+
+fn stockValue(b: Bottle) -> Int {
+  return b.bottles * b.price
+}
+
+fn bottleAge(vintage: Int) -> Int {
+  // why: Skimra has no built-in date or current-year function yet
+  return 2026 - vintage
+}
+
+fn readiness(b: Bottle) -> Text {
+  let wait = b.drinkFrom - 2026
+  if wait <= 0 {
+    if b.chilled { return "Ready and chilled" }
+    return "Ready to open"
+  }
+  if wait <= 2 { return "Almost ready" }
+  return "Cellar longer"
+}
+
+screen Ready {
+  heading "Ready to drink"
+  list Bottle where bottles > 0 and drinkFrom <= 2026 empty "No bottles ready to drink." {
+    text wine + " (" + region + ")"
+    text readiness(it)
+    text bottleAge(vintage)
+    text bottles
+    text stockValue(it)
+    if not chilled {
+      button "Chill" { chilled = true }
+    }
+    button "Open bottle" {
+      bottles = bottles - 1
+      opened = opened + 1
+      chilled = false
+      if vintage <= 2015 {
+        log("Opened vintage bottle: " + wine)
+      }
+    }
+  }
+}
+
+screen Aging {
+  heading "Aging rack"
+  form Bottle "Add wine"
+  list Bottle where bottles > 0 and drinkFrom > 2026 empty "No wines aging right now." {
+    text wine + " (" + region + ")"
+    text readiness(it)
+    text drinkFrom
+    text bottles
+    text stockValue(it)
+    button "Buy case (+6)" { bottles = bottles + 6 }
+    button "Reprice +5" { price = price + 5 }
+    button "Open early" {
+      bottles = bottles - 1
+      opened = opened + 1
+    }
+  }
+}
+
+screen Tasted {
+  heading "Tasting history"
+  list Bottle where opened > 0 empty "No bottles opened yet." {
+    text wine + " (" + region + ")"
+    text opened
+    text bottles
+    button "Restock +1" { bottles = bottles + 1 }
+    if bottles == 0 {
+      button "Remove empty" { remove }
+    }
+  }
+}

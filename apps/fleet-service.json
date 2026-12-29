@@ -1,0 +1,10 @@
+[
+  ["as", "alex", "Mechanic"],
+  ["refuse", "Vehicle", {"plate": "CX8", "interval": "5000", "baseline": "4000", "distance": "3000"}, "precede"],
+  ["add", "Vehicle", {"plate": "CX8", "interval": "5000", "baseline": "4000", "distance": "8900"}],
+  ["see", "Garage", "0 due for service", "Next service at 9000 km"],
+  ["press", "Garage", "CX8", "Update reading", {"distance": "9000"}],
+  ["see", "Garage", "1 due for service", "Service due"],
+  ["press", "Garage", "CX8", "Serviced at current reading"],
+  ["see", "Garage", "Next service at 14000 km", "0 due for service"]
+]

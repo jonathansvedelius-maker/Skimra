@@ -1,0 +1,53 @@
+app WaterLeaks
+
+roles Coordinator
+
+data Outage {
+  main "Water main ID": Text
+  district: Text
+  isolated: personal Bool = false
+  restored: personal Bool = false
+  unique main "Use the existing main or reopen it."
+}
+
+data Callback {
+  outage: Outage where not restored
+  phone: Text
+  unique outage, phone "Number already listed for this main."
+}
+
+purpose WaterLeaksWork {
+  reason "Group reports at the same water main and notify callers after restoration"
+  uses Outage.main, Outage.district, Outage.isolated, Outage.restored, Callback.outage, Callback.phone
+  who Coordinator
+}
+
+screen Control for WaterLeaksWork {
+  heading "Water supply"
+  form Outage "Report main failure"
+  list Outage as fault {
+    text "{main} · {district} · {count(Callback where outage == fault)} waiting"
+    if not isolated {
+      button "Isolate main" { isolated = true }
+    }
+    if isolated and not restored {
+      text "Supply off"
+      button "Restore supply" { restored = true }
+    }
+    if restored {
+      text "Supply restored"
+      if count(Callback where outage == fault) == 0 {
+        button "Reopen" {
+          isolated = false
+          restored = false
+        }
+      }
+    }
+  }
+  form Callback "Request callback"
+  heading "Restoration calls"
+  list Callback where outage.restored {
+    text "{outage.main} · {phone}"
+    button "Call completed" { remove }
+  }
+}

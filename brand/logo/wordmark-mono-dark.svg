@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 100" fill="#ffffff" role="img" aria-label="Skimra" fill-rule="evenodd">
+  <defs>
+    <g id="letters">
+      <path transform="translate(0)" d="M1 69L32 65Q34 78 49 78Q62 78 62 71C62 60 2 73 2 31Q2 0 46 0Q86 0 91 30L61 34Q59 22 46 22Q33 22 33 29C33 38 94 29 94 68Q94 100 48 100Q5 100 1 69Z"/>
+      <path transform="translate(104)" d="M0 2H33V39L56 2H94L61 47L96 98H56L33 59V98H0Z"/>
+      <path transform="translate(209)" d="M0 2H33V98H0Z"/>
+      <path transform="translate(256)" d="M0 98V2H39L57 47L75 2H114V98H84V73L72 98H42L30 61V98Z"/>
+      <path transform="translate(382)" d="M0 2H51Q93 2 93 33Q93 54 74 61L101 98H64L43 62H32V98H0ZM32 21V43H48Q61 43 61 32T48 21Z"/>
+      <path transform="translate(487)" d="M0 98L29 2H72L101 98H68L64 80H37L33 98ZM41 50H60L50 22Z"/>
+    </g>
+    <clipPath id="air"><path d="M-4 41C33 29 65 62 104 53Q139 43 171 58T256 60Q281 47 312 60T372 60Q410 82 450 69Q479 58 512 63Q544 68 592 56V-10H-4Z"/></clipPath>
+    <clipPath id="sea"><path d="M-4 41C33 29 65 62 104 53Q139 43 171 58T256 60Q281 47 312 60T372 60Q410 82 450 69Q479 58 512 63Q544 68 592 56V110H-4Z"/></clipPath>
+  </defs>
+  <use href="#letters" clip-path="url(#air)"/>
+  <g clip-path="url(#sea)" transform="translate(0 7)" fill="#ffffff"><use href="#letters" y="-7"/></g>
+</svg>

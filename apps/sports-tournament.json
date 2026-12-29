@@ -1,0 +1,23 @@
+[
+  ["as", "o", "Organiser"],
+  ["add", "Team", { "name": "Hawks", "coach": "Lena Ny", "phone": "070-10" }],
+  ["add", "Team", { "name": "Otters", "coach": "Bo Sand", "phone": "070-11" }],
+  ["add", "Team", { "name": "Lynx", "coach": "Eli Berg", "phone": "070-12" }],
+  ["press", "Entries", "Lynx", "Withdraw team"],
+  ["refuse", "Match", { "first": "Hawks", "second": "Hawks", "time": "10:00", "pitch": "Pitch 1" }, "cannot play itself"],
+  ["add", "Match", { "first": "Hawks", "second": "Otters", "time": "10:00", "pitch": "Pitch 1" }],
+  ["refuse", "Match", { "first": "Otters", "second": "Hawks", "time": "10:00", "pitch": "Pitch 1" }, "pitch is taken"],
+  ["add", "Match", { "first": "Otters", "second": "Hawks", "time": "11:00", "pitch": "Pitch 2" }],
+  ["press", "Fixtures", "11:00", "Remove match"],
+  ["stop", "Entries", "Hawks", "Withdraw team", "used in Match"],
+  ["as", "ref", "Referee"],
+  ["absent", "Entries"],
+  ["absent", "Fixtures"],
+  ["not", "Scores", "Lena Ny", "070-10"],
+  ["stop", "Scores", "Hawks v Otters", "Final score", "cannot be negative", { "scored": "-1", "conceded": "0" }],
+  ["press", "Scores", "Hawks v Otters", "Final score", { "scored": "2", "conceded": "1" }],
+  ["see", "Scores", "Hawks 2 - 1 Otters"],
+  ["see", "Table", "Points: 3", "Points: 0"],
+  ["press", "Scores", "Hawks 2", "Reopen"],
+  ["see", "Scores", "No results yet."]
+]

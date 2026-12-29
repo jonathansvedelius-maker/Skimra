@@ -1,0 +1,14 @@
+[
+  ["as", "lex", "Security"],
+  ["refuse", "Issue", {"keyNumber": "22", "holder": " ", "area": "Lab"}, "Fill in holder"],
+  ["add", "Issue", {"keyNumber": "22", "holder": "Alex", "area": "Lab"}],
+  ["press", "Issued", "Alex", "Report loss"],
+  ["log", "Key register: loss reported"],
+  ["see", "Issued", "Check lock replacement", "Lab"],
+  ["not", "Issued", "Report loss"],
+  ["press", "Issued", "22", "Recovered"],
+  ["log", "Key register: key located"],
+  ["not", "Issued", "Check lock replacement"],
+  ["press", "Issued", "22", "Return to safe"],
+  ["see", "Issued", "No keys issued."]
+]

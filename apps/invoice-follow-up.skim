@@ -1,0 +1,42 @@
+app InvoiceFollowUp
+
+roles Accounts
+
+data Invoice {
+  reference: Text
+  billingContact: Text
+  balance: Int
+  reminders: Int = 0
+  settled: Bool = false
+}
+
+purpose Collect {
+  reason "Follow up outstanding invoices with the billing contact"
+  uses Invoice.reference, Invoice.billingContact, Invoice.balance
+  who Accounts
+}
+
+screen Outstanding for Collect {
+  heading "Overdue balances in whole kronor"
+  form Invoice "Record overdue invoice"
+  list Invoice where not settled empty "No outstanding balances." {
+    text reference
+    text billingContact
+    text balance
+    text "Reminders sent"
+    text reminders
+    if reminders < 2 {
+      button "Record reminder sent" { reminders = reminders + 1 }
+    }
+    if reminders >= 2 { text "Call billing contact" }
+    button "Payment received" { settled = true }
+  }
+}
+
+screen Paid for Collect {
+  heading "Settled invoices"
+  list Invoice where settled {
+    text reference
+    text balance
+  }
+}

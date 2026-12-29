@@ -1,0 +1,63 @@
+app FamilyTree
+
+theme { color "#5b21b6" font serif density normal }
+
+data Person {
+  full_name: Text
+  born "Date of birth": Date
+  died "Date of death": optional Date
+  birthplace: optional Text
+  notes: optional Text
+  unique full_name, born "That person is already recorded in the tree."
+  check not (died < born) "Date of death cannot be before date of birth."
+}
+
+data Relation {
+  person: Person
+  kind: public Choice("Parent of", "Partner of", "Sibling of")
+  relative: Person
+  since: optional Date
+  unique person, kind, relative "That relationship is already recorded."
+  check person != relative "A person cannot be linked to themselves."
+}
+
+purpose Genealogy {
+  reason "Preserve family history, birth dates and kinship links for relatives"
+  basis "Personal family genealogy records"
+  uses Person.full_name, Person.born, Person.died, Person.birthplace, Person.notes, Relation.person, Relation.relative, Relation.since
+}
+
+fn lifeDates(born: personal Date, died: personal Date) -> personal Text {
+  if died >= born { return "b. {born} - d. {died}" }
+  return "b. {born}"
+}
+
+screen People for Genealogy {
+  heading "{count(Person)} family members"
+  form Person "Add person"
+  list Person as p by born empty "Start your family tree by adding a person." {
+    text "{full_name} ({lifeDates(born, died)})"
+    if birthplace != "" {
+      text "Born in {birthplace}"
+    }
+    text "{count(Relation where person == p or relative == p)} recorded relations"
+    if notes != "" {
+      text "Notes: {notes}"
+    }
+    button "Edit details" asks died, birthplace, notes
+    button "Remove" { remove }
+  }
+}
+
+screen Relations for Genealogy {
+  heading "{count(Relation)} family links"
+  form Relation "Link relatives"
+  list Relation by kind empty "No family links recorded yet." {
+    text "{person.full_name} - {kind} - {relative.full_name}"
+    if since >= person.born {
+      text "Since {since}"
+    }
+    button "Update date" asks since
+    button "Unlink" { remove }
+  }
+}

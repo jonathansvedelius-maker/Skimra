@@ -1,0 +1,13 @@
+[
+  ["refuse", "Fault", {"title":"Lamp","photo":"not a picture","receipt":""}, "Choose a file"],
+  ["refuse", "Fault", {"title":"Lamp","photo":{"file":"files/receipt.pdf"},"receipt":""}, "Invalid file for photo"],
+  ["add", "Fault", {"title":"Lamp","photo":"","receipt":{"file":"files/receipt.pdf"}}],
+  ["see", "Repairs", "Lamp", "No photo"],
+  ["missing", "Repairs", "Lamp", "photo"],
+  ["opens", "Repairs", "Lamp", "receipt"],
+  ["press", "Repairs", "Lamp", "Change", {"title":"Lamp","photo":{"file":"files/lamp.png"}}],
+  ["opens", "Repairs", "Lamp", "photo"],
+  ["not", "Repairs", "No photo"],
+  ["press", "Repairs", "Lamp", "Remove"],
+  ["see", "Repairs", "No faults yet."]
+]

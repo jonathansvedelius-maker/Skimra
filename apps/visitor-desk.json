@@ -1,0 +1,17 @@
+[
+  ["as", "ida", "Reception"],
+  ["add", "Visit", {"badge": "73", "visitor": "Lina", "host": "Otis"}],
+  ["see", "Desk", "Lina visiting Otis"],
+  ["as", "ben", "Marshal"],
+  ["absent", "Desk"],
+  ["see", "RollCall", "73", "Lina"],
+  ["not", "RollCall", "Otis"],
+  ["as", "ida", "Reception"],
+  ["press", "Desk", "Lina", "Check out"],
+  ["log", "Visitor checked out: •••"],
+  ["as", "ben", "Marshal"],
+  ["see", "RollCall", "Building clear of visitors."],
+  ["as", "ida", "Reception"],
+  ["press", "Returns", "73", "Erase visit"],
+  ["not", "Returns", "73"]
+]

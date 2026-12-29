@@ -1,0 +1,42 @@
+app OnboardingChecklist
+
+roles Mentor
+
+data Starter {
+  colleague: Text
+  mentor: Text
+  accountReady: Bool = false
+  tourDone: Bool = false
+  trained: Bool = false
+}
+
+purpose Induction {
+  reason "Help mentors track each new colleague through workplace induction"
+  uses Starter.colleague, Starter.mentor
+  who Mentor
+}
+
+fn ready(person: Starter) -> Bool {
+  return person.accountReady and person.tourDone and person.trained
+}
+
+screen InductionPlan for Induction {
+  heading "First week"
+  form Starter "Add starter"
+  list Starter where not ready(it) empty "Everyone has completed induction." {
+    text colleague + " with " + mentor
+    if not accountReady {
+      button "Account working" { accountReady = true }
+    }
+    if not tourDone {
+      button "Tour complete" { tourDone = true }
+    }
+    if accountReady and not trained {
+      button "Systems training complete" { trained = true }
+    }
+  }
+  list Starter where ready(it) {
+    text colleague + " ready"
+    button "Erase checklist" { remove }
+  }
+}

@@ -1,0 +1,21 @@
+[
+  ["as", "nora", "Nurse"],
+  ["add", "Pupil", { "name": "Elsa Lund", "form_group": "7A", "guardian": "070-42" }],
+  ["add", "Pupil", { "name": "Omar Hadi", "form_group": "8C", "guardian": "070-43" }],
+  ["add", "Visit", { "pupil": "Elsa Lund", "complaint": "Migraine" }],
+  ["add", "Visit", { "pupil": "Omar Hadi", "complaint": "Sprained wrist" }],
+  ["see", "Office", "Elsa Lund, 7A: Migraine", "Guardian 070-42"],
+  ["as", "tea", "Teacher"],
+  ["absent", "Office"],
+  ["see", "Today", "Elsa Lund, 7A: Resting"],
+  ["not", "Today", "Migraine", "070-42"],
+  ["as", "nora", "Nurse"],
+  ["stop", "Office", "Elsa Lund", "Send home", "Fill in", { "action": "" }],
+  ["press", "Office", "Elsa Lund", "Send home", { "action": "Called the mother" }],
+  ["press", "Office", "Omar Hadi", "Back to class"],
+  ["see", "Office", "Sent home. Called the mother"],
+  ["press", "Office", "Omar Hadi", "Delete record"],
+  ["not", "Office", "Sprained wrist"],
+  ["as", "tea", "Teacher"],
+  ["see", "Today", "Elsa Lund, 7A: Sent home"]
+]

@@ -1,0 +1,82 @@
+app QuizCards
+
+theme { color "#6d28d9" font sans density normal }
+
+data Card {
+  topic: public Text
+  front: public Text
+  back: public Text
+  hard: public Bool
+  revealed: Bool = false
+  box: Int = 1
+  correct: Int = 0
+  wrong: Int = 0
+}
+
+fn netScore(c: Card) -> Int {
+  return c.correct * 2 - c.wrong
+}
+
+fn boxLabel(box: Int, hard: Bool) -> Text {
+  if hard {
+    if box >= 4 { return "Mastered (hard)" }
+    return "Practice (hard)"
+  }
+  if box >= 4 { return "Mastered" }
+  return "Practice"
+}
+
+screen Study {
+  heading "Study session"
+  list Card where box < 4 empty "All cards are mastered." {
+    text topic + ": " + front
+    text boxLabel(box, hard)
+    text box
+    if not revealed {
+      button "Show answer" { revealed = true }
+    }
+    if revealed {
+      text back
+      button "Got it" {
+        box = box + 1
+        correct = correct + 1
+        revealed = false
+      }
+      button "Missed" {
+        box = 1
+        wrong = wrong + 1
+        revealed = false
+      }
+      button "Hide" { revealed = false }
+    }
+  }
+}
+
+screen Mastered {
+  heading "Mastered deck"
+  list Card where box >= 4 empty "No mastered cards yet." {
+    text topic + ": " + front
+    text boxLabel(box, hard)
+    text netScore(it)
+    button "Review again" {
+      box = 2
+      revealed = false
+    }
+  }
+}
+
+screen Deck {
+  heading "Manage flashcards"
+  form Card "Add card"
+  list Card empty "No flashcards in the deck." {
+    text topic + ": " + front
+    text netScore(it)
+    if not hard {
+      button "Mark hard" { hard = true }
+    }
+    if hard {
+      button "Mark normal" { hard = false }
+    }
+    button "Delete" { remove }
+  }
+}

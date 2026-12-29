@@ -1,0 +1,23 @@
+[
+  ["as", "maja", "Teacher"],
+  ["refuse", "Result", { "exam": "Physics", "pupil": "Nils Holm", "points": "many", "maximum": "20" }, "points must be a whole number"],
+  ["add", "Result", { "exam": "Physics", "pupil": "Nils Holm", "points": "13", "maximum": "20" }],
+  ["add", "Result", { "exam": "Physics", "pupil": "Sara Noor", "points": "19", "maximum": "20" }],
+  ["add", "Result", { "exam": "Physics", "pupil": "Typo Person", "points": "200", "maximum": "20" }],
+  ["see", "Marking", "Typo Person | Points | 200 | out of | 20 | Grade | A | Check the points: outside the scale"],
+  ["press", "Marking", "Typo Person", "Remove"],
+  ["see", "Marking", "Nils Holm | Points | 13 | out of | 20 | Grade | E", "Sara Noor | Points | 19 | out of | 20 | Grade | A"],
+  ["press", "Marking", "Nils Holm", "Bonus point"],
+  ["see", "Marking", "Nils Holm | Points | 14 | out of | 20 | Grade | C"],
+  ["press", "Marking", "Nils Holm", "Release"],
+  ["log", "Released a grade in Physics"],
+  ["see", "Released", "Physics | Nils Holm | C"],
+  ["as", "rektor", "Principal"],
+  ["absent", "Marking"],
+  ["absent", "Released"],
+  ["see", "Overview", "Physics | C"],
+  ["not", "Overview", "Nils Holm", "Sara Noor", "Physics | A"],
+  ["as", "maja", "Teacher"],
+  ["press", "Released", "Nils Holm", "Take back"],
+  ["see", "Released", "No grades released."]
+]

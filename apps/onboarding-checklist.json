@@ -1,0 +1,13 @@
+[
+  ["as", "ben", "Mentor"],
+  ["refuse", "Starter", {"colleague": "Ari", "mentor": ""}, "Fill in mentor"],
+  ["add", "Starter", {"colleague": "Ari", "mentor": "Ben"}],
+  ["not", "InductionPlan", "Systems training complete"],
+  ["press", "InductionPlan", "Ari", "Account working"],
+  ["press", "InductionPlan", "Ari", "Systems training complete"],
+  ["not", "InductionPlan", "Ari ready"],
+  ["press", "InductionPlan", "Ari", "Tour complete"],
+  ["see", "InductionPlan", "Ari ready", "Everyone has completed induction."],
+  ["press", "InductionPlan", "Ari", "Erase checklist"],
+  ["not", "InductionPlan", "Ari ready"]
+]

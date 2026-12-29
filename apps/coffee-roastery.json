@@ -1,0 +1,19 @@
+[
+  ["add", "BeanLot", { "code": "ETH-26A", "origin": "Yirgacheffe", "process": "Washed", "green_grams": "1000", "arrived": "2026-03-01" }],
+  ["refuse", "BeanLot", { "code": "ETH-26A", "origin": "Sidama", "process": "Natural", "green_grams": "1000", "arrived": "2026-03-02" }, "already registered"],
+  ["add", "BeanLot", { "code": "COL-26B", "origin": "Huila", "process": "Honey", "green_grams": "500", "arrived": "2026-03-10" }],
+  ["refuse", "RoastBatch", { "lot": "ETH-26A", "roasted_on": "2026-03-12", "charge_grams": "400", "yield_grams": "450", "level": "Light" }, "less than green charge"],
+  ["add", "RoastBatch", { "lot": "ETH-26A", "roasted_on": "2026-03-12", "charge_grams": "600", "yield_grams": "515", "level": "Light" }],
+  ["refuse", "RoastBatch", { "lot": "ETH-26A", "roasted_on": "2026-03-13", "charge_grams": "500", "yield_grams": "420", "level": "Medium" }, "Not enough green coffee"],
+  ["see", "GreenStock", "400g of 1000g remaining"],
+  ["see", "Roasts", "600g in -> 515g out (85g loss)", "Not cupped yet"],
+  ["stop", "Roasts", "ETH-26A", "Cup score", "between 0 and 100", { "cup_score": "105" }],
+  ["press", "Roasts", "ETH-26A", "Cup score", { "cup_score": "88" }],
+  ["see", "Roasts", "Cupping score: 88/100"],
+  ["press", "GreenStock", "ETH-26A", "Restock", { "green_grams": "2000" }],
+  ["see", "GreenStock", "1400g of 2000g remaining"],
+  ["press", "GreenStock", "COL-26B", "Remove"],
+  ["not", "GreenStock", "COL-26B"],
+  ["press", "Roasts", "ETH-26A", "Delete"],
+  ["see", "Roasts", "No roasts logged yet."]
+]

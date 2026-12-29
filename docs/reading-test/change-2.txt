@@ -1,0 +1,5 @@
+MER Tränare på "Min grupp"
+  Kan se "Barnets namn", "Telefon till vårdnadshavare" och "Hälsa och allergier". Gäller alla Barn. Förut: bara Barn där den inloggade är "Tränare" för "Grupp". (rad 50, 52, 53)
+  Kan se "Grupp", "Gruppens namn" för "Grupp" och "Tränare" för "Grupp". Gäller alla Barn. (rad 51)
+MER Vilka som får se Barn: alla med rollen Tränare och alla med rollen Kansliet. Förut: alla med rollen Kansliet och den som står som "Tränare" för "Grupp".
+Dessutom 4 mer tekniskt om samma uppgifter. Allt visas med --json.

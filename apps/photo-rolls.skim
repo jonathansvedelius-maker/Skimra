@@ -1,0 +1,74 @@
+app PhotoRolls
+
+theme { color "#334155" font mono density normal }
+
+data Camera {
+  model: public Text
+  serial "Serial number": Text
+  format: public Choice("35mm", "120", "Large format")
+  unique serial "A camera with that serial number is already registered."
+}
+
+data FilmRoll as roll {
+  camera: public Camera
+  stock "Film stock": public Text
+  iso "ISO": public Int
+  exposures: public Int
+  loaded_on: Date
+  status: Choice("Loaded", "Exposed", "Developing", "Scanned") = "Loaded"
+  lab_note: optional Text
+  check iso >= 25 and iso <= 6400 "ISO must be between 25 and 6400."
+  check exposures >= 8 and exposures <= 72 "Exposures must be between 8 and 72."
+  check count(FilmRoll where camera == roll.camera and status == "Loaded") <= 1 "This camera already has a loaded roll."
+}
+
+purpose FilmArchive {
+  reason "Track camera serial numbers, film loading dates and lab processing notes"
+  basis "Personal photography archive"
+  uses Camera.serial, FilmRoll.loaded_on, FilmRoll.lab_note
+}
+
+screen ActiveRolls for FilmArchive {
+  heading "{count(FilmRoll where status != "Scanned")} active rolls"
+  form FilmRoll "Load roll"
+  list FilmRoll where status != "Scanned" by loaded_on down empty "No active film rolls." {
+    text "{camera.model} - {stock} (ISO {iso}, {exposures} exp)"
+    text "Loaded {loaded_on} - {status}"
+    if lab_note != "" {
+      text "Lab: {lab_note}"
+    }
+    if status == "Loaded" {
+      button "Finish roll" { status = "Exposed" }
+    }
+    if status == "Exposed" {
+      button "Send to lab" { status = "Developing" }
+    }
+    if status == "Developing" {
+      button "Mark scanned" { status = "Scanned" }
+    }
+    button "Edit note" asks lab_note
+    button "Discard" { remove }
+  }
+}
+
+screen Archive for FilmArchive {
+  heading "{count(FilmRoll where status == "Scanned")} scanned rolls"
+  list FilmRoll where status == "Scanned" by loaded_on down empty "No scanned rolls yet." {
+    text "{loaded_on}: {stock} ISO {iso} in {camera.model} ({exposures} exp)"
+    if lab_note != "" {
+      text "Lab: {lab_note}"
+    }
+    button "Delete" { remove }
+  }
+}
+
+screen Cameras for FilmArchive {
+  heading "{count(Camera)} cameras"
+  form Camera "Add camera"
+  list Camera as c by model empty "No cameras registered yet." {
+    text "{model} ({format}) - S/N {serial}"
+    text "{count(FilmRoll where camera == c)} rolls shot ({count(FilmRoll where camera == c and status == "Loaded")} loaded)"
+    button "Edit model" asks model
+    button "Remove" { remove }
+  }
+}

@@ -1,0 +1,16 @@
+[
+  ["as", "alex", "Coordinator"],
+  ["add", "Outage", {"main": "M1", "district": "East"}],
+  ["add", "Callback", {"outage": "M1", "phone": "555-123"}],
+  ["refuse", "Callback", {"outage": "M1", "phone": "555-123"}, "already listed"],
+  ["press", "Control", "M1", "Isolate main"],
+  ["see", "Control", "Supply off", "1 waiting"],
+  ["not", "Control", "555-123"],
+  ["press", "Control", "M1", "Restore supply"],
+  ["see", "Control", "Supply restored", "555-123"],
+  ["press", "Control", "555-123", "Call completed"],
+  ["not", "Control", "555-123"],
+  ["press", "Control", "East", "Reopen"],
+  ["see", "Control", "0 waiting"],
+  ["not", "Control", "Supply restored"]
+]

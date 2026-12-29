@@ -1,0 +1,41 @@
+app EquipmentInventory
+
+data Stock {
+  bin: public Int
+  minimum: public Int
+  quantity: Int = 0
+}
+
+data Repair {
+  serial: public Int
+  bin: public Int
+}
+
+screen Stores {
+  heading "Stock by bin"
+  form Stock "Create empty bin"
+  list Stock {
+    text bin
+    text "Available"
+    text quantity
+    if quantity < minimum {
+      text "Restock by"
+      text minimum - quantity
+    }
+    button "Receive one" { quantity = quantity + 1 }
+    if quantity > 0 {
+      button "Issue one" { quantity = quantity - 1 }
+    }
+  }
+}
+
+screen Repairs {
+  heading "Issue from stock before sending for repair"
+  form Repair "Send for repair"
+  list Repair empty "Nothing in repair." {
+    text serial
+    text "Receive back into bin"
+    text bin
+    button "Received into stock" { remove }
+  }
+}

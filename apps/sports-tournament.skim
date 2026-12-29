@@ -1,0 +1,73 @@
+app SportsTournament
+
+roles Organiser, Referee
+
+theme { color "#14532d" density compact }
+
+data Team {
+  name "Team": public Text
+  coach: Text
+  phone: Text
+  unique name "This team is already entered."
+}
+
+data Match {
+  first "First team": public Team
+  second "Second team": public Team
+  time: public Choice("10:00", "11:00", "12:00", "13:00")
+  pitch: public Choice("Pitch 1", "Pitch 2")
+  scored "Goals, first team": public Int = 0
+  conceded "Goals, second team": public Int = 0
+  played: Bool = false
+  unique time, pitch "The pitch is taken at that time."
+  check first != second "A team cannot play itself."
+  check scored >= 0 and conceded >= 0 "Goals cannot be negative."
+}
+
+purpose Contacts {
+  reason "Reach a coach about changes on match day"
+  basis "Entry agreement"
+  uses Team.coach, Team.phone
+  who Organiser
+}
+
+screen Entries for Contacts {
+  heading "Teams"
+  form Team "Enter team"
+  list Team by name empty "No teams entered." {
+    text name
+    text "{coach}, {phone}"
+    button "Withdraw team" { remove }
+  }
+}
+
+screen Fixtures who Organiser {
+  heading "Fixtures"
+  form Match "Add match"
+  list Match where not played by time empty "No matches left." {
+    text "{time} {pitch}: {first.name} v {second.name}"
+    button "Remove match" { remove }
+  }
+}
+
+screen Scores who Referee, Organiser {
+  heading "Report results"
+  list Match where not played by time empty "All matches are played." {
+    text "{time} {pitch}: {first.name} v {second.name}"
+    button "Final score" asks scored, conceded {
+      played = true
+    }
+  }
+  list Match where played by time empty "No results yet." {
+    text "{first.name} {scored} - {conceded} {second.name}"
+    button "Reopen" { played = false }
+  }
+}
+
+screen Table who Referee, Organiser {
+  heading "Table"
+  list Team as team by name empty "No teams entered." {
+    text name
+    text "Points: {3 * (count(Match where played and first == team and scored > conceded) + count(Match where played and second == team and conceded > scored)) + count(Match where played and (first == team or second == team) and scored == conceded)}"
+  }
+}

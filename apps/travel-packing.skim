@@ -1,0 +1,83 @@
+app TravelPacking
+
+theme { color "#0e7490" font sans density compact }
+
+data PackingItem {
+  item: public Text
+  bag: public Text
+  weightGrams: public Int
+  qty: public Int
+  essential: public Bool
+  packed: Bool = false
+}
+
+data Traveler {
+  name: Text
+  passportNo: Text
+  checkedIn: Bool = false
+}
+
+purpose TripCheckIn {
+  reason "Verify traveler names and passport numbers before departure"
+  basis "Shared family travel checklist"
+  uses Traveler.name, Traveler.passportNo
+}
+
+fn totalGrams(p: PackingItem) -> Int {
+  return p.weightGrams * p.qty
+}
+
+fn itemTag(p: PackingItem) -> Text {
+  let weight = totalGrams(p)
+  if p.essential and weight >= 2000 { return "Essential - heavy" }
+  if p.essential { return "Essential" }
+  if weight >= 2000 { return "Heavy item" }
+  return "Standard"
+}
+
+screen ToPack {
+  heading "Still to pack"
+  form PackingItem "Add item"
+  list PackingItem where not packed empty "Everything is packed." {
+    text item + " -> " + bag
+    text itemTag(it)
+    text qty
+    text totalGrams(it)
+    button "+1" { qty = qty + 1 }
+    if qty > 1 {
+      button "-1" { qty = qty - 1 }
+    }
+    button "Pack" { packed = true }
+    button "Drop" { remove }
+  }
+}
+
+screen Packed {
+  heading "Packed bags"
+  list PackingItem where packed empty "Nothing packed yet." {
+    text item + " -> " + bag
+    text itemTag(it)
+    text totalGrams(it)
+    button "Unpack" { packed = false }
+  }
+}
+
+screen Travelers for TripCheckIn {
+  heading "Travelers"
+  form Traveler "Add traveler"
+  list Traveler empty "No travelers added yet." {
+    text name
+    text passportNo
+    if checkedIn {
+      text "Checked in"
+      button "Undo check-in" { checkedIn = false }
+    } else {
+      text "Not checked in"
+      button "Check in" {
+        checkedIn = true
+        log("Checked in " + mask(name) + " passport " + mask(passportNo))
+      }
+    }
+    button "Remove" { remove }
+  }
+}

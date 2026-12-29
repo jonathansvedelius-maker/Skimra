@@ -1,0 +1,65 @@
+app SwimSchool "Swim school"
+
+roles Office, Coach
+
+data Course {
+  title: public Text
+  day: public Date
+  start: public Time
+  places: public Int
+  check places > 0 "Write at least one place."
+}
+
+data Swimmer {
+  course: public Course
+  name: Text
+  guardian "Parent or guardian": Text
+  phone: Text
+  came: Bool = false
+}
+
+purpose Contact {
+  reason "Reach the family when a lesson is moved"
+  uses Swimmer.name, Swimmer.guardian, Swimmer.phone
+  who Office
+}
+
+purpose Lessons {
+  reason "See who is coming to each lesson"
+  uses Swimmer.name
+  who Office, Coach
+}
+
+screen Week for Lessons {
+  heading "Lessons this week"
+  list Course where week(day) == week(today) by day, start empty "No lessons this week." {
+    text "{title}, {day} at {start}"
+  }
+  heading "Who is coming"
+  list Course as lesson where day >= today by day, start empty "No more lessons." {
+    text "{title}, {day} at {start}"
+    text "{count(Swimmer where course == lesson)} of {places}"
+    list Swimmer where course == lesson by came, name {
+      text name
+      if came { text "Here" } else { button "Here" { came = true } }
+    }
+  }
+}
+
+screen Swimmers for Contact {
+  heading "Swimmers"
+  form Swimmer "Sign up"
+  list Swimmer search name, guardian, phone, course.title by name empty "Nobody has signed up." {
+    text name
+    text "{course.title}: {guardian}"
+    phone phone
+    button "Remove" { remove }
+  }
+  export Swimmer by name "Download the list" { name, guardian, phone, course.title, course.day }
+}
+
+screen Courses who Office {
+  heading "Courses"
+  form Course
+  list Course by day down, start { text "{title}, {day}" }
+}

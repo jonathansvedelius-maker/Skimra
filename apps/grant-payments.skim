@@ -1,0 +1,43 @@
+app GrantPayments
+
+roles Treasurer
+
+data Award {
+  reference: Text
+  organisation: Text
+  amount "Grant in euros": Int
+  unique reference "Award already filed."
+  check amount > 0 "Enter a positive grant."
+}
+
+data Instalment as payment {
+  award: Award
+  stage "Milestone": Text
+  euros: Int
+  due: Date
+  paid: personal Bool = false
+  unique award, stage "Milestone already scheduled."
+  check euros > 0 "Enter a positive payment."
+  check sum(Instalment.euros where award == payment.award) <= award.amount "Scheduled payments exceed the award."
+}
+
+purpose GrantPaymentsWork {
+  reason "Schedule grant instalments and reconcile payments within each award"
+  uses Award.reference, Award.organisation, Award.amount, Instalment.award, Instalment.stage, Instalment.euros, Instalment.due, Instalment.paid
+  who Treasurer
+}
+
+screen Funding for GrantPaymentsWork {
+  heading "Grant ledger"
+  form Award "Register award"
+  list Award as grant {
+    text "{reference} · {organisation} · €{amount}"
+    text "€{sum(Instalment.euros where award == grant and paid)} paid, €{amount - sum(Instalment.euros where award == grant)} unscheduled"
+  }
+  form Instalment "Schedule payment"
+  list Instalment where not paid by due empty "No unpaid instalments." {
+    text "{award.organisation} · {stage} · €{euros} due {due}"
+    button "Defer" asks due
+    button "Record payment" { paid = true }
+  }
+}

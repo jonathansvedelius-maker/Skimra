@@ -1,0 +1,21 @@
+[
+  ["as", "pia", "Planner"],
+  ["add", "Client", { "name": "Gunnel Ask", "address": "Storgatan 4", "door": "1234", "care": "Help with breakfast" }],
+  ["add", "Client", { "name": "Bertil Öst", "address": "Lillgatan 9", "door": "9876", "care": "Evening medicine" }],
+  ["press", "Planning", "Gunnel Ask", "Update plan", { "door": "4321", "care": "Help with breakfast and shower" }],
+  ["refuse", "Visit", { "client": "Gunnel Ask", "carer": "cleo", "day": "2020-01-01", "time": "Morning" }, "from today on"],
+  ["add", "Visit", { "client": "Gunnel Ask", "carer": "cleo", "day": "9999-01-01", "time": "Morning" }],
+  ["refuse", "Visit", { "client": "Bertil Öst", "carer": "cleo", "day": "9999-01-01", "time": "Morning" }, "already booked"],
+  ["add", "Visit", { "client": "Bertil Öst", "carer": "dan", "day": "9999-01-01", "time": "Evening" }],
+  ["add", "Visit", { "client": "Bertil Öst", "carer": "dan", "day": "9999-01-02", "time": "Evening" }],
+  ["press", "Planning", "9999-01-02", "Cancel visit"],
+  ["as", "cleo", "Carer"],
+  ["absent", "Planning"],
+  ["see", "MyRound", "Gunnel Ask", "Storgatan 4, door 4321", "Help with breakfast and shower"],
+  ["not", "MyRound", "Bertil", "9876"],
+  ["press", "MyRound", "Gunnel Ask", "Visit done", { "note": "Ate well" }],
+  ["see", "MyRound", "No visits left."],
+  ["as", "pia", "Planner"],
+  ["absent", "MyRound"],
+  ["see", "Planning", "Done. Ate well"]
+]

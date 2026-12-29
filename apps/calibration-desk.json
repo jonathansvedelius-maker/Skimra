@@ -1,0 +1,13 @@
+[
+  ["as", "alex", "Inspector"],
+  ["add", "Gauge", {"serial": "G1", "tolerance": "4"}],
+  ["see", "Lab", "Awaiting inspection"],
+  ["add", "Reading", {"gauge": "G1", "taken": "2024-06-02", "error": "-5"}],
+  ["see", "Lab", "Quarantine"],
+  ["refuse", "Reading", {"gauge": "G1", "taken": "2024-06-01", "error": "0"}, "date order"],
+  ["press", "Lab", "G1", "Correct measurement", {"error": "-6"}],
+  ["see", "Lab", "-6 microns"],
+  ["add", "Reading", {"gauge": "G1", "taken": "2024-06-03", "error": "4"}],
+  ["see", "Lab", "Within tolerance"],
+  ["not", "Lab", "Quarantine", "Awaiting inspection"]
+]

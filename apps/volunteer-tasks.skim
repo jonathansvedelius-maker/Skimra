@@ -1,0 +1,71 @@
+app VolunteerTasks
+
+roles Coordinator, Volunteer
+
+theme { color "#5b3a8e" density normal }
+
+data Task {
+  title: public Text
+  day: public Date
+  place: public Text
+  spots: public Int
+  unique title "There is already a task with this name."
+  check spots >= 1 "A task needs at least one spot."
+}
+
+data Signup as signup {
+  task: Task where day >= today
+  phone: Text
+  volunteer: Text = me
+  hours: personal Int = 0
+  unique task, volunteer "You have already taken this task."
+  check count(Signup where task == signup.task) <= signup.task.spots "Every spot is taken."
+  check hours >= 0 and hours <= 24 "Enter between 0 and 24 hours."
+}
+
+purpose Help {
+  reason "Let members take tasks and see what they have promised"
+  basis "Membership of the association"
+  uses Signup.task, Signup.phone, Signup.volunteer, Signup.hours
+  who Volunteer
+}
+
+purpose Organise {
+  reason "Reach the volunteers about their tasks and count the hours given"
+  basis "Membership of the association"
+  uses Signup.task, Signup.phone, Signup.volunteer, Signup.hours
+  who Coordinator
+}
+
+screen Open for Help {
+  heading "Tasks that need hands"
+  list Task as t where day >= today by day empty "Nothing to help with right now." {
+    text title
+    text "{day} at {place}, {spots - count(Signup where task == t)} spots left"
+  }
+  form Signup "Take a task"
+  list Signup where volunteer == me empty "You have not taken a task." {
+    text task.title
+    text "{hours} hours recorded"
+    button "Pull out" { remove }
+  }
+}
+
+screen Board who Coordinator {
+  heading "Tasks"
+  form Task "Add task"
+  list Task by day empty "No tasks yet." {
+    text title
+    text "{day} at {place}, {spots} spots"
+    button "Change spots" asks spots
+  }
+}
+
+screen Crew for Organise {
+  heading "Who does what"
+  list Signup by volunteer empty "Nobody has signed up." {
+    text "{volunteer}: {task.title}"
+    text "Phone {phone}, {hours} hours"
+    button "Record hours" asks hours
+  }
+}

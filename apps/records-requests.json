@@ -1,0 +1,18 @@
+[
+  ["as", "alex", "Registrar"],
+  ["add", "Request", {"reference": "F1", "reply_to": "Box 24", "scope": "Bridge plans", "deadline": "2030-05-01"}],
+  ["add", "Document", {"request": "F1", "file_code": "Map"}],
+  ["add", "Document", {"request": "F1", "file_code": "Notes"}],
+  ["refuse", "Document", {"request": "F1", "file_code": "Map"}, "already attached"],
+  ["absent", "Review"],
+  ["as", "jo", "Reviewer"],
+  ["absent", "Register"],
+  ["not", "Review", "Box 24"],
+  ["press", "Review", "Notes", "Withhold"],
+  ["press", "Review", "Map", "Release"],
+  ["see", "Review", "Review complete."],
+  ["as", "alex", "Registrar"],
+  ["see", "Register", "Map · Release", "Notes · Withhold"],
+  ["press", "Register", "Bridge plans", "Mark reply sent"],
+  ["see", "Register", "All replies sent."]
+]

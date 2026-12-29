@@ -1,0 +1,117 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Skimra",
+  "scopeName": "source.skimra",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#date" },
+    { "include": "#time" },
+    { "include": "#number" },
+    { "include": "#declarations" },
+    { "include": "#modifiers" },
+    { "include": "#types" },
+    { "include": "#constants" },
+    { "include": "#logical" },
+    { "include": "#keywords" },
+    { "include": "#builtins" },
+    { "include": "#function-call" },
+    { "include": "#type-name" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.double-slash.skimra",
+      "match": "//.*$"
+    },
+    "string": {
+      "name": "string.quoted.double.skimra",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.skimra",
+          "match": "\\\\[n\"\\\\{]"
+        },
+        {
+          "name": "meta.embedded.line.skimra",
+          "begin": "\\{",
+          "beginCaptures": {
+            "0": { "name": "punctuation.section.embedded.begin.skimra" }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.skimra" }
+          },
+          "patterns": [
+            { "include": "#string" },
+            { "include": "#date" },
+            { "include": "#time" },
+            { "include": "#number" },
+            { "include": "#constants" },
+            { "include": "#logical" },
+            { "include": "#keywords" },
+            { "include": "#builtins" },
+            { "include": "#function-call" },
+            { "include": "#type-name" },
+            { "include": "#operators" }
+          ]
+        }
+      ]
+    },
+    "date": {
+      "name": "constant.other.date.skimra",
+      "match": "\\b\\d{4}-\\d{2}-\\d{2}\\b"
+    },
+    "time": {
+      "name": "constant.other.time.skimra",
+      "match": "\\b\\d{2}:\\d{2}\\b"
+    },
+    "number": {
+      "name": "constant.numeric.skimra",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    "declarations": {
+      "name": "keyword.declaration.skimra",
+      "match": "\\b(app|language|theme|roles|space|front|terms|receiver|purpose|data|fn|screen|api)\\b"
+    },
+    "modifiers": {
+      "name": "storage.modifier.skimra",
+      "match": "\\b(public|personal|optional)\\b"
+    },
+    "types": {
+      "name": "support.type.skimra",
+      "match": "\\b(Text|Int|Decimal|Bool|Date|Time|Choice|Choices|Person|Image|File)\\b"
+    },
+    "constants": {
+      "name": "constant.language.skimra",
+      "match": "\\b(true|false|none|today|now|me|it|anyone)\\b"
+    },
+    "logical": {
+      "name": "keyword.operator.logical.skimra",
+      "match": "\\b(and|or|not|has)\\b"
+    },
+    "keywords": {
+      "name": "keyword.control.skimra",
+      "match": "\\b(if|else|return|let|list|form|button|change|remove|add|heading|text|warning|phone|email|map|open|print|export|search|check|unique|shown|reason|basis|uses|who|to|for|where|by|down|empty|asks|as|keep|days|create|question|receipt|may|see|cancel|color|font|density|design|history|with|places|each|steps|seen|changed|invites|send|file|image|after)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.skimra",
+      "match": "\\b(count|sum|least|most|average|round|length|lower|year|month|weekday|week|log|mask)\\b(?=\\s*\\()"
+    },
+    "function-call": {
+      "match": "\\b([a-z\\p{Ll}_][\\p{L}\\p{N}_]*)\\b(?=\\s*\\()",
+      "captures": {
+        "1": { "name": "entity.name.function.skimra" }
+      }
+    },
+    "type-name": {
+      "name": "entity.name.type.skimra",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.skimra",
+      "match": "->|==|!=|<=|>=|[=<>+\\-*/]"
+    }
+  }
+}

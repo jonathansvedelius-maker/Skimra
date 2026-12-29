@@ -1,0 +1,13 @@
+[
+  ["as", "alex", "Dispatcher"],
+  ["add", "Run", {"code": "D1", "driver": "Jo"}],
+  ["add", "Run", {"code": "D2", "driver": "Sam"}],
+  ["add", "Stop", {"run": "D1", "position": "1", "destination": "Pier"}],
+  ["refuse", "Stop", {"run": "D1", "position": "1", "destination": "Hill"}, "taken"],
+  ["press", "Dispatch", "Pier", "Back to depot"],
+  ["see", "Dispatch", "Pier returned by Jo"],
+  ["press", "Dispatch", "Pier", "Reassign", {"run": "D2", "position": "1"}],
+  ["see", "Dispatch", "D2 stop 1: Pier", "Sam · 1 remaining"],
+  ["press", "Dispatch", "Pier", "Delivered"],
+  ["see", "Dispatch", "All stops accounted for.", "Sam · 0 remaining"]
+]

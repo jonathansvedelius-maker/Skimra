@@ -1,0 +1,20 @@
+[
+  ["refuse", "Person", { "full_name": "Astrid Lind", "born": "1942-05-12", "died": "1940-01-01", "birthplace": "Uppsala", "notes": "" }, "cannot be before date of birth"],
+  ["add", "Person", { "full_name": "Astrid Lind", "born": "1942-05-12", "died": "", "birthplace": "Uppsala", "notes": "Grandmother" }],
+  ["add", "Person", { "full_name": "Erik Lind", "born": "1970-08-20", "died": "", "birthplace": "Stockholm", "notes": "" }],
+  ["add", "Person", { "full_name": "Maja Lind", "born": "1998-03-04", "died": "", "birthplace": "", "notes": "" }],
+  ["refuse", "Relation", { "person": "Astrid Lind", "kind": "Parent of", "relative": "Astrid Lind", "since": "" }, "linked to themselves"],
+  ["add", "Relation", { "person": "Astrid Lind", "kind": "Parent of", "relative": "Erik Lind", "since": "1970-08-20" }],
+  ["refuse", "Relation", { "person": "Astrid Lind", "kind": "Parent of", "relative": "Erik Lind", "since": "" }, "already recorded"],
+  ["add", "Relation", { "person": "Erik Lind", "kind": "Parent of", "relative": "Maja Lind", "since": "" }],
+  ["see", "People", "3 family members", "Astrid Lind (b. 1942-05-12)", "Born in Uppsala", "2 recorded relations"],
+  ["see", "Relations", "Astrid Lind - Parent of - Erik Lind", "Since 1970-08-20"],
+  ["press", "Relations", "Maja Lind", "Update date", { "since": "1998-03-04" }],
+  ["see", "Relations", "Since 1998-03-04"],
+  ["press", "People", "Astrid Lind", "Edit details", { "died": "2024-11-02", "birthplace": "Uppsala", "notes": "Loved gardening" }],
+  ["see", "People", "b. 1942-05-12 - d. 2024-11-02", "Loved gardening"],
+  ["stop", "People", "Maja Lind", "Remove", "used in Relation"],
+  ["press", "Relations", "Maja Lind", "Unlink"],
+  ["press", "People", "Maja Lind", "Remove"],
+  ["not", "People", "Maja Lind"]
+]

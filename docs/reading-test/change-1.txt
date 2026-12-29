@@ -1,0 +1,5 @@
+MER Tränare på "Min grupp"
+  Kan se "Telefon till vårdnadshavare", på ett ställe till. Gäller bara Barn där den inloggade är "Tränare" för "Grupp". (rad 53)
+  Kan ändra "Telefon till vårdnadshavare". Gäller bara Barn där den inloggade är "Tränare" för "Grupp". (rad 53)
+MER Vilka som får ändra Barn: alla med rollen Kansliet och den som står som "Tränare" för "Grupp". Förut: alla med rollen Kansliet.
+Dessutom 1 mer tekniskt om samma uppgifter. Allt visas med --json.

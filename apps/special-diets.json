@@ -1,0 +1,20 @@
+[
+  ["as", "sara", "SchoolNurse"],
+  ["add", "Pupil", { "name": "Noah Falk", "form_group": "4B" }],
+  ["refuse", "Pupil", { "name": "noah falk", "form_group": "4b" }, "already registered"],
+  ["refuse", "Diet", { "pupil": "Noah Falk", "food": "Nut free", "severity": "Life threatening", "background": "Adrenaline pen in the office", "review": "2020-01-01" }, "after today"],
+  ["add", "Diet", { "pupil": "Noah Falk", "food": "Nut free", "severity": "Life threatening", "background": "Adrenaline pen in the office", "review": "9999-01-01" }],
+  ["add", "Diet", { "pupil": "Noah Falk", "food": "Fish free", "severity": "Preference", "background": "", "review": "9999-01-01" }],
+  ["see", "Register", "Noah Falk, class 4B", "Background: Adrenaline pen in the office"],
+  ["press", "Register", "Fish free", "Renew", { "severity": "Makes ill", "review": "9999-06-01" }],
+  ["as", "kim", "Cook"],
+  ["absent", "Register"],
+  ["see", "Kitchen", "Nut free: Life threatening", "Fish free: Makes ill"],
+  ["not", "Kitchen", "Adrenaline"],
+  ["press", "Kitchen", "Nut free", "Served"],
+  ["not", "Kitchen", "Nut free"],
+  ["as", "sara", "SchoolNurse"],
+  ["absent", "Kitchen"],
+  ["press", "Register", "Fish free", "End diet"],
+  ["not", "Register", "Fish free:"]
+]

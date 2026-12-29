@@ -1,0 +1,59 @@
+app ChoresWeek
+
+roles Parent, Child
+
+data Person {
+  name: public Text
+  points: Int = 0
+}
+
+data Chore as chore {
+  title: public Text
+  person: public Person
+  worth: public Int
+  done: Bool = false
+  check worth > 0 "A chore is worth at least one point."
+  check count(Chore where person == chore.person and not done) <= 3 "That person already has three chores."
+}
+
+data Reward {
+  person: public Person
+  given: Date = today
+  points: public Int
+}
+
+screen Week who Parent, Child {
+  let left = count(Chore where not done)
+  heading "{left} chores left"
+  if left == 0 {
+    text "Everything is done."
+  }
+  list Chore as chore where not done by title {
+    text "{title}, {person.name}, {worth} points"
+    button "Done" {
+      done = true
+      change Person where it == chore.person { points = points + chore.worth }
+    }
+    button "Skip" who Parent { remove }
+  }
+  button "New week" who Parent {
+    change Chore where done { done = false }
+  }
+  button "Clear finished" who Parent { remove Chore where done }
+}
+
+screen Points who Parent, Child {
+  form Person "Add person"
+  form Chore "Add chore"
+  list Person as member by points down {
+    let chores = count(Chore where person == member)
+    text "{name}: {points} points, {chores} chores"
+    button "Pay out" who Parent {
+      add Reward { person = it points = points }
+      points = 0
+    }
+  }
+  list Reward by given down {
+    text "{given}: {person.name} got {points}"
+  }
+}

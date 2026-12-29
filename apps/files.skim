@@ -1,0 +1,25 @@
+app Repairs
+
+data Fault {
+  title: Text
+  photo: optional Image
+  receipt: optional File
+}
+
+purpose Repair {
+  reason "Document the fault and the cost of the repair"
+  uses Fault.title, Fault.photo, Fault.receipt
+}
+
+screen Repairs for Repair {
+  heading "Repairs"
+  form Fault "Report fault"
+  list Fault empty "No faults yet." {
+    image photo
+    text title
+    if photo == none { text "No photo" }
+    file receipt
+    button "Change" asks title, photo
+    button "Remove" { remove }
+  }
+}

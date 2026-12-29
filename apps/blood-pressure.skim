@@ -1,0 +1,98 @@
+app BloodPressure
+
+theme { color "#b91c1c" font sans density normal }
+
+roles Patient, Clinician
+
+data Reading {
+  measured_on "Date": Date
+  patient_name "Patient": Text
+  time_of_day: public Choice("Morning", "Midday", "Evening")
+  systolic "Systolic (mmHg)": Int
+  diastolic "Diastolic (mmHg)": Int
+  pulse "Pulse (bpm)": Int
+  arm: public Choice("Left", "Right")
+  symptoms: optional Text
+  recorded_by: Text = me
+  reviewed: personal Bool = false
+  check systolic >= 60 and systolic <= 260 "Systolic must be between 60 and 260 mmHg."
+  check diastolic >= 40 and diastolic <= 160 "Diastolic must be between 40 and 160 mmHg."
+  check systolic > diastolic "Systolic must be higher than diastolic."
+  check pulse >= 30 and pulse <= 220 "Pulse must be between 30 and 220 bpm."
+}
+
+data FollowUp {
+  reading: Reading
+  assessment: Choice("Normal", "Monitor closely", "Adjust medication", "Urgent visit")
+  advice: Text
+  clinician: Text = me
+}
+
+purpose PatientMonitoring {
+  reason "Allow patients to record home blood pressure measurements and read clinician advice"
+  basis "Explicit patient consent for home monitoring"
+  uses Reading.patient_name, Reading.measured_on, Reading.systolic, Reading.diastolic, Reading.pulse, Reading.symptoms, Reading.recorded_by, Reading.reviewed, FollowUp.reading, FollowUp.assessment, FollowUp.advice, FollowUp.clinician
+  who Patient
+}
+
+purpose ClinicalReview {
+  reason "Review patient blood pressure logs and issue medical follow-up guidance"
+  basis "Provision of healthcare services"
+  uses Reading.patient_name, Reading.measured_on, Reading.systolic, Reading.diastolic, Reading.pulse, Reading.symptoms, Reading.reviewed, FollowUp.reading, FollowUp.assessment, FollowUp.advice, FollowUp.clinician
+  who Clinician
+}
+
+fn bpCategory(sys: personal Int, dia: personal Int) -> personal Text {
+  if sys >= 180 or dia >= 120 { return "Crisis - seek care" }
+  if sys >= 140 or dia >= 90 { return "High (Stage 2)" }
+  if sys >= 130 or dia >= 80 { return "Elevated / Stage 1" }
+  return "Normal range"
+}
+
+screen MyReadings for PatientMonitoring {
+  heading "{count(Reading where recorded_by == me)} readings recorded"
+  form Reading "Log reading"
+  list Reading where recorded_by == me by measured_on down empty "No readings logged yet." {
+    text "{measured_on} ({time_of_day}, {arm} arm): {systolic}/{diastolic} mmHg, pulse {pulse}"
+    text "{bpCategory(systolic, diastolic)} - logged by {recorded_by}"
+    if symptoms != "" {
+      text "Symptoms: {symptoms}"
+    }
+    if reviewed {
+      text "Reviewed by clinician"
+    }
+    button "Add symptoms" asks symptoms
+    button "Delete" { remove }
+  }
+}
+
+screen Advice for PatientMonitoring {
+  heading "{count(FollowUp where reading.recorded_by == me)} clinician notes"
+  list FollowUp where reading.recorded_by == me empty "No clinician advice yet." {
+    text "{reading.measured_on} ({reading.systolic}/{reading.diastolic}): {assessment}"
+    text "Advice from {clinician}: {advice}"
+  }
+}
+
+screen ReviewQueue for ClinicalReview {
+  heading "{count(Reading where not reviewed)} readings awaiting review"
+  list Reading where not reviewed by measured_on down empty "All readings have been reviewed." {
+    text "{patient_name} - {measured_on} ({time_of_day}): {systolic}/{diastolic} mmHg, pulse {pulse}"
+    text bpCategory(systolic, diastolic)
+    if symptoms != "" {
+      text "Symptoms: {symptoms}"
+    }
+    button "Mark reviewed" { reviewed = true }
+  }
+}
+
+screen ClinicalNotes for ClinicalReview {
+  heading "Follow-up advice"
+  form FollowUp "Add follow-up"
+  list FollowUp empty "No follow-up notes issued yet." {
+    text "{reading.patient_name} ({reading.measured_on}, {reading.systolic}/{reading.diastolic}) - {assessment}"
+    text "{advice} (by {clinician})"
+    button "Update advice" asks assessment, advice
+    button "Delete" { remove }
+  }
+}

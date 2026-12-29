@@ -1,0 +1,47 @@
+app IncidentReport
+
+roles Dispatcher, Investigator
+
+data Incident {
+  location: Text
+  details: Text
+  callback: Text
+  urgent: Bool
+  contained: Bool = false
+}
+
+purpose Dispatch {
+  reason "Locate the incident and call the reporter to clarify immediate danger"
+  uses Incident.location, Incident.details, Incident.callback, Incident.urgent
+  who Dispatcher
+}
+
+purpose Investigate {
+  reason "Review the circumstances of contained incidents at each location"
+  uses Incident.location, Incident.details, Incident.urgent
+  who Investigator
+}
+
+screen Response for Dispatch {
+  heading "Active incidents"
+  form Incident "Report incident"
+  list Incident where not contained empty "No active incidents." {
+    if urgent { text "Immediate response" }
+    text location
+    text details
+    text callback
+    button "Mark contained" {
+      contained = true
+      log("Incident contained")
+    }
+  }
+}
+
+screen Review for Investigate {
+  heading "Awaiting investigation"
+  list Incident where contained {
+    text location
+    text details
+    if urgent { text "Priority review" }
+  }
+}

@@ -1,0 +1,33 @@
+app AssetWriteDown
+
+roles Accountant
+
+data Asset {
+  tag "Asset ID": Text
+  cost "Acquisition cost in euros": Int
+  residual "Residual value in euros": Int
+  years: personal Int = 0
+  unique tag "Asset already on the ledger."
+  check residual >= 0 and cost > residual "Cost must exceed a non-negative residual value."
+  check years >= 0 and years <= 5 "Use zero to five completed years."
+}
+
+purpose AssetWriteDownWork {
+  reason "Calculate straight-line book values over five years with a residual value"
+  uses Asset.tag, Asset.cost, Asset.residual, Asset.years
+  who Accountant
+}
+
+screen Ledger for AssetWriteDownWork {
+  heading "Five-year depreciation"
+  form Asset "Capitalise asset"
+  list Asset by tag {
+    text "{tag} · cost €{cost} · residual €{residual}"
+    text "Book value at year {years}: €{cost - (cost - residual) * years / 5}"
+    if years < 5 {
+      button "Close next year" { years = years + 1 }
+    }
+    if years == 5 { text "Fully depreciated" }
+    button "Correct years posted" asks years
+  }
+}

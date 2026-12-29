@@ -1,0 +1,14 @@
+[
+  ["see", "Jobs", "0 open jobs", "No open jobs."],
+  ["refuse", "Job", { "title": "Logo", "kind": "Music", "due": "", "price": "4000" }, "Type of work must be one of"],
+  ["refuse", "Job", { "title": "Logo", "kind": "Design", "due": "2026-02-30", "price": "4000" }, "Deliver by must be a date"],
+  ["add", "Job", { "title": "Logo", "kind": "Design", "due": "", "price": "4000" }],
+  ["add", "Job", { "title": "Website", "kind": "Code", "due": "2020-01-15", "price": "12500" }],
+  ["see", "Jobs", "2 open jobs", "Late since 2020-01-15", "No date"],
+  ["press", "Jobs", "Logo", "Start"],
+  ["see", "Jobs", "Design, Doing"],
+  ["press", "Jobs", "Logo", "Change", { "title": "Logo and icons", "due": "9999-12-31", "price": "5000" }],
+  ["press", "Jobs", "Website", "Paid", { "hours": "20" }],
+  ["not", "Jobs", "Website"],
+  ["see", "Income", "12500 kronor", "Still to come: 5000 kronor", "12500 kronor for 20 hours"]
+]

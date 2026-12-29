@@ -1,0 +1,62 @@
+app Shifts "Arbetspass"
+
+language "sv"
+
+theme { design aquilora }
+
+roles Board "Styrelsen"
+
+terms "Villkor och personuppgifter" {
+  "Styrelsen ser ditt namn och ditt telefonnummer. Andra ser bara hur många platser som är kvar."
+  "Uppgifterna används för att bemanna passen och ringa dig om något ändras."
+}
+
+data Signup "Anmälningar" as mine {
+  shift "Pass": public Choice("Lördag 9-12, kiosk", "Lördag 12-15, kiosk", "Söndag 10-13, parkering")
+  name "Namn": Text
+  phone "Telefon": Text
+  came "Var på plats": Bool = false
+  seen by Board
+  changed by Board
+  receipt may change shift, phone and cancel
+  check count(Signup where shift == mine.shift) <= 2 "Passet är fullt. Välj ett annat."
+}
+
+purpose Staffing {
+  reason "Bemanna passen och ringa den som är anmäld om något ändras"
+  uses Signup.name, Signup.phone
+  who Board
+}
+
+fn places(taken: Int) -> Text {
+  if taken >= 2 { return "Fullt" }
+  if taken == 1 { return "1 plats kvar" }
+  return "2 platser kvar"
+}
+
+screen Join "Anmäl dig" for Staffing who anyone {
+  heading "Hjälp till i klubben"
+  text "Välj ett pass och lämna namn och telefon. Du behöver inget konto."
+  heading "Lediga platser"
+  text "Lördag 9-12, kiosk: {places(count(Signup where shift == "Lördag 9-12, kiosk"))}"
+  text "Lördag 12-15, kiosk: {places(count(Signup where shift == "Lördag 12-15, kiosk"))}"
+  text "Söndag 10-13, parkering: {places(count(Signup where shift == "Söndag 10-13, parkering"))}"
+  heading "Anmälan"
+  form Signup "Skicka anmälan"
+}
+
+screen Staff "Bemanning" for Staffing {
+  heading "Vilka som är anmälda"
+  list Signup by shift, name empty "Ingen är anmäld än." {
+    text name
+    text shift
+    phone phone
+    button "Byt pass eller nummer" asks shift, phone
+    if came {
+      text "Har varit på plats"
+    } else {
+      button "Var på plats" { came = true }
+    }
+    button "Ta bort" { remove }
+  }
+}

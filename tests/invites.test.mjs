@@ -1,0 +1,264 @@
+// Who may let others in, decided by the server: node --test tests/invites.test.mjs
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { openAccounts } from "../runtime/accounts.mjs";
+import { running } from "./people.mjs";
+import { binary, start } from "./server.mjs";
+
+const CLUB = `app Club
+roles Member, Leader invites Member, Board invites Member, Leader, Board
+data Note { title: public Text }
+screen Notes who Member, Leader, Board {
+  form Note "Add"
+  list Note empty "None." { text title }
+}
+api Feed who Member, Leader, Board {
+  notes: list Note { title }
+}
+`;
+
+const REFUSED = "403 You cannot change this account.";
+const PASSWORD = "correct horse battery";
+
+// Like at.post, but with the answer, which has the code of a new link.
+async function ask(at, name, input, cookie = at.cookie(name)) {
+  const { version } = await at.view(name);
+  const headers = { origin: at.url(), cookie };
+  const response = await fetch(`${at.url()}/people`, { method: "POST", headers, body: JSON.stringify({ ...input, version }) });
+  const text = await response.text();
+  return { status: response.status, ...(text ? JSON.parse(text) : {}), cache: response.headers.get("cache-control") };
+}
+
+const setup = async (at, code) => {
+  const response = await fetch(`${at.url()}/setup`, {
+    method: "POST",
+    headers: { origin: at.url() },
+    body: JSON.stringify({ code, password: PASSWORD }),
+  });
+  return { status: response.status, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+};
+const accounts = (at) => at.user("list").split("\n").filter(Boolean).map((line) => line.split(/\s+/).slice(0, 2).join(" "));
+const listed = async (at, name) => (await at.view(name)).people?.accounts.map((a) => `${a.name} ${a.role}`);
+const loggedIn = async (at, cookie) => (await (await fetch(`${at.url()}/api/me`, { headers: { cookie } })).json()).user !== null;
+
+async function club(at) {
+  for (const [name, role] of [["anna", "Member"], ["lena", "Leader"], ["carl", "Board"], ["dora", "Board"]]) await at.add(name, role);
+}
+
+test("H3: an inviter cannot make, change or reach a role that is not named, nor themselves", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    const before = accounts(at);
+    for (const input of [
+      { do: "add", name: "new", role: "Board" },
+      { do: "add", name: "new", role: "Leader" },
+      { do: "add", name: "new", role: "Boss" },
+      { do: "role", name: "carl", role: "Member" },
+      { do: "link", name: "carl" },
+      { do: "remove", name: "carl" },
+      { do: "role", name: "anna", role: "Board" },
+      { do: "role", name: "lena", role: "Member" },
+      { do: "link", name: "lena" },
+      { do: "remove", name: "LENA" },
+      { do: "remove", name: "nobody" },
+    ]) {
+      const { status, message } = await ask(at, "lena", input);
+      assert.equal(`${status} ${message}`, REFUSED, JSON.stringify(input));
+    }
+    // Board may change a Leader, and still not themselves.
+    for (const input of [{ do: "role", name: "carl", role: "Member" }, { do: "link", name: "carl" }, { do: "remove", name: "Carl" }]) {
+      const { status, message } = await ask(at, "carl", input);
+      assert.equal(`${status} ${message}`, REFUSED, JSON.stringify(input));
+    }
+    assert.deepEqual(accounts(at), before);
+    assert.equal((await ask(at, "anna", { do: "add", name: "new", role: "Member" })).status, 403);
+    assert.equal((await ask(at, "carl", { do: "add", name: "new", role: "Member" }, "")).status, 401);
+    assert.equal((await ask(at, "lena", { do: "drop", name: "anna" })).status, 403);
+    assert.deepEqual(accounts(at), before);
+  }));
+
+test("only those who can be changed are listed, and the link is told once and to nobody else", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    assert.deepEqual(await listed(at, "lena"), ["anna Member"]);
+    assert.deepEqual(await listed(at, "carl"), ["anna Member", "dora Board", "lena Leader"]);
+    assert.equal((await at.view("anna")).people, undefined);
+    for (const word of ["dora", "carl"]) assert.ok(!JSON.stringify(await at.view("lena")).includes(word), word);
+
+    const open = await at.open("carl");
+    const made = await ask(at, "lena", { do: "add", name: "Erik", role: "Member" });
+    assert.equal(made.status, 200);
+    assert.equal(made.cache, "no-store");
+    assert.match(made.code, /^[\w-]{43}$/);
+    while (!open.seen.state.people.accounts.some((a) => a.name === "erik")) await open.seen.reach(open.seen.count + 1);
+    open.close();
+    for (const sent of [JSON.stringify(open.seen.state), JSON.stringify(await at.view("lena")), at.output()]) {
+      assert.ok(!sent.includes(made.code), sent);
+    }
+    assert.equal((await ask(at, "lena", { do: "add", name: "erik", role: "Member" })).status, 409);
+    assert.equal((await ask(at, "lena", { do: "add", name: "e rik", role: "Member" })).status, 400);
+    const erik = await setup(at, made.code);
+    assert.equal(erik.status, 204);
+    assert.ok(await loggedIn(at, erik.cookie));
+    assert.equal((await setup(at, made.code)).status, 400);
+  }));
+
+test("a new role and removing end the sessions, the open pages and the links", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    // A stream that ends when the server closes it.
+    const stream = async (cookie) => {
+      const response = await fetch(`${at.url()}/events`, { headers: { cookie } });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let text = "";
+      const ended = (async () => {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return text;
+          text += decoder.decode(value, { stream: true });
+        }
+      })();
+      while (!text.includes("data: {")) await new Promise((done) => setTimeout(done, 20));
+      return ended;
+    };
+    for (const act of [{ do: "role", role: "Leader" }, { do: "remove" }]) {
+      const name = `person-${act.do}`;
+      await at.add(name, "Member");
+      const cookie = at.cookie(name);
+      const open = await at.open(name);
+      const ending = stream(cookie);
+      await open.seen.reach(1);
+      const answer = await ask(at, "carl", { ...act, name });
+      assert.ok([200, 204].includes(answer.status), `${act.do}: ${answer.status}`);
+      const last = (await ending).split("\n\n").filter((part) => part.includes("data: {")).at(-1);
+      assert.match(last, /"login":true/, act.do);
+      assert.ok(!(await loggedIn(at, cookie)), act.do);
+      assert.equal((await ask(at, name, { do: "add", name: "x", role: "Member" }, cookie)).status, 401);
+      open.close();
+    }
+    // A link that was made for a member does not become a way in as a leader.
+    const { code } = await ask(at, "lena", { do: "add", name: "fia", role: "Member" });
+    assert.equal((await ask(at, "carl", { do: "role", name: "fia", role: "Leader" })).status, 204);
+    assert.equal((await setup(at, code)).status, 400);
+    // A new link ends the one before it, as long as nobody has been in.
+    const [first, second] = [await ask(at, "carl", { do: "add", name: "gus", role: "Member" }), await ask(at, "carl", { do: "link", name: "gus" })];
+    assert.equal((await setup(at, first.code)).status, 400);
+    assert.equal((await setup(at, second.code)).status, 204);
+  }));
+
+test("nobody gets in to an account that is in use by giving it a new link", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    const cookie = at.cookie("anna");
+    assert.equal((await ask(at, "carl", { do: "link", name: "anna" })).status, 403);
+    assert.ok(await loggedIn(at, cookie));
+    // Not after the operator has reset the password either, or with another role.
+    at.user("reset", "anna");
+    assert.equal((await ask(at, "carl", { do: "link", name: "anna" })).status, 403);
+    assert.equal((await ask(at, "carl", { do: "role", name: "anna", role: "Leader" })).status, 204);
+    assert.equal((await ask(at, "carl", { do: "link", name: "anna" })).status, 403);
+  }));
+
+test("an account from before this was kept counts as used, also when its password was reset", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE _users (name TEXT PRIMARY KEY, role TEXT NOT NULL, salt BLOB, hash BLOB)");
+  db.exec("INSERT INTO _users VALUES ('anna', 'Member', x'00', x'00'), ('bo', 'Member', NULL, NULL)");
+  assert.deepEqual(openAccounts(db).list().map(({ name, used }) => [name, used]), [["anna", 1], ["bo", 1]]);
+});
+
+test("two who press at the same time cannot leave nobody who can invite", () =>
+  running(CLUB, async (at) => {
+    await at.add("carl", "Board");
+    await at.add("dora", "Board");
+    for (const act of [{ do: "remove" }, { do: "role", role: "Member" }]) {
+      const { version } = await at.view("carl");
+      const press = (who, name) =>
+        fetch(`${at.url()}/people`, {
+          method: "POST",
+          headers: { origin: at.url(), cookie: at.cookie(who) },
+          body: JSON.stringify({ ...act, name, version }),
+        });
+      const answers = await Promise.all([press("carl", "dora"), press("dora", "carl")]);
+      const winners = answers.filter((a) => a.ok);
+      assert.equal(winners.length, 1, `${act.do}: ${answers.map((a) => a.status)}`);
+      assert.equal(answers.find((a) => !a.ok).status, 401);
+      const [winner, loser] = answers[0].ok ? ["carl", "dora"] : ["dora", "carl"];
+      assert.ok(accounts(at).includes(`${winner} Board`), act.do);
+      // Back to two, for the next way.
+      if (act.do === "remove") await at.add(loser, "Board");
+      else {
+        at.user("remove", loser);
+        await at.add(loser, "Board");
+      }
+    }
+  }));
+
+test("only so many accounts can be made in an hour, and a refused one does not count", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    for (let n = 0; n < 5; n++) assert.equal((await ask(at, "anna", { do: "add", name: `no${n}`, role: "Member" })).status, 403);
+    const { version } = await at.view("carl");
+    const add = (name) =>
+      fetch(`${at.url()}/people`, {
+        method: "POST",
+        headers: { origin: at.url(), cookie: at.cookie("carl") },
+        body: JSON.stringify({ do: "add", name, role: "Member", version }),
+      });
+    // Nor does a name that is taken.
+    for (let n = 0; n < 5; n++) assert.equal((await add("anna")).status, 409);
+    for (let n = 0; n < 60; n++) assert.equal((await add(`m${n}`)).status, 200, `${n}`);
+    const refused = await add("one-more");
+    assert.equal(refused.status, 429);
+    assert.equal((await refused.json()).message, "Too many have been created. Try again later.");
+    assert.ok(!accounts(at).some((line) => line.startsWith("one-more")));
+  }));
+
+test("another website and a program with a token cannot use the page, and an app without invites has none", async () => {
+  await running(CLUB, async (at) => {
+    await club(at);
+    const { version } = await at.view("carl");
+    const headers = { origin: "http://evil.example", cookie: at.cookie("carl") };
+    const body = JSON.stringify({ do: "add", name: "x", role: "Member", version });
+    assert.equal((await fetch(`${at.url()}/people`, { method: "POST", headers, body })).status, 403);
+  });
+  await running(CLUB.replace("Leader invites Member, Board invites Member, Leader, Board", "Leader, Board"), async (at) => {
+    await at.add("carl", "Board");
+    assert.equal((await at.view("carl")).people, undefined);
+    assert.equal((await ask(at, "carl", { do: "add", name: "x", role: "Member" })).status, 403);
+  });
+  // The token of a program.
+  const folder = mkdtempSync(join(tmpdir(), "skimra-invites-"));
+  const file = join(folder, "app.skim");
+  writeFileSync(file, CLUB);
+  const app = await start(file, "--tokens");
+  try {
+    const added = spawnSync(binary, ["user", file, "add", "carl", "Board"], { encoding: "utf8" }).stdout;
+    const code = added.match(/#setup=(\S+)/)[1];
+    await fetch(`${app.url}/setup`, { method: "POST", headers: { origin: app.url }, body: JSON.stringify({ code, password: PASSWORD }) });
+    const login = await fetch(`${app.url}/login`, { method: "POST", body: JSON.stringify({ name: "carl", password: PASSWORD, token: true }), headers: { origin: app.url } });
+    const { token } = await login.json();
+    const answer = await fetch(`${app.url}/people`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      body: JSON.stringify({ do: "add", name: "x", role: "Member" }),
+    });
+    assert.equal(answer.status, 403);
+    // It gets the screens, but not the names of the accounts.
+    const stream = await fetch(`${app.url}/events`, { headers: { authorization: `Bearer ${token}` } });
+    const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+    let seen = "";
+    while (!seen.includes('"screens"')) seen += (await reader.read()).value;
+    await reader.cancel();
+    assert.match(seen, /"user":\{/);
+    assert.ok(!seen.includes('"people"'), seen);
+  } finally {
+    await app.stop();
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

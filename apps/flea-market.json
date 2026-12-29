@@ -1,0 +1,20 @@
+[
+  ["as", "sara", "Seller"],
+  ["absent", "Bids"],
+  ["refuse", "Lot", { "title": "A", "reserve": "10.00", "days": ["Sat"] }, "three characters"],
+  ["add", "Lot", { "title": "Oak Table", "reserve": "50.00", "days": ["Sat", "Sun"] }],
+  ["add", "Lot", { "title": "Blue Lamp", "reserve": "20.00", "days": ["Fri", "Sat"] }],
+  ["see", "Lots", "Average reserve: 35.00", "Oak Table — reserve 50.00 (Sat, Sun)", "Blue Lamp — reserve 20.00 (Fri, Sat)"],
+  ["gives", "Market", "35.00", "Oak Table", "Sat"],
+  ["press", "Lots", "Blue Lamp", "Edit", { "reserve": "25.00", "days": ["Fri", "Sat", "Sun"] }],
+  ["see", "Lots", "Average reserve: 37.50", "Blue Lamp — reserve 25.00 (Fri, Sat, Sun)"],
+  ["as", "ola", "Organiser"],
+  ["refuse", "Bid", { "lot": "Oak Table", "bidder": "Anna", "amount": "40.00" }, "at least the reserve"],
+  ["add", "Bid", { "lot": "Oak Table", "bidder": "Anna", "amount": "55.50" }],
+  ["add", "Bid", { "lot": "Oak Table", "bidder": "Karin", "amount": "64.50" }],
+  ["see", "Bids", "Total bids: 120.00", "Lowest: 55.50", "Highest: 64.50", "Average: 60.00", "Oak Table: highest 64.50 (whole 65)", "Anna: 55.50", "Karin: 64.50"],
+  ["press", "Bids", "Karin", "Withdraw"],
+  ["see", "Bids", "Highest: 55.50", "Oak Table: highest 55.50 (whole 56)"],
+  ["press", "Lots", "Oak Table", "Mark sold"],
+  ["see", "Lots", "Oak Table (sold)"]
+]

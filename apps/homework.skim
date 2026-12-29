@@ -1,0 +1,82 @@
+app Homework
+
+roles Teacher, Pupil
+
+theme { color "#6b4a8f" font sans density compact }
+
+data Task {
+  subject: public Text
+  work: public Text
+  week: public Int
+  minutes: public Int
+  closed: Bool = false
+}
+
+data Question {
+  asker: Text
+  question: Text
+  answered: Bool = false
+}
+
+purpose Help {
+  reason "Answer the pupil who is stuck on a task"
+  uses Question.asker, Question.question
+  who Teacher, Pupil
+}
+
+purpose Answer {
+  reason "Know whom to talk to about a question"
+  uses Question.asker, Question.question
+  who Teacher
+}
+
+fn size(minutes: Int) -> Text {
+  if minutes <= 20 { return "Short" }
+  if minutes <= 45 { return "Medium" }
+  return "Long"
+}
+
+screen Board who Teacher, Pupil {
+  heading "Homework"
+  list Task where not closed empty "No homework right now." {
+    text subject
+    text work
+    text "Week"
+    text week
+    text size(minutes)
+    text minutes
+  }
+}
+
+screen Plan who Teacher {
+  heading "Set homework"
+  form Task "Set task"
+  list Task where not closed empty "Nothing open." {
+    text subject
+    text work
+    text "Due week"
+    text week
+    button "Move one week" { week = week + 1 }
+    button "Give less time" {
+      if minutes > 10 { minutes = minutes - 10 }
+    }
+    button "Close" {
+      closed = true
+      log("Closed homework in " + subject)
+    }
+  }
+}
+
+screen Ask for Help {
+  heading "Ask a question"
+  form Question "Send question"
+}
+
+screen Inbox for Answer {
+  heading "Questions"
+  list Question where not answered empty "No open questions." {
+    text asker
+    text question
+    button "Answered in class" { answered = true }
+  }
+}

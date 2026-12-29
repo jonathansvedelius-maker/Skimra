@@ -1,0 +1,68 @@
+app ResearchStudy
+
+roles Coordinator, Researcher
+
+theme { color "#234d4d" density normal }
+
+data Participant {
+  code "Study code": Text
+  name: Text
+  contact: Text
+  signed "Consent signed on": Date
+  withdrawn: personal Bool = false
+  unique code "This study code is already used."
+  check signed <= today "Consent cannot be signed in the future."
+}
+
+data Measurement {
+  participant: Participant where not withdrawn
+  day "Measured on": Date
+  sleep "Hours of sleep": Int
+  unique participant, day "There is already a measurement for that day."
+  check sleep >= 0 and sleep <= 24 "Enter between 0 and 24 hours."
+  check day >= participant.signed and day <= today "Only measure after consent, and not in the future."
+  check not participant.withdrawn "The participant has withdrawn."
+}
+
+purpose Enrol {
+  reason "Record consent and contact participants about their visits"
+  basis "Informed consent"
+  uses Participant.code, Participant.name, Participant.contact, Participant.signed, Participant.withdrawn, Measurement.participant
+  who Coordinator
+}
+
+purpose Analyse {
+  reason "Study sleep in pseudonymised data"
+  basis "Informed consent"
+  uses Participant.code, Participant.signed, Participant.withdrawn, Measurement.participant, Measurement.day, Measurement.sleep
+  who Researcher
+}
+
+screen Participants for Enrol {
+  heading "Participants"
+  form Participant "Enrol"
+  list Participant by code empty "Nobody is enrolled." {
+    text "{code}: {name}"
+    text "{contact}, consent signed {signed}"
+    if withdrawn {
+      text "Withdrawn"
+    } else {
+      button "Withdraw consent" { withdrawn = true }
+    }
+    button "Erase participant" { remove }
+  }
+}
+
+screen Data for Analyse {
+  heading "Measurements"
+  text "{count(Measurement where not participant.withdrawn)} measurements, {sum(Measurement.sleep where not participant.withdrawn)} hours in total"
+  form Measurement "Add measurement"
+  list Measurement where not participant.withdrawn by day empty "No measurements." {
+    text "{participant.code} on {day}: {sleep} hours"
+    button "Delete measurement" { remove }
+  }
+  list Measurement where participant.withdrawn empty "No data waiting to be deleted." {
+    text "Withdrawn, delete: {participant.code} {day}"
+    button "Delete withdrawn data" { remove }
+  }
+}

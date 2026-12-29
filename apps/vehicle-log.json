@@ -1,0 +1,18 @@
+[
+  ["as", "max", "Fleet"],
+  ["add", "Trip", {"vehicle": "Van A", "driver": "Jill", "startKm": "501", "endKm": "548"}],
+  ["see", "Logbook", "Jill", "47"],
+  ["add", "Trip", {"vehicle": "Van B", "driver": "Ola", "startKm": "812", "endKm": "12"}],
+  ["press", "Logbook", "Reversed readings", "Swap readings"],
+  ["not", "Logbook", "Reversed readings"],
+  ["see", "Logbook", "800"],
+  ["add", "Fault", {"vehicle": "Van A", "symptom": "Rattle"}],
+  ["as", "jen", "Workshop"],
+  ["absent", "Logbook"],
+  ["see", "Garage", "Van A", "Rattle"],
+  ["not", "Garage", "Jill"],
+  ["press", "Garage", "Rattle", "Repair complete"],
+  ["see", "Garage", "No repairs due."],
+  ["as", "max", "Fleet"],
+  ["see", "Logbook", "Van A repaired"]
+]

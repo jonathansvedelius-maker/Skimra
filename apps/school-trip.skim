@@ -1,0 +1,76 @@
+app SchoolTrip
+
+roles Teacher, Guardian
+
+theme { color "#2f6b2f" density normal }
+
+data Trip {
+  title: public Text
+  day: public Date
+  places: public Int
+  meet "Meeting point": public Text
+  unique title "Give each trip its own name."
+  check places >= 1 "A trip needs at least one place."
+}
+
+data Reply as reply {
+  trip: Trip where day > today
+  child "Child's name": Text
+  answer: Choice("Yes, may go", "No, stays at school")
+  phone "Phone on the day": Text
+  medical "Medicine or allergy": optional Text
+  guardian: Text = me
+  unique trip, child "There is already an answer for this child."
+  check trip.day > today "The trip has already left."
+  check count(Reply where trip == reply.trip and answer == "Yes, may go") <= reply.trip.places "The bus is full."
+}
+
+purpose Consent {
+  reason "Know that a guardian agrees to the child leaving the school"
+  basis "Consent from the guardian"
+  uses Reply.trip, Reply.child, Reply.answer, Reply.phone, Reply.medical, Reply.guardian
+  who Guardian
+}
+
+purpose Outing {
+  reason "Count the children and keep them safe during the trip"
+  basis "Duty of care"
+  uses Reply.trip, Reply.child, Reply.answer, Reply.phone, Reply.medical
+  who Teacher
+}
+
+screen MyAnswers for Consent {
+  heading "Trips and your answers"
+  list Trip where day > today by day empty "No trips planned." {
+    text title
+    text "{day}, meet at {meet}"
+  }
+  form Reply "Send answer"
+  list Reply where guardian == me empty "You have not answered yet." {
+    text "{child}: {answer}"
+    text trip.title
+    button "Change answer" asks answer, phone, medical
+    button "Delete answer" { remove }
+  }
+}
+
+screen Trips who Teacher {
+  heading "Plan trips"
+  form Trip "Add trip"
+  list Trip by day empty "No trips planned." {
+    text title
+    text "{day}, {places} places"
+    button "Move" asks day, meet
+  }
+}
+
+screen Going for Outing {
+  heading "Children who may go"
+  list Reply where answer == "Yes, may go" by child empty "No child has consent yet." {
+    text "{child}, {trip.title}"
+    text "Guardian phone {phone}"
+    if medical != "" {
+      text "Needs: {medical}"
+    }
+  }
+}

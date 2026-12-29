@@ -1,0 +1,13 @@
+[
+  ["as", "alex", "Buyer"],
+  ["add", "Vendor", {"company": "Oak", "notices": "Box 7"}],
+  ["refuse", "Agreement", {"reference": "C1", "vendor": "Oak", "expires": "2030-04-01", "notice": "-1"}, "0 to 365"],
+  ["add", "Agreement", {"reference": "C1", "vendor": "Oak", "expires": "2030-04-01", "notice": "30"}],
+  ["see", "Renewals", "Box 7 by 2030-03-02"],
+  ["press", "Renewals", "Oak", "Update address", {"notices": "Box 9"}],
+  ["see", "Renewals", "Box 9 by 2030-03-02"],
+  ["press", "Renewals", "C1", "Extend term", {"expires": "2031-02-01", "notice": "1"}],
+  ["see", "Renewals", "2031-01-31"],
+  ["press", "Renewals", "C1", "Mark notice sent"],
+  ["see", "Renewals", "Notice sent for C1", "No notices outstanding."]
+]

@@ -1,0 +1,22 @@
+[
+  ["as", "tor", "Teacher"],
+  ["add", "Slot", { "label": "Mon 16:00", "day": "9999-01-01" }],
+  ["add", "Slot", { "label": "Mon 16:20", "day": "9999-01-01" }],
+  ["add", "Slot", { "label": "Mon 16:40", "day": "9999-01-01" }],
+  ["press", "MySlots", "Mon 16:40", "Withdraw time"],
+  ["as", "pam", "Guardian"],
+  ["absent", "MySlots"],
+  ["add", "Meeting", { "slot": "Mon 16:00", "child": "Tim", "topic": "Reading", "language": "Somali" }],
+  ["refuse", "Meeting", { "slot": "Mon 16:20", "child": "Tim", "topic": "", "language": "" }, "already has a time"],
+  ["press", "Book", "for Tim", "Edit notes", { "topic": "Reading and friends", "language": "Somali" }],
+  ["as", "leo", "Guardian"],
+  ["see", "Book", "Taken", "Free"],
+  ["not", "Book", "Tim", "Reading", "Somali"],
+  ["refuse", "Meeting", { "slot": "Mon 16:00", "child": "Ida", "topic": "", "language": "" }, "just taken"],
+  ["as", "tor", "Teacher"],
+  ["absent", "Book"],
+  ["see", "MySlots", "Mon 16:00: Tim", "Reading and friends", "Interpreter: Somali"],
+  ["as", "pam", "Guardian"],
+  ["press", "Book", "for Tim", "Cancel meeting"],
+  ["see", "Book", "You have no booking."]
+]

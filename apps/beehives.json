@@ -1,0 +1,21 @@
+[
+  ["refuse", "Apiary", { "site": "South Meadow", "capacity": "0", "landowner_contact": "" }, "between 1 and 100"],
+  ["add", "Apiary", { "site": "South Meadow", "capacity": "1", "landowner_contact": "Lars 070-555-0102" }],
+  ["add", "Apiary", { "site": "Orchard Edge", "capacity": "4", "landowner_contact": "" }],
+  ["add", "Hive", { "code": "H-01", "apiary": "South Meadow", "queen_year": "2025" }],
+  ["refuse", "Hive", { "code": "H-02", "apiary": "South Meadow", "queen_year": "2026" }, "already at hive capacity"],
+  ["add", "Hive", { "code": "H-02", "apiary": "Orchard Edge", "queen_year": "2026" }],
+  ["add", "Inspection", { "hive": "H-01", "inspected_on": "2026-05-03", "brood": "Solid", "mite_drop": "12", "supers": "2", "note": "Calm colony, capped honey" }],
+  ["see", "Inspections", "1 inspections logged", "H-01 (South Meadow)", "High varroa - treat soon", "Calm colony"],
+  ["press", "Inspections", "H-01", "Edit note", { "supers": "3", "note": "Added third super" }],
+  ["see", "Inspections", "3 supers", "Added third super"],
+  ["press", "Hives", "H-02", "Update hive", { "status": "Retired", "queen_year": "2026" }],
+  ["refuse", "Inspection", { "hive": "H-02", "inspected_on": "2026-05-04", "brood": "None", "mite_drop": "0", "supers": "0", "note": "" }, "cannot be chosen now"],
+  ["press", "Apiaries", "South Meadow", "Edit site", { "capacity": "3", "landowner_contact": "Lars 070-555-0199" }],
+  ["see", "Apiaries", "1 of 3 hives", "Lars 070-555-0199"],
+  ["press", "Hives", "H-02", "Remove"],
+  ["press", "Apiaries", "Orchard Edge", "Remove"],
+  ["not", "Apiaries", "Orchard Edge"],
+  ["press", "Inspections", "H-01", "Delete"],
+  ["see", "Inspections", "No hive inspections logged yet."]
+]

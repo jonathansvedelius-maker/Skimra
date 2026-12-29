@@ -1,0 +1,82 @@
+app HouseholdBudget
+
+theme { color "#0f766e" font sans density compact }
+
+data Category {
+  name: public Text
+  limit: public Int
+  spent: Int = 0
+}
+
+data Expense {
+  note: public Text
+  payee: Text
+  unitPrice: public Int
+  units: public Int
+  paid: Bool = false
+}
+
+purpose BillTracking {
+  reason "Record who was paid for each household bill"
+  basis "Household accounting"
+  uses Expense.payee
+  to log
+}
+
+fn remaining(c: Category) -> Int {
+  return c.limit - c.spent
+}
+
+fn budgetStatus(c: Category) -> Text {
+  if c.spent > c.limit { return "Over budget" }
+  if c.spent * 5 >= c.limit * 4 { return "Near limit" }
+  return "On track"
+}
+
+fn lineTotal(e: Expense) -> Int {
+  return e.unitPrice * e.units
+}
+
+screen Budgets {
+  heading "Monthly budgets"
+  form Category "Add category"
+  list Category empty "No budget categories yet." {
+    text name
+    text budgetStatus(it)
+    text spent
+    text remaining(it)
+    button "+10 spent" { spent = spent + 10 }
+    button "+50 spent" { spent = spent + 50 }
+    if spent >= 10 {
+      button "-10 spent" { spent = spent - 10 }
+    }
+    button "Reset month" { spent = 0 }
+    button "Delete" { remove }
+  }
+}
+
+screen Bills for BillTracking {
+  heading "Unpaid bills"
+  form Expense "Add bill"
+  list Expense where not paid empty "All bills are paid." {
+    text note
+    text payee
+    text lineTotal(it)
+    button "Mark paid" {
+      paid = true
+      log("Paid " + note + " to " + payee)
+    }
+    button "Cancel" { remove }
+  }
+}
+
+screen PaidBills for BillTracking {
+  heading "Paid bills"
+  list Expense where paid empty "No paid bills yet." {
+    text note
+    text payee
+    text lineTotal(it)
+    button "Mark unpaid" { paid = false }
+    button "Archive" { remove }
+  }
+}

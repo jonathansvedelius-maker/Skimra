@@ -1,0 +1,90 @@
+app GiftIdeas
+
+theme { color "#a21caf" font serif density normal }
+
+roles Shopper, Wrapper
+
+data Gift {
+  recipient: Text
+  occasion: public Text
+  idea: public Text
+  budget: public Int
+  surprise: public Bool
+  actualCost: Int = 0
+  bought: Bool = false
+  wrapped: Bool = false
+}
+
+purpose GiftPlanning {
+  reason "Remember gift ideas and budgets for family and friends"
+  basis "Personal gift planning"
+  uses Gift.recipient
+  who Shopper
+}
+
+fn budgetDelta(g: Gift) -> Int {
+  return g.budget - g.actualCost
+}
+
+fn spendNote(g: Gift) -> Text {
+  if g.actualCost == 0 { return "No cost logged" }
+  if g.actualCost > g.budget { return "Over budget" }
+  if g.actualCost == g.budget { return "Right on budget" }
+  return "Under budget"
+}
+
+screen Ideas for GiftPlanning {
+  heading "Gift ideas"
+  form Gift "Add idea"
+  list Gift where not bought empty "No pending gift ideas." {
+    text recipient
+    text idea + " (" + occasion + ")"
+    text budget
+    text actualCost
+    text budgetDelta(it)
+    text spendNote(it)
+    button "+5 cost" { actualCost = actualCost + 5 }
+    button "+20 cost" { actualCost = actualCost + 20 }
+    if actualCost >= 5 {
+      button "-5 cost" { actualCost = actualCost - 5 }
+    }
+    button "Mark bought" {
+      bought = true
+      log("Bought gift for " + mask(recipient) + ": " + idea)
+    }
+    button "Remove" { remove }
+  }
+}
+
+screen Bought for GiftPlanning {
+  heading "Bought gifts"
+  list Gift where bought empty "No gifts bought yet." {
+    text recipient
+    text idea + " (" + occasion + ")"
+    text actualCost
+    text spendNote(it)
+    if wrapped {
+      text "Wrapped and ready"
+    } else {
+      text "Waiting to wrap"
+    }
+    button "Return to ideas" {
+      bought = false
+      wrapped = false
+    }
+  }
+}
+
+screen Wrapping who Wrapper {
+  heading "Wrapping station"
+  list Gift where bought and not wrapped empty "Nothing waiting to wrap." {
+    text idea + " (" + occasion + ")"
+    if surprise {
+      text "Keep hidden - surprise"
+    }
+    button "Mark wrapped" {
+      wrapped = true
+      log("Wrapped: " + idea)
+    }
+  }
+}

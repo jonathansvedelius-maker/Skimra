@@ -1,0 +1,64 @@
+app FleaMarket "Flea market"
+
+roles Seller, Organiser
+
+data Lot {
+  title: public Text
+  reserve: public Decimal(2)
+  days "Pickup days": public Choices("Fri", "Sat", "Sun")
+  sold: Bool = false
+  unique title "There is already a lot with that title."
+  check length(title) >= 3 "Write at least three characters for the title."
+  check reserve >= 0.00 "Reserve price cannot be negative."
+}
+
+data Bid as b {
+  lot: public Lot where not sold
+  bidder: Text
+  amount: Decimal(2)
+  day: Date = today
+  check amount >= b.lot.reserve "Bid must be at least the reserve price."
+}
+
+purpose Bidding {
+  reason "Follow bids on flea market lots and contact the winning bidder"
+  basis "Agreement with bidders"
+  uses Bid.bidder, Bid.amount
+  who Organiser
+}
+
+screen Lots who Seller, Organiser {
+  heading "Flea market lots"
+  text "Average reserve: {average(Lot.reserve) else 0.00}"
+  form Lot "Add lot"
+  list Lot where not sold by reserve empty "No open lots." {
+    text "{title} — reserve {reserve} ({days})"
+    button "Edit" asks reserve, days
+    button "Mark sold" who Organiser { sold = true }
+  }
+  list Lot where sold by title empty "Nothing sold yet." {
+    text "{title} (sold)"
+  }
+}
+
+screen Bids for Bidding {
+  heading "Bids"
+  text "Total bids: {sum(Bid.amount)} · Lowest: {least(Bid.amount) else 0.00} · Highest: {most(Bid.amount) else 0.00} · Average: {average(Bid.amount) else 0.00}"
+  form Bid "Place bid"
+  list Lot as item where not sold and days has "Sat" empty "No Saturday pickup lots." {
+    text "{title}: highest {most(Bid.amount where lot == item) else 0.00} (whole {round(most(Bid.amount where lot == item) else 0.00, 0)})"
+    list Bid where lot == item and lower(bidder) has "a" empty "No matching bids." {
+      text "{bidder}: {amount} on {day}"
+      button "Withdraw" { remove }
+    }
+  }
+}
+
+api Market who Seller, Organiser {
+  open_lots: list Lot where not sold by reserve {
+    title
+    reserve
+    days
+  }
+  average_reserve: average(Lot.reserve) else 0.00
+}

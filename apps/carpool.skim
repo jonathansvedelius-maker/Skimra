@@ -1,0 +1,68 @@
+app Carpool
+
+theme { color "#1f6f43" density compact }
+
+data Fixture {
+  opponent: public Text
+  date: public Text
+  km: public Int
+  played: Bool = false
+}
+
+data Car {
+  driver: Text
+  phone: Text
+  opponent: public Text
+  seats: public Int
+  taken: Int = 0
+}
+
+purpose Rides {
+  reason "Let families agree on who drives to the match"
+  basis "Consent from the driver"
+  uses Car.driver, Car.phone
+}
+
+fn petrol(km: Int) -> Int {
+  return km * 2 * 2
+}
+
+screen Fixtures {
+  heading "Away matches"
+  form Fixture "Add match"
+  list Fixture where not played empty "No away matches." {
+    text opponent
+    text date
+    text "Kilometres each way"
+    text km
+    text "Petrol share per car in kronor"
+    text petrol(km)
+    button "Match played" { played = true }
+  }
+}
+
+screen Seats for Rides {
+  heading "Cars"
+  form Car "Offer seats"
+  list Car where taken < seats empty "No free seats." {
+    text opponent
+    text driver
+    text phone
+    text "Free seats"
+    text seats - taken
+    button "Take a seat" {
+      taken = taken + 1
+      log("A seat was taken for " + opponent)
+    }
+  }
+  list Car empty "No cars offered." {
+    text opponent
+    text driver
+    text "Taken"
+    text taken
+    if taken > 0 {
+      button "Give the seat back" { taken = taken - 1 }
+    }
+    button "Cannot drive" { remove }
+  }
+}

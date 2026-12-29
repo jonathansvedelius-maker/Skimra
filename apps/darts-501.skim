@@ -1,0 +1,102 @@
+app Darts501
+
+theme { color "#14532d" font mono density normal }
+
+data Player {
+  name: public Text
+  nickname: public optional Text
+  unique name "That player is already registered."
+}
+
+data Leg {
+  title: public Text
+  home: public Player
+  away: public Player
+  home_left: Int = 501
+  away_left: Int = 501
+  turn: Int = 1
+  last_throw "3-dart score": public Int = 0
+  visits: Int = 0
+  status_note: Text = "Game on!"
+  winner: Int = 0
+  unique title "A leg with that title already exists."
+  check home != away "Choose two different players."
+  check last_throw >= 0 and last_throw <= 180 "A 3-dart visit must be between 0 and 180."
+}
+
+fn turnLabel(leg: Leg) -> Text {
+  if leg.winner == 1 { return "Winner: {leg.home.name}" }
+  if leg.winner == 2 { return "Winner: {leg.away.name}" }
+  if leg.turn == 1 { return "Throwing: {leg.home.name}" }
+  return "Throwing: {leg.away.name}"
+}
+
+screen Scoreboard {
+  heading "Darts 501"
+  form Leg "Start leg"
+  list Leg by title empty "Start a 501 leg to keep score." {
+    text "{title} - {turnLabel(it)}"
+    text "{home.name}: {home_left} | {away.name}: {away_left} ({visits} visits)"
+    text status_note
+    if winner == 0 {
+      button "Enter visit" asks last_throw {
+        visits = visits + 1
+        if turn == 1 {
+          if last_throw > home_left or home_left - last_throw == 1 {
+            status_note = "Bust! {home.name} stays on {home_left}"
+            turn = 2
+          } else {
+            home_left = home_left - last_throw
+            if home_left == 0 {
+              winner = 1
+              status_note = "{home.name} checks out with {last_throw}!"
+              log("501 leg won by " + home.name)
+            } else {
+              status_note = "{home.name} scored {last_throw}"
+              turn = 2
+            }
+          }
+        } else {
+          if last_throw > away_left or away_left - last_throw == 1 {
+            status_note = "Bust! {away.name} stays on {away_left}"
+            turn = 1
+          } else {
+            away_left = away_left - last_throw
+            if away_left == 0 {
+              winner = 2
+              status_note = "{away.name} checks out with {last_throw}!"
+              log("501 leg won by " + away.name)
+            } else {
+              status_note = "{away.name} scored {last_throw}"
+              turn = 1
+            }
+          }
+        }
+      }
+    } else {
+      button "Reset leg" {
+        home_left = 501
+        away_left = 501
+        turn = 1
+        last_throw = 0
+        visits = 0
+        status_note = "Game on!"
+        winner = 0
+      }
+    }
+    button "Delete leg" { remove }
+  }
+}
+
+screen Players {
+  heading "{count(Player)} darts players"
+  form Player "Add player"
+  list Player as p by name empty "Add players first." {
+    text "{name} - {count(Leg where (home == p and winner == 1) or (away == p and winner == 2))} wins ({count(Leg where home == p or away == p)} legs)"
+    if nickname != "" {
+      text "Nickname: {nickname}"
+    }
+    button "Edit nickname" asks nickname
+    button "Remove" { remove }
+  }
+}

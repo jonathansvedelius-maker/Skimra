@@ -1,0 +1,81 @@
+app Grading
+
+roles Teacher, Principal
+
+theme { color "#8a3b12" font serif }
+
+data Result {
+  exam: public Text
+  pupil: Text
+  points: Int
+  maximum: public Int
+  bonus: Int = 0
+  released: Bool = false
+}
+
+purpose Mark {
+  reason "Grade the exams of the pupils in my subject"
+  basis "Duty to set grades"
+  uses Result.pupil, Result.points
+  who Teacher
+}
+
+purpose Levels {
+  reason "See how the exams went without naming any pupil"
+  uses Result.points
+  who Principal
+}
+
+fn total(points: personal Int, bonus: Int) -> personal Int {
+  return points + bonus
+}
+
+fn grade(score: personal Int, maximum: Int) -> personal Text {
+  if score * 10 >= maximum * 9 { return "A" }
+  if score * 10 >= maximum * 8 { return "B" }
+  if score * 10 >= maximum * 7 { return "C" }
+  if score * 2 >= maximum { return "E" }
+  return "F"
+}
+
+screen Marking for Mark {
+  heading "Marking"
+  form Result "Record points"
+  list Result where not released empty "Nothing left to mark." {
+    text exam
+    text pupil
+    text "Points"
+    text total(points, bonus)
+    text "out of"
+    text maximum
+    text "Grade"
+    text grade(total(points, bonus), maximum)
+    if points < 0 or points > maximum {
+      text "Check the points: outside the scale"
+    }
+    button "Bonus point" { bonus = bonus + 1 }
+    button "Release" {
+      released = true
+      log("Released a grade in " + exam)
+    }
+    button "Remove" { remove }
+  }
+}
+
+screen Released for Mark {
+  heading "Released grades"
+  list Result where released empty "No grades released." {
+    text exam
+    text pupil
+    text grade(total(points, bonus), maximum)
+    button "Take back" { released = false }
+  }
+}
+
+screen Overview for Levels {
+  heading "Released results"
+  list Result where released empty "No released results." {
+    text exam
+    text grade(total(points, bonus), maximum)
+  }
+}

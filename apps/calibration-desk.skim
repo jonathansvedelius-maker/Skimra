@@ -1,0 +1,44 @@
+app CalibrationDesk
+
+roles Inspector
+
+data Gauge {
+  serial: Text
+  tolerance "Maximum error in microns": Int
+  unique serial "Instrument already listed."
+  check tolerance >= 0 "Tolerance cannot be negative."
+}
+
+data Reading as sample {
+  gauge: Gauge
+  taken "Inspection date": Date
+  error "Signed error in microns": Int
+  inspector: Text = me
+  unique gauge, taken "A result is already filed for this date."
+  check taken <= today "Do not enter future results."
+  // why: Add zero to outer dates here and in the list to avoid missing SQL parameters.
+  check count(Reading where gauge == sample.gauge and taken > (sample.taken + 0)) == 0 "Enter readings in date order."
+}
+
+purpose CalibrationDeskWork {
+  reason "Keep out-of-tolerance instruments off the bench until they pass a new check"
+  uses Gauge.serial, Gauge.tolerance, Reading.gauge, Reading.taken, Reading.error, Reading.inspector
+  who Inspector
+}
+
+screen Lab for CalibrationDeskWork {
+  heading "Instrument limits"
+  form Gauge "Add instrument"
+  list Gauge as tool {
+    text "{serial} · ±{tolerance} microns"
+    if count(Reading where gauge == tool) == 0 { text "Awaiting inspection" }
+  }
+  form Reading "File reading"
+  heading "Latest results"
+  list Reading as result where count(Reading where gauge == result.gauge and taken > (result.taken + 0)) == 0 by taken down {
+    text "{gauge.serial} · {taken} · {error} microns · {inspector}"
+    if error > gauge.tolerance or error < 0 - gauge.tolerance { text "Quarantine" }
+    if error <= gauge.tolerance and error >= 0 - gauge.tolerance { text "Within tolerance" }
+    button "Correct measurement" asks error
+  }
+}

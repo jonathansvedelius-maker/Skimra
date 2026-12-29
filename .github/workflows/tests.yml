@@ -1,0 +1,85 @@
+name: Tests
+
+# The quick ones run by themselves for every pull request and for main.
+# All of them take much longer, so they are started by hand: Actions, Tests, Run workflow.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Said here, so that a new Rust with new warnings does not stop a change that has nothing to do with it.
+  RUST: "1.99.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quick:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST"
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+      - run: node tests/all.mjs core import receivers secret clock install
+
+  all:
+    if: github.event_name == 'workflow_dispatch'
+    name: all (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default "$RUST"
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+      - run: node try/build.mjs
+      - name: Build the pages in Angular and React
+        run: |
+          for page in angular react; do
+            (cd examples/$page && npm ci --no-fund && npm audit && npm run build)
+          done
+      # A few suites at a time, because the computer is smaller than the ones that people work on.
+      - name: Every suite
+        run: |
+          failed=0
+          for some in "core import receivers" "secret clock install spaces" "promises files" "e2e openid" "try typescript" "angular react" day apps random speed leaks; do
+            node tests/all.mjs $some || failed=1
+          done
+          exit $failed

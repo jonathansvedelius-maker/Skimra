@@ -1,0 +1,21 @@
+[
+  ["as", "ali", "Registrar"],
+  ["add", "Registration", {"course": "First aid", "learner": "Lou", "email": "lou@example.org"}],
+  ["add", "Registration", {"course": "First aid", "learner": "Dan", "email": "dan@example.org"}],
+  ["press", "Waiting", "Lou", "Admit"],
+  ["press", "Waiting", "Lou", "Return to waiting list"],
+  ["as", "zoe", "Tutor"],
+  ["absent", "Waiting"],
+  ["not", "Register", "Lou", "Dan"],
+  ["as", "ali", "Registrar"],
+  ["press", "Waiting", "Dan", "Withdraw"],
+  ["press", "Waiting", "Lou", "Admit"],
+  ["see", "Waiting", "Waiting list empty."],
+  ["as", "zoe", "Tutor"],
+  ["not", "Register", "example.org", "Dan"],
+  ["press", "Register", "Lou", "Present"],
+  ["see", "Register", "Lou attended First aid"],
+  ["not", "Register", "Present"],
+  ["as", "ali", "Registrar"],
+  ["not", "Waiting", "Lou"]
+]

@@ -1,0 +1,47 @@
+app HotelStays
+
+roles Reception
+
+data Room {
+  number "Room number": Text
+  beds: Int
+  unique number "Room already listed."
+  check beds > 0 "Provide at least one bed."
+}
+
+data Stay as request {
+  room: Room
+  guest: Text
+  party "Guests": Int
+  arrival: Date
+  departure: Date
+  cancelled: personal Bool = false
+  check party > 0 and party <= room.beds "Check the number of beds."
+  check departure > arrival "Departure must follow arrival."
+  // why: Adding zero avoids missing SQL parameters for outer dates in the overlap test.
+  check cancelled or count(Stay where room == request.room and not cancelled and arrival < (request.departure + 0) and departure > (request.arrival + 0)) <= 1 "Room occupied during this stay."
+}
+
+purpose HotelStaysWork {
+  reason "Reserve rooms for guests without overlapping stays"
+  uses Room.number, Room.beds, Stay.room, Stay.guest, Stay.party, Stay.arrival, Stay.departure, Stay.cancelled
+  who Reception
+}
+
+screen ReceptionDesk for HotelStaysWork {
+  heading "Room directory"
+  form Room "Register room"
+  list Room by number {
+    text "Room {number} sleeps {beds}"
+  }
+  heading "Reservations"
+  form Stay "Reserve"
+  list Stay where not cancelled by arrival empty "No reservations." {
+    text "{guest}, party of {party} in room {room.number}"
+    text "{arrival} to {departure}"
+    if departure - arrival == 1 { text "1 night" }
+    if departure - arrival > 1 { text "{departure - arrival} nights" }
+    button "Move stay" asks arrival, departure
+    button "Cancel" { cancelled = true }
+  }
+}

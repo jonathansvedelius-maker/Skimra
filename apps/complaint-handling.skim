@@ -1,0 +1,55 @@
+app ComplaintHandling
+
+roles Caseworker, Lead
+
+data Complaint {
+  reference: public Int
+  replyTo: Text
+  account: Text
+  escalated: Bool = false
+  answered: Bool = false
+}
+
+purpose Reply {
+  reason "Acknowledge complaints and respond to the person who submitted them"
+  uses Complaint.replyTo, Complaint.account
+  who Caseworker
+}
+
+purpose Intervention {
+  reason "Examine escalated complaints and return them for a final response"
+  uses Complaint.account
+  who Lead
+}
+
+screen Inbox for Reply {
+  heading "Complaints awaiting a response"
+  form Complaint "Open complaint"
+  list Complaint where not answered empty "All complaints answered." {
+    text reference
+    text account
+    text replyTo
+    if escalated { text "With team lead" }
+    if not escalated {
+      button "Escalate" { escalated = true }
+      button "Response sent" { answered = true }
+    }
+  }
+}
+
+screen Escalations for Intervention {
+  heading "Review with caseworker"
+  list Complaint where escalated {
+    text reference
+    text account
+    button "Review complete" { escalated = false }
+  }
+}
+
+screen Retention who Lead {
+  heading "Check retention deadline before erasing"
+  list Complaint where answered {
+    text reference
+    button "Erase case" { remove }
+  }
+}

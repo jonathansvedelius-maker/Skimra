@@ -1,0 +1,14 @@
+[
+  ["as", "alex", "Reception"],
+  ["add", "Room", {"number": "A7", "beds": "2"}],
+  ["add", "Stay", {"room": "A7", "guest": "Lane", "party": "2", "arrival": "2030-05-01", "departure": "2030-05-04"}],
+  ["refuse", "Stay", {"room": "A7", "guest": "Gray", "party": "1", "arrival": "2030-05-02", "departure": "2030-05-03"}, "occupied"],
+  ["add", "Stay", {"room": "A7", "guest": "Gray", "party": "1", "arrival": "2030-05-04", "departure": "2030-05-05"}],
+  ["stop", "ReceptionDesk", "Lane", "Move stay", "occupied", {"arrival": "2030-05-02", "departure": "2030-05-05"}],
+  ["press", "ReceptionDesk", "Lane", "Move stay", {"arrival": "2030-05-02", "departure": "2030-05-04"}],
+  ["see", "ReceptionDesk", "2 nights", "Gray"],
+  ["press", "ReceptionDesk", "Gray", "Cancel"],
+  ["not", "ReceptionDesk", "Gray"],
+  ["add", "Stay", {"room": "A7", "guest": "West", "party": "1", "arrival": "2030-05-04", "departure": "2030-05-05"}],
+  ["see", "ReceptionDesk", "West", "Lane"]
+]

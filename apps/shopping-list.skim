@@ -1,0 +1,41 @@
+app ShoppingList
+
+theme { color "#2d6a4f" font sans density normal }
+
+data Item {
+  name: public Text
+  aisle: public Text
+  qty: Int = 1
+  inCart: Bool = false
+}
+
+fn itemLine(item: Item) -> Text {
+  if item.qty > 1 {
+    return item.name + " (" + item.aisle + ", multiple)"
+  }
+  return item.name + " (" + item.aisle + ")"
+}
+
+screen List {
+  heading "Shopping list"
+  form Item "Add item"
+  list Item where not inCart empty "Nothing left to buy." {
+    text itemLine(it)
+    text qty
+    button "+1" { qty = qty + 1 }
+    if qty > 1 {
+      button "-1" { qty = qty - 1 }
+    }
+    button "In cart" { inCart = true }
+  }
+}
+
+screen Cart {
+  heading "In cart"
+  list Item where inCart empty "Your cart is empty." {
+    text itemLine(it)
+    text qty
+    button "Put back" { inCart = false }
+    button "Remove" { remove }
+  }
+}

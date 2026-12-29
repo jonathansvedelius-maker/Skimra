@@ -1,0 +1,43 @@
+app ParcelRuns
+
+roles Dispatcher
+
+data Run {
+  code "Run ID": Text
+  driver: Text
+  unique code "Choose a new run ID."
+}
+
+data Stop {
+  run: Run
+  position "Stop number": Int
+  destination: Text
+  outcome: personal Choice("Pending", "Delivered", "Returned") = "Pending"
+  unique run, position "Stop number taken on this run."
+  check position > 0 "Start at stop 1."
+}
+
+purpose ParcelRunsWork {
+  reason "Sequence delivery stops and flag parcels that must return to the depot"
+  uses Run.code, Run.driver, Stop.run, Stop.position, Stop.destination, Stop.outcome
+  who Dispatcher
+}
+
+screen Dispatch for ParcelRunsWork {
+  heading "Delivery runs"
+  form Run "Assign driver"
+  list Run as route by code {
+    text "{code} · {driver} · {count(Stop where run == route and outcome == "Pending")} remaining"
+  }
+  form Stop "Add drop"
+  list Stop where outcome == "Pending" by position empty "All stops accounted for." {
+    text "{run.code} stop {position}: {destination}"
+    button "Delivered" { outcome = "Delivered" }
+    button "Back to depot" { outcome = "Returned" }
+  }
+  heading "Arrange redelivery"
+  list Stop where outcome == "Returned" {
+    text "{destination} returned by {run.driver}"
+    button "Reassign" asks run, position { outcome = "Pending" }
+  }
+}

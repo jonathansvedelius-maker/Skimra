@@ -1,0 +1,33 @@
+app LaundrySlots
+
+roles Resident
+
+data Booking as slot {
+  machine: Choice("Washer A", "Washer B", "Dryer")
+  day: Date
+  period: Choice("08–11", "11–14", "14–17", "17–20")
+  resident: Text = me
+  unique machine, day, period "Machine already booked for this period."
+  check day >= today "Pick today or a later date."
+  check count(Booking where resident == slot.resident and day == slot.day) <= 2 "Limit of two bookings per day."
+}
+
+purpose LaundrySlotsWork {
+  reason "Let residents reserve a shared machine and cancel only their own bookings"
+  uses Booking.machine, Booking.day, Booking.period, Booking.resident
+  who Resident
+}
+
+screen Laundry for LaundrySlotsWork {
+  heading "Reserve a machine"
+  text "Two bookings per resident per day."
+  form Booking "Reserve"
+  heading "Occupied periods"
+  list Booking where day >= today by day empty "All periods available." {
+    text "{day} · {period} · {machine}"
+    if resident == me {
+      text "Your booking"
+      button "Cancel reservation" { remove }
+    }
+  }
+}

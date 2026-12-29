@@ -1,0 +1,97 @@
+app Council
+
+roles Student, Councillor, Chair
+
+theme { color "#1b6f6a" }
+
+data Proposal {
+  title: public Text
+  motivation: Text
+  author: Text
+  yes: Int = 0
+  no: Int = 0
+  stage: Int = 0
+}
+
+purpose Submit {
+  reason "Put forward a proposal to the student council"
+  uses Proposal.motivation, Proposal.author
+  who Student
+}
+
+purpose Debate {
+  reason "Read the argument before voting on a proposal"
+  uses Proposal.motivation
+  who Councillor, Chair
+}
+
+purpose Contact {
+  reason "Tell the author what the council decided"
+  uses Proposal.author, Proposal.motivation
+  who Chair
+}
+
+fn margin(yes: Int, no: Int) -> Int {
+  return yes - no
+}
+
+screen Suggest for Submit {
+  heading "Suggest something"
+  form Proposal "Send proposal"
+}
+
+screen Vote for Debate {
+  heading "Up for vote"
+  list Proposal where stage == 0 empty "Nothing to vote on." {
+    text title
+    text motivation
+    text "For"
+    text yes
+    text "Against"
+    text no
+    button "Vote for" { yes = yes + 1 }
+    button "Vote against" { no = no + 1 }
+  }
+}
+
+screen Decide for Contact {
+  heading "Close the vote"
+  list Proposal where stage == 0 empty "No open votes." {
+    text title
+    text author
+    text "Margin"
+    text margin(yes, no)
+    if yes > no {
+      button "Adopt" {
+        stage = 1
+        log("Adopted: " + title)
+      }
+    } else {
+      button "Reject" {
+        stage = 2
+        log("Rejected: " + title)
+      }
+    }
+  }
+  list Proposal where stage > 0 empty "Nothing decided." {
+    text title
+    text author
+    if stage == 1 {
+      text "Adopted"
+    } else {
+      text "Rejected"
+    }
+    text motivation
+  }
+}
+
+screen Decisions who Student, Councillor, Chair {
+  heading "What the council adopted"
+  list Proposal where stage == 1 empty "Nothing adopted yet." {
+    text title
+    text "For"
+    text yes
+    text "Against"
+    text no
+  }
+}

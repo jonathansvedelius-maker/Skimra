@@ -1,0 +1,58 @@
+app CoffeeRoastery
+
+theme { color "#78350f" font sans density normal }
+
+data BeanLot {
+  code "Lot code": public Text
+  origin: public Text
+  process: public Choice("Washed", "Natural", "Honey", "Anaerobic")
+  green_grams "Green stock (g)": public Int
+  arrived: public Date
+  unique code "That lot code is already registered."
+  check green_grams >= 250 and green_grams <= 500000 "Green stock must be between 250g and 500kg."
+}
+
+data RoastBatch as batch {
+  lot: public BeanLot
+  roasted_on "Roast date": public Date
+  charge_grams "Green charge (g)": public Int
+  yield_grams "Roasted yield (g)": public Int
+  level: public Choice("Light", "Medium", "Medium-Dark", "Dark")
+  cup_score: public Int = 0
+  check charge_grams >= 100 and charge_grams <= 20000 "Charge weight must be between 100g and 20kg."
+  check yield_grams >= 50 and yield_grams < charge_grams "Roasted yield must be less than green charge."
+  check cup_score >= 0 and cup_score <= 100 "Cup score must be between 0 and 100."
+  check sum(RoastBatch.charge_grams where lot == batch.lot) <= batch.lot.green_grams "Not enough green coffee left in this lot."
+}
+
+fn weightLossGrams(charge: Int, yield: Int) -> Int {
+  return charge - yield
+}
+
+screen Roasts {
+  heading "{count(RoastBatch)} roasts ({sum(RoastBatch.yield_grams)}g yielded)"
+  form RoastBatch "Log roast"
+  list RoastBatch by roasted_on down empty "No roasts logged yet." {
+    text "{roasted_on} - {lot.code} ({lot.origin}, {level})"
+    text "{charge_grams}g in -> {yield_grams}g out ({weightLossGrams(charge_grams, yield_grams)}g loss)"
+    if cup_score > 0 {
+      text "Cupping score: {cup_score}/100"
+    } else {
+      text "Not cupped yet"
+    }
+    button "Cup score" asks cup_score
+    button "Delete" { remove }
+  }
+}
+
+screen GreenStock {
+  heading "{count(BeanLot)} green lots"
+  form BeanLot "Add lot"
+  list BeanLot as current by arrived down empty "No green coffee lots in stock." {
+    text "{code} - {origin} ({process})"
+    text "{green_grams - sum(RoastBatch.charge_grams where lot == current)}g of {green_grams}g remaining"
+    text "Arrived {arrived}, {count(RoastBatch where lot == current)} roasts"
+    button "Restock" asks green_grams
+    button "Remove" { remove }
+  }
+}

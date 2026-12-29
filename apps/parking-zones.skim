@@ -1,0 +1,40 @@
+app ParkingZones
+
+roles Officer
+
+data Zone {
+  code: Text
+  quota "Permit limit": Int
+  unique code "Zone already listed."
+  check quota > 0 "Set a positive quota."
+}
+
+data Pass as permit {
+  zone: Zone
+  plate: Text
+  expires: Date
+  revoked: personal Bool = false
+  check revoked or expires >= today "Expiry cannot be in the past."
+  check count(Pass where zone == permit.zone and not revoked and expires >= today) <= zone.quota "Zone quota reached."
+  check revoked or count(Pass where plate == permit.plate and not revoked and expires >= today) <= 1 "Vehicle already has a permit."
+}
+
+purpose ParkingZonesWork {
+  reason "Control active permit allocations and check plates during patrols"
+  uses Zone.code, Zone.quota, Pass.zone, Pass.plate, Pass.expires, Pass.revoked
+  who Officer
+}
+
+screen Permits for ParkingZonesWork {
+  heading "Parking zones"
+  form Zone "Set up zone"
+  list Zone as area {
+    text "{code} · {quota - count(Pass where zone == area and not revoked and expires >= today)} permits available"
+  }
+  form Pass "Issue permit"
+  list Pass where not revoked and expires >= today by plate empty "No valid permits." {
+    text "{plate} in {zone.code} through {expires}"
+    button "Renew" asks expires
+    button "Revoke" { revoked = true }
+  }
+}

@@ -1,0 +1,21 @@
+[
+  ["as", "siri", "Staff"],
+  ["add", "Bed", { "label": "B1", "room": "Women's room" }],
+  ["add", "Bed", { "label": "B2", "room": "Shared room" }],
+  ["add", "Stay", { "guest": "Kat", "bed": "B1", "night": "2026-12-28", "need": "Insulin in the fridge" }],
+  ["refuse", "Stay", { "guest": "Mo", "bed": "B1", "night": "2026-12-28", "need": "" }, "taken that night"],
+  ["press", "Nights", "Kat", "Change bed", { "bed": "B2" }],
+  ["see", "Nights", "Kat in B2", "Insulin in the fridge"],
+  ["as", "vic", "Volunteer"],
+  ["absent", "Nights"],
+  ["not", "Beds", "Kat", "Insulin"],
+  ["press", "Beds", "B2", "Linen used"],
+  ["see", "Beds", "B2, Shared room: Needs changing"],
+  ["press", "Beds", "B2", "Linen changed"],
+  ["see", "Beds", "B2, Shared room: Clean"],
+  ["as", "siri", "Staff"],
+  ["press", "Nights", "Kat", "Checked out"],
+  ["see", "Nights", "Nobody is checked in."],
+  ["press", "Nights", "Kat", "Forget stay"],
+  ["not", "Nights", "Kat"]
+]

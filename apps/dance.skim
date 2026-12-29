@@ -1,0 +1,70 @@
+app DanceScores
+
+roles Judge, Speaker
+
+theme { color "#b0005a" density compact }
+
+data Entry {
+  dancer: Text
+  club: public Text
+  technique: Int
+  artistry: Int
+  rhythm: Int
+  penalty: Int = 0
+  announced: Bool = false
+}
+
+purpose Scoring {
+  reason "Score each dance in the competition"
+  basis "Entry rules accepted by the dancer"
+  uses Entry.dancer, Entry.technique, Entry.artistry, Entry.rhythm
+  who Judge
+}
+
+purpose Results {
+  reason "Read the results out to the audience"
+  basis "Entry rules accepted by the dancer"
+  uses Entry.dancer, Entry.technique, Entry.artistry, Entry.rhythm
+  who Speaker
+}
+
+fn score(technique: personal Int, artistry: personal Int, rhythm: personal Int, penalty: Int) -> personal Int {
+  return technique * 3 + artistry * 2 + rhythm - penalty
+}
+
+fn medal(total: personal Int) -> personal Text {
+  if total >= 50 { return "Gold" }
+  if total >= 40 { return "Silver" }
+  if total >= 30 { return "Bronze" }
+  return "Diploma"
+}
+
+screen Judging for Scoring {
+  heading "Judge"
+  form Entry "Score a dance"
+  list Entry where not announced empty "Nothing waiting." {
+    text dancer
+    text club
+    text "Total"
+    text score(technique, artistry, rhythm, penalty)
+    text medal(score(technique, artistry, rhythm, penalty))
+    if technique > 10 or artistry > 10 or rhythm > 10 {
+      text "A mark is above ten"
+    }
+    button "Penalty 2" { penalty = penalty + 2 }
+    button "Send to speaker" {
+      announced = true
+      log("A result was sent for " + club)
+    }
+    button "Strike" { remove }
+  }
+}
+
+screen Announce for Results {
+  heading "Results to read"
+  list Entry where announced empty "No results yet." {
+    text dancer
+    text club
+    text medal(score(technique, artistry, rhythm, penalty))
+  }
+}

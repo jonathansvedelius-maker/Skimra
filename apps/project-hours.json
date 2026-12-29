@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Planner"],
+  ["add", "Project", {"code": "Park", "budget": "10"}],
+  ["add", "Entry", {"project": "Park", "worker": "Jo", "worked": "2025-03-02", "hours": "7"}],
+  ["refuse", "Entry", {"project": "Park", "worker": "Lee", "worked": "2025-03-02", "hours": "4"}, "budget exceeded"],
+  ["stop", "Timesheets", "Jo", "Correct hours", "budget exceeded", {"hours": "11"}],
+  ["see", "Timesheets", "3 hours left", "Entered by alex"],
+  ["press", "Timesheets", "Jo", "Correct hours", {"hours": "6"}],
+  ["add", "Entry", {"project": "Park", "worker": "Lee", "worked": "2025-03-02", "hours": "4"}],
+  ["see", "Timesheets", "0 hours left", "Lee"]
+]

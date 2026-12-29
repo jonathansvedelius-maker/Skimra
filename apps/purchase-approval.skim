@@ -1,0 +1,50 @@
+app PurchaseApproval
+
+roles Buyer, Manager
+
+data Order {
+  item: Text
+  requester: Text
+  units: Int
+  price: Int
+  decision: personal Text = "Pending"
+}
+
+purpose Request {
+  reason "Track the outcome of purchases for each requester"
+  uses Order.item, Order.requester, Order.units, Order.price, Order.decision
+  who Buyer
+}
+
+purpose Budget {
+  reason "Review purchase costs in whole kronor before committing funds"
+  uses Order.item, Order.units, Order.price, Order.decision
+  who Manager
+}
+
+fn cost(order: Order) -> personal Int {
+  return order.units * order.price
+}
+
+screen Orders for Request {
+  heading "Enter unit price in whole kronor"
+  form Order "Submit order"
+  list Order {
+    text item
+    text requester
+    text cost(it)
+    text decision
+  }
+}
+
+screen Review for Budget {
+  heading "Pending orders in kronor"
+  list Order where decision == "Pending" empty "Inbox clear." {
+    text item
+    text cost(it)
+    if units > 0 and price > 0 {
+      button "Approve" { decision = "Approved" }
+    }
+    button "Reject" { decision = "Rejected" }
+  }
+}

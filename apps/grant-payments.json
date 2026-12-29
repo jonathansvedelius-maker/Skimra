@@ -1,0 +1,10 @@
+[
+  ["as", "alex", "Treasurer"],
+  ["add", "Award", {"reference": "G1", "organisation": "Mill Trust", "amount": "500"}],
+  ["add", "Instalment", {"award": "G1", "stage": "Roof", "euros": "350", "due": "2030-04-04"}],
+  ["refuse", "Instalment", {"award": "G1", "stage": "Floor", "euros": "151", "due": "2030-05-01"}, "exceed"],
+  ["press", "Funding", "Roof", "Defer", {"due": "2030-05-02"}],
+  ["see", "Funding", "€350 due 2030-05-02"],
+  ["press", "Funding", "Roof", "Record payment"],
+  ["see", "Funding", "€350 paid, €150 unscheduled", "No unpaid instalments."]
+]

@@ -1,0 +1,67 @@
+app RunningLog
+
+theme { color "#ea580c" font sans density normal }
+
+data Goal {
+  title: Text
+  kind: public Choice("5K", "10K", "Half Marathon", "Marathon", "Volume")
+  target_km: Int
+  target_date: Date
+  completed: personal Bool = false
+  unique title "You already have a running goal with that title."
+  check target_km >= 5 and target_km <= 5000 "Target distance must be between 5 and 5000 km."
+}
+
+data Run {
+  goal: Goal where not completed
+  ran_on "Date": Date
+  distance_km "Distance (km)": Int
+  minutes "Duration (min)": Int
+  effort: public Choice("Easy", "Tempo", "Intervals", "Long", "Race")
+  note: optional Text
+  check distance_km >= 1 and distance_km <= 250 "Distance must be between 1 and 250 km."
+  check minutes >= 5 and minutes <= 1440 "Duration must be between 5 and 1440 minutes."
+}
+
+purpose TrainingJournal {
+  reason "Track personal running distances, effort and progress toward race goals"
+  basis "Personal fitness and health tracking"
+  uses Goal.title, Goal.target_km, Goal.target_date, Goal.completed, Run.goal, Run.ran_on, Run.distance_km, Run.minutes, Run.note
+}
+
+fn goalSummary(logged: personal Int, target: personal Int) -> personal Text {
+  if logged >= target { return "Target reached ({logged} / {target} km)" }
+  return "{logged} / {target} km ({target - logged} km left)"
+}
+
+screen Runs for TrainingJournal {
+  heading "{count(Run)} runs - {sum(Run.distance_km)} km total"
+  form Run "Log run"
+  list Run by ran_on down empty "No runs logged yet." {
+    text "{ran_on}: {distance_km} km in {minutes} min ({effort}), {minutes * 60 / distance_km else 0} seconds per km"
+    text "Goal: {goal.title}"
+    if note != "" {
+      text "Note: {note}"
+    }
+    button "Edit run" asks distance_km, minutes, note
+    button "Delete" { remove }
+  }
+}
+
+screen Goals for TrainingJournal {
+  heading "{count(Goal where not completed)} active goals"
+  form Goal "Add goal"
+  list Goal as g by target_date empty "Set your first running goal." {
+    text "{title} ({kind}) - due {target_date}"
+    text "{sum(Run.distance_km where goal == g) * 100 / target_km else 0}% done"
+    text "{goalSummary(sum(Run.distance_km where goal == g), target_km)} in {count(Run where goal == g)} runs"
+    if completed {
+      text "Completed"
+      button "Reopen" { completed = false }
+    } else {
+      button "Mark complete" { completed = true }
+    }
+    button "Change target" asks target_km, target_date
+    button "Remove" { remove }
+  }
+}

@@ -1,0 +1,22 @@
+[
+  ["as", "liv", "Leader"],
+  ["refuse", "Camper", { "name": "Max Berg", "guardian_phone": "070-5556677", "cabin": "Fox", "allergy": "" }, "Fill in allergy"],
+  ["add", "Camper", { "name": "Max Berg", "guardian_phone": "070-5556677", "cabin": "Fox", "allergy": "Peanuts" }],
+  ["add", "Camper", { "name": "Elsa Roos", "guardian_phone": "070-8889900", "cabin": "Owl", "allergy": "None" }],
+  ["as", "gun", "Cook"],
+  ["absent", "Register"],
+  ["see", "Kitchen", "No allergies to cook for."],
+  ["as", "liv", "Leader"],
+  ["press", "Register", "Max Berg", "Arrived"],
+  ["log", "Arrived in cabin Fox: •••"],
+  ["press", "Register", "Elsa Roos", "Arrived"],
+  ["as", "gun", "Cook"],
+  ["see", "Kitchen", "Fox | Peanuts", "Owl | Allergy | None"],
+  ["not", "Kitchen", "Max Berg", "070-5556677", "Elsa Roos", "Owl | None"],
+  ["press", "Kitchen", "Owl", "Plate served"],
+  ["not", "Kitchen", "Owl | Allergy | None"],
+  ["as", "liv", "Leader"],
+  ["press", "Register", "Max Berg", "Went home"],
+  ["as", "gun", "Cook"],
+  ["not", "Kitchen", "Peanuts"]
+]

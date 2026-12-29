@@ -1,0 +1,66 @@
+app HabitStreaks
+
+theme { color "#047857" font sans density normal }
+
+data Habit {
+  name: public Text
+  goalDays: public Int
+  streak: Int = 0
+  best: Int = 0
+  total: Int = 0
+  freezes: Int = 1
+  doneToday: Bool = false
+}
+
+fn streakBadge(h: Habit) -> Text {
+  if h.streak >= h.goalDays { return "Goal reached" }
+  if h.streak >= 3 { return "Building momentum" }
+  if h.streak >= 1 { return "Started" }
+  return "Fresh start"
+}
+
+fn logMilestone(name: Text) uses log {
+  log("Habit goal reached: " + name)
+}
+
+screen Today {
+  heading "Habits for today"
+  form Habit "Add habit"
+  list Habit where not doneToday empty "All habits checked in today." {
+    text name
+    text streakBadge(it)
+    text streak
+    text goalDays
+    text freezes
+    button "Check in" {
+      streak = streak + 1
+      total = total + 1
+      doneToday = true
+      if streak > best { best = streak }
+      if streak == goalDays { logMilestone(name) }
+    }
+    if freezes > 0 {
+      button "Use freeze" {
+        freezes = freezes - 1
+        doneToday = true
+      }
+    }
+    if streak > 0 {
+      button "Missed day" { streak = 0 }
+    }
+  }
+}
+
+screen CheckedIn {
+  heading "Done today"
+  list Habit where doneToday empty "No habits completed yet today." {
+    text name
+    text streakBadge(it)
+    text streak
+    text best
+    text total
+    button "New day" { doneToday = false }
+    button "Earn freeze" { freezes = freezes + 1 }
+    button "Remove" { remove }
+  }
+}

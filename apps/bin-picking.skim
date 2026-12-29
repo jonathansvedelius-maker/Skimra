@@ -1,0 +1,41 @@
+app BinPicking
+
+roles Picker
+
+data Bin {
+  code "Bin and SKU": Text
+  opening "Opening units": Int
+  unique code "Bin already counted."
+  check opening >= 0 "Count cannot be negative."
+}
+
+data Pick as allocation {
+  bin: Bin
+  job "Job number": Text
+  units: Int
+  picked: personal Bool = false
+  unique bin, job "Job already allocated from this bin."
+  check units > 0 "Pick at least one unit."
+  check sum(Pick.units where bin == allocation.bin) <= bin.opening "Insufficient unreserved stock."
+}
+
+purpose BinPickingWork {
+  reason "Reserve bin stock for jobs and distinguish picked units from outstanding allocations"
+  uses Bin.code, Bin.opening, Pick.bin, Pick.job, Pick.units, Pick.picked
+  who Picker
+}
+
+screen Picking for BinPickingWork {
+  heading "Stock by bin"
+  form Bin "Enter opening count"
+  list Bin as shelf by code {
+    text "{code} · {opening - sum(Pick.units where bin == shelf and picked)} on hand"
+    text "{opening - sum(Pick.units where bin == shelf)} available to reserve"
+  }
+  form Pick "Reserve for job"
+  list Pick where not picked by job empty "Pick list clear." {
+    text "{job} · collect {units} from {bin.code}"
+    button "Release reservation" { remove }
+    button "Confirm pick" { picked = true }
+  }
+}

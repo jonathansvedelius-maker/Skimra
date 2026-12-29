@@ -1,0 +1,41 @@
+app GuestLog "Guest log"
+
+roles Host
+
+data Room {
+  title: public Text
+  keep 365 days
+}
+
+data Stay {
+  room: public Room
+  guest: Text
+  left: optional Date = none
+  keep 30 days after left
+}
+
+purpose Desk {
+  reason "Know who is staying, and for a month who has been"
+  uses Stay.guest
+  who Host
+}
+
+screen Guests for Desk {
+  heading "Guests"
+  form Room "Add a room"
+  list Room empty "No rooms yet." {
+    text title
+  }
+  form Stay "A guest arrives"
+  list Stay empty "Nobody is staying." {
+    text guest
+    text room.title
+    if left == none {
+      button "Has left" {
+        left = today
+      }
+    } else {
+      text "Left {left}"
+    }
+  }
+}

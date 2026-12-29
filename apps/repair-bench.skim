@@ -1,0 +1,46 @@
+app RepairBench
+
+roles Technician
+
+data Repair as ticketRow {
+  ticket: Text
+  fault: Text
+  limit "Approved limit in dollars": Int
+  ready: personal Bool = false
+  unique ticket "Ticket already open or archived."
+  check limit > 0 "Enter a positive limit."
+  check limit >= sum(Charge.dollars where repair == ticketRow) "Charges already exceed that limit."
+}
+
+data Charge as line {
+  repair: Repair where not ready
+  kind: Choice("Parts", "Labour")
+  dollars: Int
+  check dollars > 0 "Enter a positive charge."
+  check sum(Charge.dollars where repair == line.repair) <= repair.limit "Get approval for a higher limit first."
+}
+
+purpose RepairBenchWork {
+  reason "Track parts and labour against the customer’s approved repair limit"
+  uses Repair.ticket, Repair.fault, Repair.limit, Repair.ready, Charge.repair, Charge.kind, Charge.dollars
+  who Technician
+}
+
+screen Workshop for RepairBenchWork {
+  heading "Repair tickets"
+  form Repair "Book in"
+  form Charge "Post charge"
+  list Repair as job by ticket {
+    text "{ticket}: {fault}"
+    text "${sum(Charge.dollars where repair == job)} of ${limit} approved"
+    if not ready {
+      button "Record new approval" asks limit
+      button "Ready for collection" { ready = true }
+    }
+    if ready { text "Awaiting pickup" }
+  }
+  heading "Charge history"
+  list Charge {
+    text "{repair.ticket} · {kind} ${dollars}"
+  }
+}

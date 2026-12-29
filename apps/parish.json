@@ -1,0 +1,22 @@
+[
+  ["as", "ove", "Office"],
+  ["add", "Gathering", { "title": "Soup lunch", "date": "Sunday 8 May", "places": "40" }],
+  ["refuse", "Signup", { "guest": "Ines Ahl", "phone": "1", "gathering": "Soup lunch", "persons": "two", "diet": "None" }, "persons must be a whole number"],
+  ["add", "Signup", { "guest": "Ines Ahl", "phone": "070-3334455", "gathering": "Soup lunch", "persons": "10", "diet": "Gluten free" }],
+  ["add", "Signup", { "guest": "Per Orm", "phone": "070-6667788", "gathering": "Soup lunch", "persons": "2", "diet": "Vegetarian" }],
+  ["see", "Reception", "Ines Ahl | 070-3334455 | Soup lunch | Persons | 10 | Gluten free | Large party: check the hall"],
+  ["as", "kock", "Kitchen"],
+  ["absent", "Reception"],
+  ["see", "Calendar", "Soup lunch | Sunday 8 May | Places | 40"],
+  ["see", "Stove", "Persons | 10 | Diet | Gluten free | Portions with seconds | 20"],
+  ["not", "Stove", "Ines Ahl", "070-3334455", "Per Orm"],
+  ["refuse", "Signup", { "guest": "x", "phone": "x", "gathering": "x", "persons": "1", "diet": "x" }, "The form does not exist"],
+  ["as", "ove", "Office"],
+  ["press", "Reception", "Ines Ahl", "Arrived"],
+  ["not", "Reception", "Ines Ahl"],
+  ["press", "Reception", "Per Orm", "Cancelled"],
+  ["log", "A sign-up was cancelled for Soup lunch"],
+  ["see", "Reception", "No open sign-ups."],
+  ["press", "Reception", "Soup lunch", "Gathering held"],
+  ["see", "Calendar", "Nothing is planned."]
+]

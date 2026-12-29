@@ -1,0 +1,64 @@
+app RiskRegister
+
+roles Analyst
+
+data Risk {
+  event: Text
+  mitigation: Text
+  likelihood: Int
+  impact: Int
+  treated: personal Bool = false
+}
+
+purpose Prevention {
+  reason "Rank operational risks and review planned mitigations"
+  uses Risk.event, Risk.mitigation, Risk.likelihood, Risk.impact, Risk.treated
+  who Analyst
+}
+
+fn valid(value: personal Int) -> personal Bool {
+  return value >= 1 and value <= 5
+}
+
+fn rating(risk: Risk) -> personal Text {
+  let score = risk.likelihood * risk.impact
+  if score >= 15 { return "Critical" }
+  if score >= 6 { return "Monitor" }
+  return "Low"
+}
+
+screen Matrix for Prevention {
+  heading "Rate likelihood and impact from 1 to 5"
+  form Risk "Record risk"
+  list Risk where not treated {
+    text event
+    text mitigation
+    if valid(likelihood) and valid(impact) {
+      text rating(it)
+      text likelihood * impact
+      button "Mitigation applied" { treated = true }
+    }
+    if not valid(likelihood) or not valid(impact) {
+      text "Invalid rating. Remove and enter again."
+    }
+  }
+}
+
+screen Corrections for Prevention {
+  heading "Remove incorrect entries before recording replacements"
+  list Risk {
+    text event
+    text likelihood
+    text impact
+    button "Remove entry" { remove }
+  }
+}
+
+screen Review for Prevention {
+  heading "Verify mitigation effectiveness"
+  list Risk where treated {
+    text event
+    text mitigation
+    button "Reopen" { treated = false }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  ["as", "alex", "Clerk"],
+  ["add", "Sale", {"line": "A-1", "units": "3", "price": "2.30"}],
+  ["add", "ReturnItem", {"sale": "A-1", "quantity": "1", "reason": "Damaged"}],
+  ["press", "Credits", "Damaged", "Correct quantity", {"quantity": "2"}],
+  ["see", "Credits", "Credit due: 4.60"],
+  ["press", "Credits", "Damaged", "Record credit issued"],
+  ["refuse", "ReturnItem", {"sale": "A-1", "quantity": "2", "reason": "Unwanted"}, "exceeds"],
+  ["see", "Credits", "4.60 credited", "No credits pending."]
+]

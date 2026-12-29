@@ -1,0 +1,142 @@
+app House "Our house"
+
+theme { color "#17604b" font sans density normal }
+
+roles Resident, Board
+
+data Laundry as wash {
+  day: public Date
+  slot: public Choice("07:00-10:00", "10:00-13:00", "13:00-16:00", "16:00-19:00", "19:00-22:00")
+  owner: Person = me
+  seen by owner, Board
+  changed by owner, Board
+  unique day, slot "That time is already booked."
+  check day >= today "Choose today or a later day."
+  check count(Laundry where owner == wash.owner and week(day) == week(wash.day)) <= 2 "You can book two laundry times a week."
+}
+
+data Stay as visit {
+  arrive "Arrives": public Date
+  leave "Leaves": public Date
+  owner: Person = me
+  seen by owner, Board
+  changed by owner, Board
+  check arrive >= today "Choose today or a later day."
+  check leave > arrive "The guests must leave after they arrive."
+  check leave - arrive <= 7 "The guest flat can be booked for seven nights at most."
+  check count(Stay where arrive < visit.leave and leave > visit.arrive) <= 1 "The guest flat is taken on some of those nights."
+  check count(Stay where owner == visit.owner and week(arrive) == week(visit.arrive)) <= 1 "You can book the guest flat once a week."
+}
+
+data Fault {
+  title "What is wrong": Text
+  place "Where": Text
+  phone: optional Text
+  status: Choice("New", "Accepted", "Ordered", "Fixed", "Rejected") = "New" steps {
+    "New" to "Accepted", "Rejected"
+    "Accepted" to "Ordered", "Fixed"
+    "Ordered" to "Fixed"
+  }
+  handler "Handled by": optional Person = none
+  owner: Person = me
+  reported: Date = today
+  seen by owner, Board
+  changed by Board
+}
+
+purpose Booking {
+  reason "Share the laundry and the guest flat between the residents"
+  uses Laundry.owner, Stay.owner
+  who Resident, Board
+}
+
+purpose Reporting {
+  reason "Let a resident follow the faults they reported"
+  uses Fault.title, Fault.place, Fault.phone, Fault.owner
+  who Resident, Board
+}
+
+purpose Repairs {
+  reason "Get faults repaired and show who decided what"
+  uses Fault.title, Fault.place, Fault.phone, Fault.owner, Fault.handler, Fault.status.person
+  who Board
+}
+
+fn week(day: Date) -> Int {
+  return (day - 2024-01-01) / 7
+}
+
+screen Home "Start" who Resident, Board {
+  heading "Our house"
+  open Washing "Book the laundry"
+  open Guests "Book the guest flat"
+  open MyFaults "Report a fault"
+}
+
+screen Washing "Laundry" for Booking {
+  heading "Laundry"
+  text "You have {count(Laundry where owner == me and week(day) == week(today))} of 2 times this week."
+  form Laundry "Book"
+  heading "My times"
+  list Laundry where owner == me and day >= today by day empty "You have no booked times." {
+    text "{day} {slot}"
+    button "Cancel" { remove }
+  }
+  heading "Taken times"
+  list Laundry where day >= today by day empty "Everything is free." {
+    text "{day} {slot}"
+  }
+}
+
+screen Guests "Guest flat" for Booking {
+  heading "Guest flat"
+  form Stay "Book"
+  heading "My stays"
+  list Stay where owner == me and leave >= today by arrive empty "You have no stays." {
+    text "{arrive} to {leave}"
+    button "Cancel" { remove }
+  }
+  heading "Taken nights"
+  list Stay where leave >= today by arrive empty "Everything is free." {
+    text "{arrive} to {leave}"
+  }
+}
+
+screen MyFaults "My faults" for Reporting {
+  heading "Report a fault"
+  form Fault "Send"
+  heading "My faults"
+  list Fault where owner == me by reported down empty "You have not reported anything." {
+    text title
+    text place
+    text status
+    history status
+  }
+}
+
+screen Repair "Faults" for Repairs {
+  heading "Open faults"
+  list Fault where status != "Fixed" and status != "Rejected" by reported empty "No open faults." {
+    text title
+    text place
+    text "{status}, reported by {owner}"
+    phone phone
+    if handler != none {
+      text "Handled by {handler}"
+    }
+    if status == "New" {
+      button "Accept" {
+        status = "Accepted"
+        handler = me
+      }
+      button "Reject" { status = "Rejected" }
+    }
+    if status == "Accepted" {
+      button "Order repair" { status = "Ordered" }
+    }
+    if status == "Accepted" or status == "Ordered" {
+      button "Fixed" { status = "Fixed" }
+    }
+    history status with person
+  }
+}

@@ -1,0 +1,31 @@
+app FleetService
+
+roles Mechanic
+
+data Vehicle {
+  plate: Text
+  interval "Service interval in km": Int
+  baseline "Last service in km": Int
+  distance "Current odometer in km": Int
+  unique plate "Vehicle already registered."
+  check interval > 0 "Enter a positive service interval."
+  check baseline >= 0 and distance >= baseline "Reading cannot precede the last service."
+}
+
+purpose FleetServiceWork {
+  reason "Prioritise vehicles by distance to their next service"
+  uses Vehicle.plate, Vehicle.interval, Vehicle.baseline, Vehicle.distance
+  who Mechanic
+}
+
+screen Garage for FleetServiceWork {
+  heading "{count(Vehicle where distance >= baseline + interval)} due for service"
+  form Vehicle "Register vehicle"
+  list Vehicle by plate empty "No vehicles." {
+    text "{plate} · {distance} km"
+    text "Next service at {baseline + interval} km"
+    if distance >= baseline + interval { text "Service due" }
+    button "Update reading" asks distance
+    button "Serviced at current reading" { baseline = distance }
+  }
+}

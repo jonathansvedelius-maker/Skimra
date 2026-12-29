@@ -1,0 +1,74 @@
+app Whistleblower
+
+roles Employee, Handler
+
+theme { color "#1f2937" density normal }
+
+data Report {
+  subject "Short subject": Text
+  area: Choice("Money", "Safety", "Harassment", "Environment", "Other")
+  story "What happened": Text
+  happened "When it happened": optional Date
+  reporter: Text = me
+  handler: personal Text = ""
+  status: personal Choice("Received", "Being investigated", "Closed") = "Received"
+  answer "Answer to you": personal Text = ""
+  unique subject "Choose a subject that is not already used."
+  check status != "Closed" or answer != "" "Write an answer before closing."
+}
+
+data Note as note {
+  report: Report
+  finding: Text
+  author: Text = me
+  check note.report.handler == note.author "Take the case before adding findings."
+}
+
+purpose Tell {
+  reason "Receive a report in confidence and answer the person who made it"
+  basis "Whistleblower protection law"
+  uses Report.subject, Report.area, Report.story, Report.happened, Report.reporter, Report.status, Report.answer
+  who Employee, Handler
+}
+
+purpose Investigate {
+  reason "Investigate reports without knowing who made them"
+  basis "Whistleblower protection law"
+  uses Report.subject, Report.area, Report.story, Report.happened, Report.handler, Report.status, Report.answer, Note.report, Note.finding, Note.author
+  who Handler
+}
+
+screen Speak for Tell {
+  heading "Report a concern"
+  text "Your name is stored so you can read the answer. Investigators are not shown it."
+  form Report "Send report"
+  list Report where reporter == me empty "You have not sent a report." {
+    text subject
+    text status
+    text answer
+  }
+}
+
+screen Cases for Investigate {
+  heading "Open cases"
+  list Report where status != "Closed" by status empty "No open cases." {
+    text subject
+    text "{area}: {story}"
+    text "Happened {happened}"
+    text status
+    if handler == "" {
+      button "Take the case" { handler = me }
+    }
+    button "Start investigation" { status = "Being investigated" }
+    button "Answer" asks answer
+    button "Close case" { status = "Closed" }
+  }
+  form Note "Add finding"
+  list Note empty "No findings." {
+    text "{report.subject}: {finding}"
+    text "Written by {author}"
+    if author == me {
+      button "Delete finding" { remove }
+    }
+  }
+}

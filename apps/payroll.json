@@ -1,0 +1,7 @@
+[
+  ["add", "Hours", {"person": "Kim", "amount": "7.5"}],
+  ["see", "Month", "Kim"],
+  ["press", "Month", "Kim", "Send"],
+  ["not", "Month", "Kim"],
+  ["see", "Month", "Nothing to send."]
+]

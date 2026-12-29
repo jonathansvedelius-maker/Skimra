@@ -1,0 +1,57 @@
+app NightShelter
+
+roles Staff, Volunteer
+
+theme { color "#3b3561" density normal }
+
+data Bed {
+  label "Bed": public Text
+  room: public Choice("Women's room", "Shared room", "Family room")
+  linen: Choice("Clean", "Needs changing") = "Clean"
+  unique label "This bed is already listed."
+}
+
+data Stay {
+  guest "Name the guest gives": Text
+  bed: Bed
+  night: Date
+  need "Anything staff should know": optional Text
+  left: personal Bool = false
+  unique bed, night "That bed is taken that night."
+  unique guest, night "The guest already has a bed that night."
+}
+
+purpose Shelter {
+  reason "Give each guest a safe bed and know who is in the building"
+  basis "Vital interest of the guest"
+  uses Stay.guest, Stay.bed, Stay.night, Stay.need, Stay.left
+  who Staff
+}
+
+screen Beds who Staff, Volunteer {
+  heading "Beds and linen"
+  form Bed "Add bed"
+  list Bed by label empty "No beds." {
+    text "{label}, {room}: {linen}"
+    if linen == "Needs changing" {
+      button "Linen changed" { linen = "Clean" }
+    } else {
+      button "Linen used" { linen = "Needs changing" }
+    }
+  }
+}
+
+screen Nights for Shelter {
+  heading "Guests"
+  form Stay "Check in"
+  list Stay where not left by night down empty "Nobody is checked in." {
+    text "{night}: {guest} in {bed.label}"
+    text need
+    button "Change bed" asks bed
+    button "Checked out" { left = true }
+  }
+  list Stay where left by night down empty "No earlier stays." {
+    text "{night}: {guest}"
+    button "Forget stay" { remove }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  ["as", "ola", "Office"],
+  ["refuse", "Course", {"title": "Frogs", "day": "2098-01-07", "start": "17:00", "places": "0"}, "Write at least one place."],
+  ["add", "Course", {"title": "Frogs", "day": "2098-01-07", "start": "17:00", "places": "8"}],
+  ["add", "Swimmer", {"course": "Frogs", "name": "Lo", "guardian": "Kim", "phone": "070 000 00 00"}],
+  ["add", "Swimmer", {"course": "Frogs", "name": "Noa", "guardian": "Sam", "phone": "070 000 00 01"}],
+  ["see", "Swimmers", "Frogs: Kim"],
+  ["press", "Swimmers", "Noa", "Remove"],
+  ["not", "Swimmers", "Noa"],
+  ["as", "eli", "Coach"],
+  ["absent", "Swimmers"],
+  ["see", "Week", "No lessons this week.", "1 of 8"],
+  ["press", "Week", "Lo", "Here"]
+]

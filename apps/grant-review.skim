@@ -1,0 +1,73 @@
+app GrantReview
+
+roles Secretary, Reviewer
+
+theme { color "#365314" font serif density normal }
+
+data Application as entry {
+  title: Text
+  summary "What the money is for": Text
+  amount "Amount applied for": Int
+  applicant: Text
+  email: Text
+  decision: personal Choice("Open", "Granted", "Declined") = "Open"
+  unique title "Another application has this title."
+  check amount >= 1 and amount <= 50000 "Apply for 1 to 50000."
+  check decision == "Open" or count(Review where application == entry) >= 2 "Two reviews are needed before a decision."
+}
+
+data Review {
+  application: Application where decision == "Open"
+  score "Score from 1 to 5": Int
+  comment: Text
+  reviewer: Text = me
+  unique application, reviewer "You have already reviewed this application."
+  check score >= 1 and score <= 5 "Give a score from 1 to 5."
+}
+
+purpose Administer {
+  reason "Receive applications, decide on them and tell the applicant"
+  basis "Grant rules of the association"
+  uses Application.title, Application.summary, Application.amount, Application.applicant, Application.email, Application.decision, Review.application, Review.score, Review.comment, Review.reviewer
+  who Secretary
+}
+
+purpose Judge {
+  reason "Score applications without knowing who sent them"
+  basis "Grant rules of the association"
+  uses Application.title, Application.summary, Application.amount, Application.decision, Review.application, Review.score, Review.comment, Review.reviewer
+  who Reviewer
+}
+
+screen Applications for Administer {
+  heading "Applications"
+  form Application "Register application"
+  list Application as a by decision empty "No applications." {
+    text "{title}: {amount}"
+    text "{applicant}, {email}"
+    text "{count(Review where application == a)} reviews, {sum(Review.score where application == a)} points"
+    text decision
+    if decision == "Open" {
+      button "Grant" { decision = "Granted" }
+      button "Decline" { decision = "Declined" }
+    }
+  }
+  list Review by score down empty "No reviews yet." {
+    text "{application.title}: {score} from {reviewer}"
+    text comment
+  }
+}
+
+screen Reviews for Judge {
+  heading "To review"
+  list Application where decision == "Open" empty "Nothing to review." {
+    text "{title}: {amount}"
+    text summary
+  }
+  form Review "Send review"
+  list Review where reviewer == me empty "You have not reviewed anything." {
+    text "{application.title}: {score}"
+    text comment
+    button "Revise" asks score, comment
+  }
+}

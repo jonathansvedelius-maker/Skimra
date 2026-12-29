@@ -1,0 +1,10 @@
+[
+  ["see", "Lent", "No book is lent."],
+  ["refuse", "Book", { "title": " ", "author": "Jane Austen" }, "Fill in title"],
+  ["add", "Book", { "title": "Emma", "author": "Jane Austen" }],
+  ["press", "Shelf", "Emma", "Lend"],
+  ["not", "Shelf", "Emma"],
+  ["see", "Lent", "Emma by Jane Austen"],
+  ["press", "Lent", "Emma", "Return"],
+  ["see", "Shelf", "Emma"]
+]

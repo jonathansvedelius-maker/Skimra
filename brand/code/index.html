@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skimra in colour</title>
+<link rel="stylesheet" href="code.css">
+<style>
+  body { margin: 0; background: #ebeff5; color: #141a26; font: 400 18px/1.5 Geist, "Segoe UI", system-ui, sans-serif }
+  main { width: min(100% - 32px, 1500px); margin: 48px auto }
+  h1, h2 { font-weight: 600; line-height: 1.2 }
+  h2 { font-size: 22px; margin: 48px 0 16px }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 24px; align-items: start }
+  .skimra pre { font-size: 15px; line-height: 24px }
+</style>
+</head>
+<body>
+<main>
+<h1>Skimra in colour</h1>
+<h2>A whole app: what is collected, why, and who sees it</h2>
+<div class="two">
+<figure class="skimra">
+<figcaption>day-trip.skim</figcaption>
+<pre><code><span class="sk-word">app</span> <span class="sk-type">DayTrip</span>
+
+<span class="sk-word">roles</span> <span class="sk-type">Organiser</span><span class="sk-sign">,</span> <span class="sk-type">Driver</span>
+
+<span class="sk-word">data</span> <span class="sk-type">Guest</span> <span class="sk-sign">{</span>
+  <span class="sk-name">name</span><span class="sk-sign">:</span> <span class="sk-value">public</span> <span class="sk-type">Text</span>
+  <span class="sk-name">number</span><span class="sk-sign">:</span> <span class="sk-type">Text</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">purpose</span> <span class="sk-type">Contact</span> <span class="sk-sign">{</span>
+  <span class="sk-word">reason</span> <span class="sk-string">&quot;Call if the bus is late&quot;</span>
+  <span class="sk-word">uses</span> <span class="sk-type">Guest</span><span class="sk-sign">.</span><span class="sk-name">number</span>
+  <span class="sk-word">who</span> <span class="sk-type">Organiser</span><span class="sk-sign">,</span> <span class="sk-type">Driver</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">screen</span> <span class="sk-type">Contacts</span> <span class="sk-word">for</span> <span class="sk-type">Contact</span> <span class="sk-sign">{</span>
+  <span class="sk-word">form</span> <span class="sk-type">Guest</span> <span class="sk-string">&quot;Add a guest&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Guest</span> <span class="sk-word">by</span> name <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> name
+    <span class="sk-word">phone</span> number
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+</figure>
+<figure class="skimra light">
+<figcaption>day-trip.skim</figcaption>
+<pre><code><span class="sk-word">app</span> <span class="sk-type">DayTrip</span>
+
+<span class="sk-word">roles</span> <span class="sk-type">Organiser</span><span class="sk-sign">,</span> <span class="sk-type">Driver</span>
+
+<span class="sk-word">data</span> <span class="sk-type">Guest</span> <span class="sk-sign">{</span>
+  <span class="sk-name">name</span><span class="sk-sign">:</span> <span class="sk-value">public</span> <span class="sk-type">Text</span>
+  <span class="sk-name">number</span><span class="sk-sign">:</span> <span class="sk-type">Text</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">purpose</span> <span class="sk-type">Contact</span> <span class="sk-sign">{</span>
+  <span class="sk-word">reason</span> <span class="sk-string">&quot;Call if the bus is late&quot;</span>
+  <span class="sk-word">uses</span> <span class="sk-type">Guest</span><span class="sk-sign">.</span><span class="sk-name">number</span>
+  <span class="sk-word">who</span> <span class="sk-type">Organiser</span><span class="sk-sign">,</span> <span class="sk-type">Driver</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">screen</span> <span class="sk-type">Contacts</span> <span class="sk-word">for</span> <span class="sk-type">Contact</span> <span class="sk-sign">{</span>
+  <span class="sk-word">form</span> <span class="sk-type">Guest</span> <span class="sk-string">&quot;Add a guest&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Guest</span> <span class="sk-word">by</span> name <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> name
+    <span class="sk-word">phone</span> number
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+</figure>
+</div>
+<h2>Each booking belongs to somebody, and goes after 30 days</h2>
+<div class="two">
+<figure class="skimra">
+<figcaption>laundry.skim</figcaption>
+<pre><code><span class="sk-word">app</span> <span class="sk-type">Laundry</span>
+
+<span class="sk-word">roles</span> <span class="sk-type">Resident</span><span class="sk-sign">,</span> <span class="sk-type">Board</span>
+
+<span class="sk-word">data</span> <span class="sk-type">Slot</span> <span class="sk-sign">{</span>
+  <span class="sk-name">day</span><span class="sk-sign">:</span> <span class="sk-value">public</span> <span class="sk-type">Date</span>
+  <span class="sk-name">owner</span><span class="sk-sign">:</span> <span class="sk-type">Person</span> <span class="sk-sign">=</span> <span class="sk-value">me</span>
+  <span class="sk-word">seen</span> <span class="sk-word">by</span> owner<span class="sk-sign">,</span> <span class="sk-type">Board</span>
+  <span class="sk-word">changed</span> <span class="sk-word">by</span> owner
+  <span class="sk-word">unique</span> day <span class="sk-string">&quot;That day is taken.&quot;</span>
+  <span class="sk-word">keep</span> <span class="sk-number">30</span> <span class="sk-word">days</span> <span class="sk-word">after</span> day
+<span class="sk-sign">}</span>
+
+<span class="sk-word">purpose</span> <span class="sk-type">Booking</span> <span class="sk-sign">{</span>
+  <span class="sk-word">reason</span> <span class="sk-string">&quot;Share the laundry room&quot;</span>
+  <span class="sk-word">uses</span> <span class="sk-type">Slot</span><span class="sk-sign">.</span><span class="sk-name">owner</span>
+  <span class="sk-word">who</span> <span class="sk-type">Resident</span><span class="sk-sign">,</span> <span class="sk-type">Board</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">screen</span> <span class="sk-type">Days</span> <span class="sk-word">for</span> <span class="sk-type">Booking</span> <span class="sk-sign">{</span>
+  <span class="sk-word">form</span> <span class="sk-type">Slot</span> <span class="sk-string">&quot;Book&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Slot</span> <span class="sk-word">where</span> owner <span class="sk-sign">==</span> <span class="sk-value">me</span> <span class="sk-word">by</span> day <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> <span class="sk-string">&quot;</span><span class="sk-hole">{day}</span><span class="sk-string"> is yours&quot;</span>
+    <span class="sk-word">button</span> <span class="sk-string">&quot;Cancel&quot;</span> <span class="sk-sign">{</span> <span class="sk-word">remove</span> <span class="sk-sign">}</span>
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+</figure>
+<figure class="skimra light">
+<figcaption>laundry.skim</figcaption>
+<pre><code><span class="sk-word">app</span> <span class="sk-type">Laundry</span>
+
+<span class="sk-word">roles</span> <span class="sk-type">Resident</span><span class="sk-sign">,</span> <span class="sk-type">Board</span>
+
+<span class="sk-word">data</span> <span class="sk-type">Slot</span> <span class="sk-sign">{</span>
+  <span class="sk-name">day</span><span class="sk-sign">:</span> <span class="sk-value">public</span> <span class="sk-type">Date</span>
+  <span class="sk-name">owner</span><span class="sk-sign">:</span> <span class="sk-type">Person</span> <span class="sk-sign">=</span> <span class="sk-value">me</span>
+  <span class="sk-word">seen</span> <span class="sk-word">by</span> owner<span class="sk-sign">,</span> <span class="sk-type">Board</span>
+  <span class="sk-word">changed</span> <span class="sk-word">by</span> owner
+  <span class="sk-word">unique</span> day <span class="sk-string">&quot;That day is taken.&quot;</span>
+  <span class="sk-word">keep</span> <span class="sk-number">30</span> <span class="sk-word">days</span> <span class="sk-word">after</span> day
+<span class="sk-sign">}</span>
+
+<span class="sk-word">purpose</span> <span class="sk-type">Booking</span> <span class="sk-sign">{</span>
+  <span class="sk-word">reason</span> <span class="sk-string">&quot;Share the laundry room&quot;</span>
+  <span class="sk-word">uses</span> <span class="sk-type">Slot</span><span class="sk-sign">.</span><span class="sk-name">owner</span>
+  <span class="sk-word">who</span> <span class="sk-type">Resident</span><span class="sk-sign">,</span> <span class="sk-type">Board</span>
+<span class="sk-sign">}</span>
+
+<span class="sk-word">screen</span> <span class="sk-type">Days</span> <span class="sk-word">for</span> <span class="sk-type">Booking</span> <span class="sk-sign">{</span>
+  <span class="sk-word">form</span> <span class="sk-type">Slot</span> <span class="sk-string">&quot;Book&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Slot</span> <span class="sk-word">where</span> owner <span class="sk-sign">==</span> <span class="sk-value">me</span> <span class="sk-word">by</span> day <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> <span class="sk-string">&quot;</span><span class="sk-hole">{day}</span><span class="sk-string"> is yours&quot;</span>
+    <span class="sk-word">button</span> <span class="sk-string">&quot;Cancel&quot;</span> <span class="sk-sign">{</span> <span class="sk-word">remove</span> <span class="sk-sign">}</span>
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+</figure>
+</div>
+<h2>A protected number on a page for anyone is stopped</h2>
+<div class="two">
+<figure class="skimra">
+<figcaption>A new page in day-trip.skim</figcaption>
+<pre><code><span class="sk-word">screen</span> <span class="sk-type">Seats</span> <span class="sk-word">who</span> <span class="sk-value">anyone</span> <span class="sk-sign">{</span>
+  <span class="sk-word">list</span> <span class="sk-type">Guest</span> <span class="sk-sign">{</span> <span class="sk-word">text</span> number <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+<pre><samp><span class="sk-stop">P006</span>: number is protected, so a screen for anyone cannot read it.
+= Show something open, or move it to a screen for a role.</samp></pre>
+</figure>
+<figure class="skimra light">
+<figcaption>A new page in day-trip.skim</figcaption>
+<pre><code><span class="sk-word">screen</span> <span class="sk-type">Seats</span> <span class="sk-word">who</span> <span class="sk-value">anyone</span> <span class="sk-sign">{</span>
+  <span class="sk-word">list</span> <span class="sk-type">Guest</span> <span class="sk-sign">{</span> <span class="sk-word">text</span> number <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+<pre><samp><span class="sk-stop">P006</span>: number is protected, so a screen for anyone cannot read it.
+= Show something open, or move it to a screen for a role.</samp></pre>
+</figure>
+</div>
+<h2>What a change means, before anybody approves it</h2>
+<div class="two">
+<figure class="skimra">
+<figcaption>simklubben.skim</figcaption>
+<pre><code><span class="sk-word">screen</span> <span class="sk-type">Mine</span> <span class="sk-string">&quot;Min grupp&quot;</span> <span class="sk-word">for</span> <span class="sk-type">Training</span> <span class="sk-sign">{</span>
+  <span class="sk-word">heading</span> <span class="sk-string">&quot;Barnen i min grupp&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Child</span> <span class="sk-word">by</span> name <span class="sk-word">empty</span> <span class="sk-string">&quot;Du har inga barn i din grupp.&quot;</span> <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> name
+    <span class="sk-word">text</span> <span class="sk-string">&quot;</span><span class="sk-hole">{team.name}</span><span class="sk-string">, tränare </span><span class="sk-hole">{team.trainer}</span><span class="sk-string">&quot;</span>
+    <span class="sk-word">phone</span> phone
+    <span class="sk-word">text</span> health
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+<pre><samp><span class="sk-more">MER</span> Tränare på "Min grupp"
+  Kan se "Barnets namn", "Telefon till vårdnadshavare" och "Hälsa och
+    allergier". Gäller alla Barn. Förut: bara Barn där den inloggade är
+    "Tränare" för "Grupp". (rad 50, 52, 53)
+  Kan se "Grupp", "Gruppens namn" för "Grupp" och "Tränare" för "Grupp".
+    Gäller alla Barn. (rad 51)
+<span class="sk-more">MER</span> Vilka som får se Barn: alla med rollen Tränare och alla med rollen
+  Kansliet. Förut: alla med rollen Kansliet och den som står som "Tränare"
+  för "Grupp".
+Dessutom 4 mer tekniskt om samma uppgifter. Allt visas med --json.</samp></pre>
+</figure>
+<figure class="skimra light">
+<figcaption>simklubben.skim</figcaption>
+<pre><code><span class="sk-word">screen</span> <span class="sk-type">Mine</span> <span class="sk-string">&quot;Min grupp&quot;</span> <span class="sk-word">for</span> <span class="sk-type">Training</span> <span class="sk-sign">{</span>
+  <span class="sk-word">heading</span> <span class="sk-string">&quot;Barnen i min grupp&quot;</span>
+  <span class="sk-word">list</span> <span class="sk-type">Child</span> <span class="sk-word">by</span> name <span class="sk-word">empty</span> <span class="sk-string">&quot;Du har inga barn i din grupp.&quot;</span> <span class="sk-sign">{</span>
+    <span class="sk-word">text</span> name
+    <span class="sk-word">text</span> <span class="sk-string">&quot;</span><span class="sk-hole">{team.name}</span><span class="sk-string">, tränare </span><span class="sk-hole">{team.trainer}</span><span class="sk-string">&quot;</span>
+    <span class="sk-word">phone</span> phone
+    <span class="sk-word">text</span> health
+  <span class="sk-sign">}</span>
+<span class="sk-sign">}</span></code></pre>
+<pre><samp><span class="sk-more">MER</span> Tränare på "Min grupp"
+  Kan se "Barnets namn", "Telefon till vårdnadshavare" och "Hälsa och
+    allergier". Gäller alla Barn. Förut: bara Barn där den inloggade är
+    "Tränare" för "Grupp". (rad 50, 52, 53)
+  Kan se "Grupp", "Gruppens namn" för "Grupp" och "Tränare" för "Grupp".
+    Gäller alla Barn. (rad 51)
+<span class="sk-more">MER</span> Vilka som får se Barn: alla med rollen Tränare och alla med rollen
+  Kansliet. Förut: alla med rollen Kansliet och den som står som "Tränare"
+  för "Grupp".
+Dessutom 4 mer tekniskt om samma uppgifter. Allt visas med --json.</samp></pre>
+</figure>
+</div>
+</main>
+</body>
+</html>

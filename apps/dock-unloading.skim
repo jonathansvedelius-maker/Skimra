@@ -1,0 +1,40 @@
+app DockUnloading
+
+roles Dispatcher
+
+data Bay {
+  code: Text
+  capacity "Pallet spaces": Int
+  unique code "Bay already registered."
+  check capacity > 0 "Enter a positive capacity."
+}
+
+data Truck as load {
+  trailer "Trailer ID": Text
+  bay: Bay
+  pallets: Int
+  departed: personal Bool = false
+  check pallets > 0 "Enter the number of pallets."
+  check departed or count(Truck where trailer == load.trailer and not departed) <= 1 "Trailer already on site."
+  check sum(Truck.pallets where bay == load.bay and not departed) <= bay.capacity "Too few pallet spaces."
+}
+
+purpose DockUnloadingWork {
+  reason "Allocate unloading capacity and release bays when trucks leave"
+  uses Bay.code, Bay.capacity, Truck.trailer, Truck.bay, Truck.pallets, Truck.departed
+  who Dispatcher
+}
+
+screen Yard for DockUnloadingWork {
+  heading "Unloading bays"
+  form Bay "Add bay"
+  list Bay as dock by code {
+    text "{code}: {capacity - sum(Truck.pallets where bay == dock and not departed)} spaces free"
+  }
+  form Truck "Assign trailer"
+  list Truck where not departed empty "Yard clear." {
+    text "{trailer} at {bay.code}, {pallets} pallets"
+    button "Move trailer" asks bay
+    button "Check out" { departed = true }
+  }
+}

@@ -1,0 +1,65 @@
+app OrderDesk
+
+data Product {
+  name: public Text
+  price "Price in kronor": public Int
+  stock: public Int
+  unique name "That product already exists."
+  check price > 0 and stock >= 0 "Price must be above 0, and stock cannot be negative."
+}
+
+data Order {
+  reference: public Text
+  status: Choice("Open", "Sent") = "Open"
+  sent: optional Date = none
+}
+
+data Line {
+  order: public Order where status == "Open"
+  product: public Product
+  amount: public Int
+  unique order, product "The product is already in this order."
+  check amount > 0 "Enter at least 1."
+}
+
+screen Orders {
+  heading "Orders"
+  form Order "New order"
+  form Line "Add product"
+  list Order as basket where status == "Open" by reference empty "No open orders." {
+    let lines = count(Line where order == basket)
+    text reference
+    text "{lines} products"
+    if lines > 0 {
+      button "Send" {
+        status = "Sent"
+        sent = today
+        change Product as item where count(Line where order == basket and product == item) > 0 {
+          stock = stock - sum(Line.amount where order == basket and product == item)
+        }
+      }
+    }
+    button "Cancel" {
+      remove Line where order == basket
+      remove
+    }
+    list Line where order == basket empty "Nothing added." {
+      text "{amount} x {product.name}"
+      button "Change" asks amount
+      button "Take away" { remove }
+    }
+  }
+}
+
+screen Stock {
+  form Product "Add product"
+  list Product by name {
+    text name
+    text "{stock} in stock, {price} kr"
+    button "Refill" asks stock
+  }
+  heading "Sent"
+  list Order where status == "Sent" by sent down {
+    text "{reference}, {sent}"
+  }
+}

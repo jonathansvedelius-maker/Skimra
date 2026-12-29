@@ -1,0 +1,17 @@
+[
+  ["as", "ada", "Caseworker"],
+  ["add", "Complaint", {"reference": "601", "replyTo": "Eve", "account": "Missed pickup"}],
+  ["press", "Inbox", "601", "Escalate"],
+  ["not", "Inbox", "Response sent"],
+  ["as", "kim", "Lead"],
+  ["absent", "Inbox"],
+  ["see", "Escalations", "Missed pickup"],
+  ["not", "Escalations", "Eve"],
+  ["press", "Escalations", "601", "Review complete"],
+  ["as", "ada", "Caseworker"],
+  ["press", "Inbox", "Eve", "Response sent"],
+  ["see", "Inbox", "All complaints answered."],
+  ["as", "kim", "Lead"],
+  ["press", "Retention", "601", "Erase case"],
+  ["not", "Retention", "601"]
+]

@@ -1,0 +1,91 @@
+app BakeryOrders
+
+theme { color "#b45309" font serif density normal }
+
+roles Counter, Baker
+
+data CakeType {
+  name: public Text
+  base_price: public Int
+  daily_limit "Daily baking limit": public Int
+  unique name "That cake type is already on the menu."
+  check base_price >= 50 and base_price <= 5000 "Base price must be between 50 and 5000."
+  check daily_limit >= 1 and daily_limit <= 50 "Daily limit must be between 1 and 50."
+}
+
+data CakeOrder as o {
+  cake: public CakeType
+  pickup_on "Pickup date": Date
+  customer_name "Customer": Text
+  customer_phone "Phone": Text
+  inscription: optional Text
+  extra_fee "Decoration fee": Int
+  paid: personal Bool = false
+  status: personal Choice("Ordered", "Baking", "Ready", "Collected") = "Ordered"
+  taken_by: Text = me
+  check pickup_on >= today "Pickup date must be today or later."
+  check extra_fee >= 0 and extra_fee <= 2000 "Decoration fee must be between 0 and 2000."
+  check count(CakeOrder where cake == o.cake and pickup_on == o.pickup_on and status != "Collected") <= o.cake.daily_limit "Daily baking limit reached for that cake on that date."
+}
+
+purpose OrderCounter {
+  reason "Take custom cake pre-orders, track payment and notify customers on pickup day"
+  basis "Customer pre-order agreement"
+  uses CakeOrder.pickup_on, CakeOrder.customer_name, CakeOrder.customer_phone, CakeOrder.inscription, CakeOrder.extra_fee, CakeOrder.paid, CakeOrder.status, CakeOrder.taken_by
+  who Counter
+}
+
+purpose BakeSheet {
+  reason "Prepare cakes for each pickup date with the requested inscription"
+  basis "Order fulfillment"
+  uses CakeOrder.pickup_on, CakeOrder.inscription, CakeOrder.status
+  who Baker
+}
+
+screen Orders for OrderCounter {
+  heading "{count(CakeOrder where status != "Collected")} open cake orders"
+  form CakeOrder "New order"
+  list CakeOrder where status != "Collected" by pickup_on empty "No open cake orders." {
+    text "{pickup_on}: {cake.name} for {customer_name} ({customer_phone})"
+    text "Total {cake.base_price + extra_fee} - {status} (taken by {taken_by})"
+    if inscription != "" {
+      text "Inscription: {inscription}"
+    }
+    if paid {
+      text "Paid"
+    } else {
+      button "Mark paid" { paid = true }
+    }
+    if status == "Ready" {
+      button "Collected" { status = "Collected" }
+    }
+    button "Edit inscription" asks inscription, extra_fee
+    button "Cancel order" { remove }
+  }
+}
+
+screen Menu for OrderCounter {
+  heading "{count(CakeType)} cake types"
+  form CakeType "Add cake"
+  list CakeType by name empty "No cake types on the menu." {
+    text "{name} - {base_price} (max {daily_limit}/day)"
+    button "Update menu" asks base_price, daily_limit
+    button "Remove" { remove }
+  }
+}
+
+screen Kitchen for BakeSheet {
+  heading "{count(CakeOrder where status == "Ordered" or status == "Baking")} cakes to bake"
+  list CakeOrder where status == "Ordered" or status == "Baking" by pickup_on empty "No cakes waiting in the kitchen." {
+    text "{pickup_on}: {cake.name} ({status})"
+    if inscription != "" {
+      text "Write: {inscription}"
+    }
+    if status == "Ordered" {
+      button "Start baking" { status = "Baking" }
+    }
+    if status == "Baking" {
+      button "Mark ready" { status = "Ready" }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+app FilmFestival
+
+theme { color "#3d2b8f" density compact }
+
+data Film {
+  title: public Text
+  country: public Text
+  minutes: public Int
+  votes: Int = 0
+  stars: Int = 0
+  competing: Bool = true
+}
+
+fn hours(minutes: Int) -> Text {
+  if minutes > 120 { return "Over two hours" }
+  return "Two hours or less"
+}
+
+screen Vote {
+  heading "Rate the film you just saw"
+  list Film where competing empty "Voting is closed." {
+    text title
+    text country
+    text hours(minutes)
+    button "1 star" {
+      votes = votes + 1
+      stars = stars + 1
+    }
+    button "3 stars" {
+      votes = votes + 1
+      stars = stars + 3
+    }
+    button "5 stars" {
+      votes = votes + 1
+      stars = stars + 5
+    }
+  }
+}
+
+screen Jury {
+  heading "Standing"
+  list Film where votes > 0 and stars >= votes * 4 empty "No film averages four stars yet." {
+    text title
+    text "Averages four stars or more"
+  }
+  list Film empty "No films entered." {
+    text title
+    text "Votes"
+    text votes
+    text "Stars"
+    text stars
+    if competing {
+      button "Close voting" {
+        competing = false
+        log("Voting closed for " + title)
+      }
+    }
+  }
+}
+
+screen Entries {
+  heading "Enter a film"
+  form Film "Enter"
+}

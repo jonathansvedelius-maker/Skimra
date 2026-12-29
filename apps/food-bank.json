@@ -1,0 +1,19 @@
+[
+  ["as", "inga", "Intake"],
+  ["refuse", "Household", { "number": "17", "contact": "Amir Said", "members": "0", "avoid": "", "until": "9999-01-01" }, "at least one person"],
+  ["add", "Household", { "number": "17", "contact": "Amir Said", "members": "4", "avoid": "Pork", "until": "9999-01-01" }],
+  ["press", "Registrations", "Amir Said", "Renew", { "until": "9999-06-01", "members": "5" }],
+  ["as", "valle", "Volunteer"],
+  ["absent", "Registrations"],
+  ["refuse", "Visit", { "household": "17", "day": "9999-01-01" }, "in the future"],
+  ["add", "Visit", { "household": "17", "day": "2026-12-20" }],
+  ["refuse", "Visit", { "household": "17", "day": "2026-12-22" }, "within seven days"],
+  ["add", "Visit", { "household": "17", "day": "2026-01-05" }],
+  ["press", "Counter", "17 on 2026-12-20", "Undo"],
+  ["add", "Visit", { "household": "17", "day": "2026-12-22" }],
+  ["add", "Shelf", { "item": "Pasta", "packs": "1" }],
+  ["press", "Stock", "Pasta", "Take one"],
+  ["stop", "Stock", "Pasta", "Take one", "below empty"],
+  ["press", "Stock", "Pasta", "Restock", { "packs": "12" }],
+  ["see", "Stock", "Pasta: 12"]
+]

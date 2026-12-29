@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Try Skimra</title>
+  <meta name="description" content="Check Skimra code and read its data contract in your browser. Nothing you type is sent anywhere.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../brand/logo/small-light.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="wasm-data.js" defer></script>
+  <script src="contract.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="../brand/index.html" aria-label="Skimra overview">
+        <img src="../brand/logo/wordmark-light.svg" width="177" height="30" alt="Skimra">
+      </a>
+      <nav aria-label="Pages">
+        <a href="../brand/index.html">Overview</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Try Skimra in your browser</h1>
+      <p>Edit the code to see the compiler check it and explain who can see each field. Everything runs in your browser, and nothing you type is sent anywhere. This page only checks the code and shows its contract. It does not run the app.</p>
+    </section>
+
+    <section class="toolbar" aria-label="Example controls">
+      <div class="picker">
+        <label for="example">Example</label>
+        <select id="example">
+          <option value="daytrip">DayTrip (contacts.skim)</option>
+          <option value="trips">Trips (two roles and an open field)</option>
+          <option value="tasks">Tasks (starter app)</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="mistake" class="button" type="button">Try an unsafe change</button>
+        <button id="reset" class="secondary" type="button">Reset example</button>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Editor and contract">
+      <div class="column">
+        <div class="card editor-card">
+          <div class="card-head">
+            <h2 id="filename">contacts.skim</h2>
+            <span id="status" class="status" role="status" aria-live="polite">Loading compiler...</span>
+          </div>
+          <label class="sr-only" for="editor">Skimra code</label>
+          <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+        </div>
+
+        <section class="card result-card" aria-labelledby="check-heading">
+          <div class="card-head">
+            <h2 id="check-heading">Compiler check</h2>
+          </div>
+          <div id="errors" class="card-body" aria-live="polite">
+            <p class="quiet">Loading compiler...</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card contract-card" aria-labelledby="contract-heading">
+        <div class="card-head">
+          <h2 id="contract-heading">Contract</h2>
+          <span id="contract-note" class="quiet">Current version</span>
+        </div>
+        <div id="contract-compare" class="compare-slot" hidden></div>
+        <div id="contract-body" class="card-body" aria-live="polite">
+          <p class="quiet">Loading compiler...</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Everything runs locally in WebAssembly. No server is used, and the Content-Security-Policy blocks network requests.</p>
+    <p>Skimra by Aquilora</p>
+  </footer>
+</body>
+</html>

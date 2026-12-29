@@ -1,0 +1,23 @@
+[
+  ["add", "Store", { "name": "Nordic Tech", "category": "Electronics", "support_contact": "support@nordictech.example" }],
+  ["refuse", "Store", { "name": "Nordic Tech", "category": "Electronics", "support_contact": "" }, "already listed"],
+  ["add", "Store", { "name": "HomeCraft", "category": "Appliances", "support_contact": "" }],
+  ["refuse", "Item", { "name": "Laptop", "serial": "SN-100", "store": "Nordic Tech", "purchased": "2026-01-10", "warranty_ends": "2025-12-31", "price": "1200" }, "after purchase date"],
+  ["add", "Item", { "name": "Laptop", "serial": "SN-100", "store": "Nordic Tech", "purchased": "2026-01-10", "warranty_ends": "2029-01-10", "price": "1200" }],
+  ["refuse", "Item", { "name": "Tablet", "serial": "SN-100", "store": "Nordic Tech", "purchased": "2026-02-01", "warranty_ends": "2028-02-01", "price": "500" }, "serial number is already registered"],
+  ["add", "Item", { "name": "Toaster", "serial": "SN-200", "store": "HomeCraft", "purchased": "2022-03-01", "warranty_ends": "2024-03-01", "price": "80" }],
+  ["see", "Covered", "1 items under warranty", "Total insured value: 1200", "Laptop from Nordic Tech (S/N SN-100)"],
+  ["see", "Expired", "1 expired warranties", "Toaster from HomeCraft"],
+  ["press", "Covered", "Laptop", "Update claim", { "claim": "Submitted" }],
+  ["see", "Covered", "Claim status: Submitted"],
+  ["press", "Covered", "Laptop", "Extend warranty", { "warranty_ends": "2030-01-10" }],
+  ["see", "Covered", "Covered until 2030-01-10"],
+  ["press", "Expired", "Toaster", "Delete"],
+  ["not", "Expired", "Toaster"],
+  ["press", "Stores", "Nordic Tech", "Edit support", { "support_contact": "08-555-0199" }],
+  ["see", "Stores", "Support: 08-555-0199"],
+  ["stop", "Stores", "Nordic Tech", "Remove", "used in Item"],
+  ["press", "Stores", "HomeCraft", "Remove"],
+  ["press", "Covered", "Laptop", "Remove"],
+  ["not", "Covered", "Laptop"]
+]

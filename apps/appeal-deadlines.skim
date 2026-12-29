@@ -1,0 +1,48 @@
+app AppealDeadlines
+
+roles Caseworker
+
+data Decision {
+  reference: Text
+  notified "Date served": Date
+  deadline "Last day to appeal": Date
+  unique reference "Decision already registered."
+  check deadline >= notified "Deadline precedes service."
+}
+
+data Appeal {
+  decision: Decision
+  appellant: Text
+  received: Date
+  explanation "Reason for delay": optional Text
+  referred: personal Bool = false
+  unique decision, appellant "Appeal already filed for this party."
+  check received >= decision.notified and received <= today "Check receipt against service and today."
+}
+
+purpose AppealDeadlinesWork {
+  reason "Screen incoming appeals for timeliness and record the reason for a late filing"
+  uses Decision.reference, Decision.notified, Decision.deadline, Appeal.decision, Appeal.appellant, Appeal.received, Appeal.explanation, Appeal.referred
+  who Caseworker
+}
+
+screen Intake for AppealDeadlinesWork {
+  heading "Decisions served"
+  form Decision "Record service"
+  list Decision {
+    text "{reference} · served {notified} · deadline {deadline}"
+  }
+  form Appeal "File appeal"
+  list Appeal where not referred by received empty "No appeals awaiting referral." {
+    text "{decision.reference} · {appellant} · received {received}"
+    if received > decision.deadline {
+      text "Late by {received - decision.deadline} days"
+      text explanation
+      button "Update explanation" asks explanation
+    }
+    button "Refer for review" { referred = true }
+  }
+  list Appeal where referred {
+    text "Referred: {decision.reference} · {appellant}"
+  }
+}

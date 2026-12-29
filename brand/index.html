@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skimra: a small language for sign-ups and bookings</title>
+  <meta name="description" content="Skimra is a small programming language for apps where people leave information about themselves. The compiler checks who can see it.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="logo/small-light.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="night">
+    <header class="wrap">
+      <img src="logo/wordmark-dark.svg" width="177" height="30" alt="Skimra">
+      <nav aria-label="On this page">
+        <a href="#code">The code</a>
+        <a href="#check">The check</a>
+        <a href="#limits">Limits</a>
+      </nav>
+    </header>
+    <div class="wrap hero">
+      <h1>Who can see the phone number?</h1>
+      <p>Skimra is a small programming language for apps where people leave information about themselves: registrations, bookings and clubs. You write who needs it and why. The compiler checks that the code keeps to it.</p>
+      <a class="button" href="#code">See the code</a>
+      <p class="quiet">Skimra is Swedish for shimmer: light on the surface, while the deep stays dark. This is an early version. Do not use it in production.</p>
+    </div>
+  </div>
+  <main>
+    <section id="code" class="wrap split">
+      <div>
+        <h2>The reason is in the code</h2>
+        <p>The bus to a day trip is late, and someone has to call the guests. In this app the organiser and the driver can see the numbers.</p>
+        <p><code>purpose Contact</code> says why the app needs a number, which field holds it and who can use it. The file is the whole app. If AI wrote it, you can still read the rules yourself.</p>
+        <p><a href="contacts.skim" download>Download contacts.skim</a></p>
+      </div>
+      <figure class="code">
+        <figcaption>contacts.skim</figcaption>
+        <pre><code><b>app</b> DayTrip
+<b>roles</b> Organiser, Driver
+
+<b>data</b> Guest {
+  number: Text
+}
+<mark><b>purpose</b> Contact {
+  <b>reason</b> <i>"Call if the bus is late"</i>
+  <b>uses</b> Guest.number
+  <b>who</b> Organiser, Driver
+}</mark><b>screen</b> Contacts <b>for</b> Contact {
+  <b>form</b> Guest <i>"Add a guest"</i>
+  <b>list</b> Guest { <b>phone</b> number }
+}</code></pre>
+      </figure>
+    </section>
+    <section id="check" class="raised">
+      <div class="wrap split">
+        <div>
+          <h2>A mistake stops before it runs</h2>
+          <p>Say that someone adds a page with free seats, open to anyone, and puts the numbers on it. The compiler refuses, and the change does not run.</p>
+          <p>It does not matter who wrote the line, a person or AI.</p>
+        </div>
+        <div class="results">
+          <figure>
+            <figcaption>Numbers on the page for the organiser and the driver</figcaption>
+            <samp>contacts.skim is accepted.</samp>
+          </figure>
+          <figure>
+            <figcaption>Numbers on a page for anyone</figcaption>
+            <pre><code><b>screen</b> Seats <b>who</b> anyone {
+  <b>list</b> Guest { <b>text</b> number }
+}</code></pre>
+            <samp class="stopped"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M6.6 2h6.8L18 6.6v6.8L13.4 18H6.6L2 13.4V6.6zM7 7l6 6M13 7l-6 6"/></svg><span>P006: number is protected, so a screen for anyone cannot read it.</span></samp>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section class="wrap split app">
+      <div>
+        <h2>It is enough for a larger app</h2>
+        <p>This schedule is from a larger app written in Skimra. It helps a club plan a day when many people work together. Anyone with the link reads the times without a code, and the contact details stay with the people who plan the day.</p>
+        <p>There are over a hundred small apps to read as well, for courses, camps, room bookings and more.</p>
+        <p class="quiet">Shown in Swedish with a made-up day. It is an example, and has not been used at a real event.</p>
+      </div>
+      <img src="schedule.png" width="390" height="760" alt="A schedule in Swedish on a phone, with times and jobs.">
+    </section>
+    <section id="limits" class="raised">
+      <div class="wrap">
+        <h2>What you still decide</h2>
+        <div class="three">
+          <div>
+            <h3>What is open</h3>
+            <p>Everything people type in is protected until you mark a field <code>public</code>. Check those fields first. Someone can type a name into a box meant for a team.</p>
+          </div>
+          <div>
+            <h3>Whether it is lawful</h3>
+            <p>Skimra knows no law. You decide whether you need the information, whether the purpose is lawful and who gets each role.</p>
+          </div>
+          <div>
+            <h3>How much you trust it</h3>
+            <p>The check has been tested, but there is no proof that it catches every mistake. Do not use it in production yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">Skimra by Aquilora</footer>
+</body>
+</html>

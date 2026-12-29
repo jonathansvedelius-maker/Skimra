@@ -1,0 +1,14 @@
+[
+  ["refuse", "Checkpoint", {"floor": "1", "station": "A"}, "whole number"],
+  ["add", "Checkpoint", {"floor": "1", "station": "101"}],
+  ["add", "Checkpoint", {"floor": "2", "station": "202"}],
+  ["press", "Route", "101", "Pass"],
+  ["press", "Route", "202", "Flag fault"],
+  ["see", "Route", "Round complete."],
+  ["see", "Results", "Passed", "Repair required"],
+  ["press", "Results", "Repair required", "Queue recheck"],
+  ["see", "Route", "202"],
+  ["not", "Results", "202"],
+  ["press", "Route", "202", "Pass"],
+  ["not", "Results", "Repair required"]
+]

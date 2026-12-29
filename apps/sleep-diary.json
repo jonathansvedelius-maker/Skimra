@@ -1,0 +1,18 @@
+[
+  ["refuse", "Routine", { "name": "Reading", "wind_down_mins": "200", "screen_free": true }, "between 0 and 180"],
+  ["add", "Routine", { "name": "Reading", "wind_down_mins": "45", "screen_free": true }],
+  ["add", "Routine", { "name": "Late TV", "wind_down_mins": "10", "screen_free": false }],
+  ["add", "SleepEntry", { "night": "2026-04-08", "routine": "Reading", "hours_slept": "8", "wakeups": "0", "quality": "Rested", "late_caffeine": false, "note": "Fell asleep quickly" }],
+  ["refuse", "SleepEntry", { "night": "2026-04-08", "routine": "Late TV", "hours_slept": "6", "wakeups": "2", "quality": "Groggy", "late_caffeine": true, "note": "" }, "already logged sleep for that night"],
+  ["add", "SleepEntry", { "night": "2026-04-09", "routine": "Late TV", "hours_slept": "5", "wakeups": "3", "quality": "Exhausted", "late_caffeine": true, "note": "" }],
+  ["see", "Diary", "2 nights logged (1 rested)", "8h slept, 0 wakeups - Rested (Solid rest)", "Had caffeine after 14:00"],
+  ["see", "Routines", "Screen-free evening", "1 nights (1 rested)"],
+  ["press", "Diary", "2026-04-09", "Edit night", { "hours_slept": "6", "quality": "Okay", "note": "Actually napped earlier" }],
+  ["see", "Diary", "6h slept, 3 wakeups - Okay", "Actually napped earlier"],
+  ["press", "Routines", "Reading", "Adjust time", { "wind_down_mins": "30" }],
+  ["see", "Routines", "30 min wind-down"],
+  ["stop", "Routines", "Late TV", "Remove", "used in SleepEntry"],
+  ["press", "Diary", "2026-04-09", "Delete"],
+  ["press", "Routines", "Late TV", "Remove"],
+  ["not", "Routines", "Late TV"]
+]

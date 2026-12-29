@@ -1,0 +1,78 @@
+app BirdSightings
+
+theme { color "#1d4ed8" font serif density normal }
+
+roles Birder, Reviewer
+
+data Sighting {
+  species: public Text
+  habitat: public Text
+  observer: Text
+  flockSize: public Int
+  rare: Bool = false
+  verified: Bool = false
+}
+
+purpose ReportSighting {
+  reason "Record who spotted a bird in the field"
+  basis "Community birdwatching journal"
+  uses Sighting.observer
+  who Birder
+}
+
+purpose VerifySighting {
+  reason "Contact the observer if a rare bird sighting needs confirmation"
+  basis "Community birdwatching journal"
+  uses Sighting.observer
+  who Reviewer
+}
+
+fn flockNote(size: Int, rare: Bool) -> Text {
+  if rare {
+    if size >= 10 { return "Rare large flock" }
+    return "Rare sighting"
+  }
+  if size >= 10 { return "Large flock" }
+  return "Regular sighting"
+}
+
+screen FieldLog for ReportSighting {
+  heading "Report a sighting"
+  form Sighting "Log sighting"
+  list Sighting where not verified empty "No pending sightings." {
+    text species + " in " + habitat
+    text observer
+    text flockSize
+    text flockNote(flockSize, rare)
+    button "+1 bird" { flockSize = flockSize + 1 }
+    button "+5 birds" { flockSize = flockSize + 5 }
+    if not rare {
+      button "Flag rare" { rare = true }
+    }
+  }
+}
+
+screen Review for VerifySighting {
+  heading "Sightings to verify"
+  list Sighting where not verified empty "Review queue is clear." {
+    text species + " in " + habitat
+    text observer
+    text flockSize
+    text flockNote(flockSize, rare)
+    button "Verify" {
+      verified = true
+      log("Verified " + species + " from " + mask(observer))
+    }
+    button "Reject" { remove }
+  }
+}
+
+screen LifeList who Birder, Reviewer {
+  heading "Verified life list"
+  list Sighting where verified empty "No verified sightings yet." {
+    text species + " in " + habitat
+    text flockSize
+    text flockNote(flockSize, rare)
+    button "Spotted again" { flockSize = flockSize + 1 }
+  }
+}

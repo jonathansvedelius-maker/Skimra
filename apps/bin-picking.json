@@ -1,0 +1,12 @@
+[
+  ["as", "alex", "Picker"],
+  ["add", "Bin", {"code": "B3 Nails", "opening": "12"}],
+  ["add", "Pick", {"bin": "B3 Nails", "job": "J1", "units": "7"}],
+  ["see", "Picking", "12 on hand", "5 available to reserve"],
+  ["refuse", "Pick", {"bin": "B3 Nails", "job": "J2", "units": "6"}, "Insufficient"],
+  ["add", "Pick", {"bin": "B3 Nails", "job": "J2", "units": "5"}],
+  ["press", "Picking", "J1", "Confirm pick"],
+  ["see", "Picking", "5 on hand", "0 available to reserve"],
+  ["press", "Picking", "J2", "Release reservation"],
+  ["see", "Picking", "5 available to reserve", "Pick list clear."]
+]

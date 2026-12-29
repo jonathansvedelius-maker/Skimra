@@ -1,0 +1,19 @@
+[
+  ["refuse", "Goal", { "title": "Spring Half", "kind": "Half Marathon", "target_km": "2", "target_date": "2026-06-15" }, "between 5 and 5000"],
+  ["add", "Goal", { "title": "Spring Half", "kind": "Half Marathon", "target_km": "100", "target_date": "2026-06-15" }],
+  ["add", "Goal", { "title": "Autumn 10K", "kind": "10K", "target_km": "50", "target_date": "2026-10-10" }],
+  ["refuse", "Run", { "goal": "Spring Half", "ran_on": "2026-04-01", "distance_km": "10", "minutes": "2", "effort": "Easy", "note": "" }, "between 5 and 1440"],
+  ["add", "Run", { "goal": "Spring Half", "ran_on": "2026-04-01", "distance_km": "12", "minutes": "64", "effort": "Easy", "note": "Felt smooth" }],
+  ["add", "Run", { "goal": "Spring Half", "ran_on": "2026-04-04", "distance_km": "18", "minutes": "98", "effort": "Long", "note": "" }],
+  ["see", "Runs", "2 runs - 30 km total", "12 km in 64 min (Easy), 320 seconds per km", "Felt smooth"],
+  ["see", "Goals", "30% done", "30 / 100 km (70 km left) in 2 runs"],
+  ["press", "Runs", "Felt smooth", "Edit run", { "distance_km": "14", "minutes": "72", "note": "Strong finish" }],
+  ["see", "Runs", "32 km total", "Strong finish"],
+  ["press", "Goals", "Autumn 10K", "Change target", { "target_km": "60", "target_date": "2026-10-20" }],
+  ["press", "Goals", "Autumn 10K", "Mark complete"],
+  ["refuse", "Run", { "goal": "Autumn 10K", "ran_on": "2026-04-05", "distance_km": "8", "minutes": "42", "effort": "Tempo", "note": "" }, "cannot be chosen now"],
+  ["press", "Goals", "Autumn 10K", "Reopen"],
+  ["press", "Goals", "Autumn 10K", "Remove"],
+  ["press", "Runs", "Strong finish", "Delete"],
+  ["not", "Runs", "Strong finish"]
+]

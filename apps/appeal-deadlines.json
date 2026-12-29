@@ -1,0 +1,11 @@
+[
+  ["as", "alex", "Caseworker"],
+  ["add", "Decision", {"reference": "D5", "notified": "2025-01-01", "deadline": "2025-01-22"}],
+  ["refuse", "Appeal", {"decision": "D5", "appellant": "Lane", "received": "2024-12-29", "explanation": ""}, "receipt"],
+  ["add", "Appeal", {"decision": "D5", "appellant": "Lane", "received": "2025-01-24", "explanation": ""}],
+  ["see", "Intake", "Late by 2 days"],
+  ["press", "Intake", "Lane", "Update explanation", {"explanation": "Postal delay"}],
+  ["see", "Intake", "Postal delay"],
+  ["press", "Intake", "Lane", "Refer for review"],
+  ["see", "Intake", "Referred: D5 · Lane", "No appeals awaiting referral."]
+]
