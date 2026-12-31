@@ -26,7 +26,7 @@ function write(database, raw, schema) {
   const name = cleanName(raw);
   // One moment in time, also while the app runs.
   db.exec("BEGIN");
-  const user = db.prepare("SELECT name, role, hash IS NOT NULL AS password, used FROM _users WHERE name = ?").get(name);
+  const user = db.prepare("SELECT name, role_now(role, ends, after) AS role, ends, after, hash IS NOT NULL AS password, used FROM _users WHERE name = ?").get(name);
   if (!user) throw new AccountError(404, "There is no such user.");
   const { id } = db.prepare("SELECT id FROM _people WHERE name = ?").get(name);
   const people = db.prepare("SELECT name FROM _people WHERE id = ?");
@@ -182,14 +182,16 @@ function write(database, raw, schema) {
   const account = {
     name: user.name,
     role: user.role,
+    roleEnds: user.ends ? new Date(user.ends).toISOString() : null,
+    roleAfter: user.after,
     hasPassword: Boolean(user.password),
     signsInElsewhere: Boolean(db.prepare("SELECT 1 FROM _openid WHERE person = ?").get(id)),
     hasBeenIn: Boolean(user.used),
     signedInUntil: waiting("_sessions"),
     setupLinksUntil: waiting("_codes"),
   };
-  const permissions = db.prepare("SELECT at, name, what, role, was, by FROM _given WHERE person = ? OR giver = ? ORDER BY at, rowid").all(id, id)
-    .map((row) => ({ ...row, at: new Date(row.at).toISOString(), by: row.by ?? "whoever runs the app" }));
+  const permissions = db.prepare("SELECT at, name, what, role, was, by, ends FROM _given WHERE person = ? OR giver = ? ORDER BY at, rowid").all(id, id)
+    .map((row) => ({ ...row, at: new Date(row.at).toISOString(), ends: row.ends && new Date(row.ends).toISOString(), by: row.by ?? "whoever runs the app" }));
   const queued = tables.some((table) => table.name === "_outbox") ? db.prepare("SELECT COUNT(*) AS n FROM _outbox").get().n : 0;
   db.exec("COMMIT");
   db.close();

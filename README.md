@@ -100,7 +100,9 @@ Your page is at `/`, and Skimra's screens at `/skimra`. The address has to be th
 
 ## Accounts
 
-Whoever runs the app adds people with `skimra user`. With `roles Member, Board invites Member, Board` in the app, Board can also do it on a page called People. `skimra user app.skim log` shows who was added, changed role, got a new link or was removed in the last 90 days, when, and by whom. It is kept by itself, only whoever runs the app can read it, and it goes by itself.
+Whoever runs the app adds people with `skimra user`. With `roles Member, Board invites Member, Board` in the app, Board can also do it on a page called People. A role can end by itself: `skimra user app.skim role anna Admin --days 7` gives anna the role from before back after seven days, and `add` with `--days` lets somebody in only for that time. It ends at once, also on open pages, and what the person has done is still there. Somebody who has a role for some days cannot give it to others, or any other role that lets people in.
+
+`skimra user app.skim log` shows who was added, changed role, got a new link or was removed in the last 90 days, when, and by whom. It is kept by itself, only whoever runs the app can read it, and it goes by itself.
 
 People can log in with an account that they already have, at Microsoft, Google or anybody else with OpenID Connect: `skimra run app.skim --login login.json`. [docs/complete.md](docs/complete.md#1-logging-in-with-an-account-that-people-already-have) shows the file and [docs/api.md](docs/api.md#signing-in-through-an-issuer) the details. The address to register there is your own followed by `/openid/callback`.
 

@@ -1463,7 +1463,9 @@ function accountPart(name, roles) {
   section.update = (account) => {
     link.hidden = account.used;
     const waits = say(account.used ? "Is waiting for a new password." : "Has not been in yet.");
-    setText(note, account.ready ? account.label : `${account.label}. ${waits}`);
+    const until = account.ends ? [say("Until {day}.", { day: account.ends })] : [];
+    const more = [...until, ...(account.ready ? [] : [waits])];
+    setText(note, more.length ? `${account.label}. ${more.join(" ")}` : account.label);
     if (section.dataset.role === account.role) return;
     section.dataset.role = select.value = account.role;
     change.disabled = true;

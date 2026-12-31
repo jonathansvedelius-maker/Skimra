@@ -279,8 +279,7 @@ const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 const two = (number) => String(number).padStart(2, "0");
 
-function today() {
-  const at = new Date();
+function today(at = new Date()) {
   return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
 }
 
@@ -1161,7 +1160,7 @@ function front() {
   return { welcome: app.front, title: app.label ?? app.name, fields: visible(data).map(describe), days: app.space.days };
 }
 
-const signedIn = (user) => (user && app.roles.length ? { ...user, id: undefined, label: labelOf(user.role) } : null);
+const signedIn = (user) => (user && app.roles.length ? { ...user, id: undefined, ends: undefined, label: labelOf(user.role) } : null);
 
 // The apis that somebody asks for. One that does not exist and one that is not for them get the same answer.
 function asking(names, user) {
@@ -1247,7 +1246,7 @@ function peopleFor(user) {
   const known = reachable(accounts, roles, user);
   return {
     roles: roles.map(named),
-    accounts: known.map(({ name, role, ready, used }) => ({ name, ...named(role), ready: Boolean(ready), used: Boolean(used) })),
+    accounts: known.map(({ name, role, ready, used, ends }) => ({ name, ...named(role), ends: ends ? today(new Date(ends)) : undefined, ready: Boolean(ready), used: Boolean(used) })),
   };
 }
 
@@ -1509,6 +1508,7 @@ if (!importing) setInterval(() => {
       drawnAt = moment();
       broadcast();
     }
+    accounts?.settle();
     // A space can be removed from the command line.
     for (const id of [...opened.keys()]) {
       if (spaces.exists(id)) continue;

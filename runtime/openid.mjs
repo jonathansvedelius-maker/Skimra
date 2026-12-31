@@ -208,7 +208,7 @@ export function openLogin(file, site, live) {
       name = cleanName(raw);
       accounts.add(name, role, SERVICE);
     }
-    const user = db.prepare("SELECT id, role FROM _people JOIN _users USING(name) WHERE name = ?").get(name);
+    const user = db.prepare("SELECT id, role_now(role, ends, after) AS role FROM _people JOIN _users USING(name) WHERE name = ?").get(name);
     requireThat(user && roles.includes(role ?? user.role));
     if (!known) {
       db.prepare("INSERT INTO _openid VALUES (?, ?)").run(user.id, identity);

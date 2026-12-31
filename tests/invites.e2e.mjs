@@ -119,3 +119,11 @@ test("in Swedish and without the design it is the same page", async () => {
   await page.until(`${part("cecilia")} !== null`);
   await shots("people-swedish");
 });
+
+test("the page People says until when somebody has a role", async () => {
+  user("add", "kim", "Member", "--days", "7");
+  // The page is still in Swedish, and hears of a new account from the command line when it is opened again.
+  await page.send("Page.reload");
+  await page.until(`${part("kim")}?.innerText.match(/Till \\d{4}-\\d\\d-\\d\\d\\./) != null`);
+  await shots("people-until");
+});

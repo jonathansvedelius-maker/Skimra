@@ -294,3 +294,102 @@ test("who was given what is kept for whoever runs the app, with who did it, and 
     db.close();
     assert.deepEqual(said().map((line) => line.split(" ")[0]), ["anna", "anna"]);
   }));
+
+const DAY = 24 * 60 * 60 * 1000;
+// As if the role had ended a moment ago.
+function over(at, name) {
+  const db = new DatabaseSync(at.file.replace(/skim$/, "db"), { timeout: 5000 });
+  const { changes } = db.prepare("UPDATE _users SET ends = ? WHERE name = ? AND ends IS NOT NULL").run(Date.now() - 1000, name);
+  db.close();
+  assert.equal(changes, 1);
+}
+
+test("a role with an end goes back to the one before, at once and on open pages too", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    assert.match(at.user("role", "anna", "Board", "--days", "7"), /After 7 days they are Member again\./);
+    assert.match(at.user("list"), /anna  Board  until \d{4}-\d\d-\d\d \d\d:\d\d, then Member/);
+    assert.equal((await at.view("anna")).user.role, "Board");
+    const stream = await fetch(`${at.url()}/events`, { headers: { cookie: at.cookie("anna") } });
+    const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+    let seen = "";
+    const sees = async (text) => {
+      while (!seen.includes(text)) {
+        const { value, done } = await reader.read();
+        assert.ok(!done, text);
+        seen += value;
+      }
+    };
+    await sees('"role":"Board"');
+    over(at, "anna");
+    assert.equal((await ask(at, "anna", { do: "add", name: "eva", role: "Member" })).status, 403);
+    assert.equal((await at.view("anna")).user.role, "Member");
+    await sees('"role":"Member"');
+    await reader.cancel();
+    assert.match(at.user("log"), /anna was Board until now, and is Member again\n/);
+    assert.match(at.user("log"), /anna went from Member to Board until \d{4}-\d\d-\d\d \d\d:\d\d, by whoever runs the app/);
+  }));
+
+test("an account that was added for some days is not let in after them, but is still there", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    const code = at.user("add", "eva", "Member", "--days", "2").match(/#setup=(\S+)/)[1];
+    const { cookie } = await setup(at, code);
+    assert.ok(await loggedIn(at, cookie));
+    over(at, "eva");
+    assert.ok(!(await loggedIn(at, cookie)));
+    const login = async (password) => {
+      const response = await fetch(`${at.url()}/login`, { method: "POST", headers: { origin: at.url() }, body: JSON.stringify({ name: "eva", password }) });
+      return `${response.status} ${await response.text()}`;
+    };
+    assert.match(await login(PASSWORD), /^403 .*Your access has ended/);
+    // Whoever does not know the password learns nothing.
+    assert.match(await login("wrong horse battery"), /^401 /);
+    assert.match(at.user("list"), /eva  -  \(is no longer let in\)/);
+    assert.match(at.user("log"), /eva was Member until now, and is no longer let in\n/);
+    assert.ok(!(await listed(at, "carl")).some((line) => line.startsWith("eva")));
+    at.user("role", "eva", "Member");
+    assert.match(await login(PASSWORD), /^2\d\d /);
+  }));
+
+test("nothing lasts longer because of a role with an end", () => {
+  const db = new DatabaseSync(":memory:");
+  const accounts = openAccounts(db);
+  const ends = () => db.prepare("SELECT role, ends, after FROM _users WHERE name = 'eva'").get();
+  accounts.add("eva", "Member", undefined, 7);
+  assert.equal(accounts.setRole("eva", "Board", undefined, 30), null);
+  accounts.setRole("eva", "Member");
+  assert.deepEqual({ ...ends() }, { role: "Member", ends: null, after: null });
+  assert.equal(accounts.setRole("eva", "Leader", undefined, 1), "Member");
+  // It goes back to the lasting one, not to the one in between.
+  assert.equal(accounts.setRole("eva", "Board", undefined, 5), "Member");
+  assert.ok(Math.abs(ends().ends - Date.now() - 5 * DAY) < 5000);
+  for (const days of [0, -1, 1.5, 3651, NaN]) assert.throws(() => accounts.setRole("eva", "Board", undefined, days), /Say from 1/);
+  // An hour that has passed counts before anybody has written it down.
+  db.exec("UPDATE _users SET ends = 1");
+  assert.deepEqual(accounts.list().map((one) => one.role), ["Member"]);
+  assert.deepEqual(accounts.people().map((one) => one.role), ["Member"]);
+  accounts.settle();
+  accounts.settle();
+  assert.equal(accounts.given().filter((one) => one.what === "ended").length, 1);
+});
+
+test("whoever lets people in for some days cannot give their own role away for ever", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    at.user("role", "anna", "Board", "--days", "7");
+    // Leaders let people in too, so they are not for somebody who has the role for a week.
+    assert.deepEqual(await listed(at, "anna"), []);
+    assert.equal((await ask(at, "anna", { do: "add", name: "eva", role: "Board" })).status, 403);
+    assert.equal((await ask(at, "anna", { do: "role", name: "lena", role: "Board" })).status, 403);
+    assert.equal((await ask(at, "anna", { do: "add", name: "eva", role: "Member" })).status, 200);
+    assert.deepEqual(await listed(at, "anna"), ["eva Member"]);
+    // Others see until when.
+    const { accounts: seen } = (await at.view("carl")).people;
+    assert.match(seen.find((one) => one.name === "anna").ends, /^\d{4}-\d\d-\d\d$/);
+    // Wrong words change nothing.
+    for (const words of [["role", "anna", "Board", "--days"], ["role", "anna", "Board", "--days", "x"], ["reset", "anna", "--days", "7"]]) {
+      const told = spawnSync(binary, ["user", at.file, ...words], { encoding: "utf8" });
+      assert.notEqual(told.status, 0, words.join(" "));
+    }
+  }));
