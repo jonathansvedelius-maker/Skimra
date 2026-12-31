@@ -16,6 +16,7 @@ const GIVEN = 90 * 24 * HOUR;
 // The longest that a role with an end can last. Ten years, as for `keep`.
 const MAX_DAYS = 3650;
 const MAX_WAITING = 8;
+const ENDED = "Your access has ended. Ask whoever let you in if you need it again.";
 
 export class AccountError extends Error {
   constructor(status, message) {
@@ -77,17 +78,19 @@ export function openAccounts(db) {
   // Every question about a role goes through this, so it is over at once, whoever is logged in and whether or not
   // `settle` has been here. Without a role an account is still there, since records belong to it, but not let in.
   db.function("role_now", (role, ends, after) => (ends !== null && ends <= Date.now() ? (after ?? "") : role));
-  const ROLE = "role_now(role, ends, after)";
+  // What is said about the end, which is nothing any more when it has passed.
+  db.function("still", (ends, value) => (ends !== null && ends <= Date.now() ? null : value));
+  const ROLE = "role_now(role, ends, after) AS role, still(ends, ends) AS ends, still(ends, after) AS after";
   // Records belong to these numbers. AUTOINCREMENT never gives one out again, so a new account with the name of
   // someone who was removed gets nothing of theirs.
   const nameById = db.prepare("SELECT name FROM _people WHERE id = ?");
   const anyUser = db.prepare("SELECT 1 FROM _users LIMIT 1");
   const whoStmt = db.prepare(
-    `SELECT p.id, u.name, ${ROLE} AS role, ends FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?`,
+    `SELECT p.id, u.name, ${ROLE} FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?`,
   );
   const failures = new Map();
   const decoy = randomBytes(16);
-  const find = (name) => db.prepare(`SELECT name, ${ROLE} AS role, ends, after, salt, hash FROM _users WHERE name = ?`).get(name);
+  const find = (name) => db.prepare(`SELECT name, ${ROLE}, salt, hash FROM _users WHERE name = ?`).get(name);
 
   function existing(raw) {
     const user = find(cleanName(raw));
@@ -97,17 +100,16 @@ export function openAccounts(db) {
 
   const idOf = (name) => db.prepare("SELECT id FROM _people WHERE name = ?").get(name)?.id ?? null;
   const forgetOld = () => void db.prepare("DELETE FROM _given WHERE at <= ?").run(Date.now() - GIVEN);
-  forgetOld();
 
   // Remembers who was given what, for whoever runs the app. `by` is an account, or a name with a space in it that no
   // account can have, or nothing for the command line. It holds no codes and nothing from the app's own data.
   function given(what, name, { role = null, was = null, by = null, ends = null, at = Date.now() }) {
-    forgetOld();
     db.prepare("INSERT INTO _given (at, person, name, what, role, was, giver, by, ends) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(at, idOf(name), name, what, role, was, by && idOf(by), by, ends);
+    forgetOld();
   }
 
-  // Writes down the roles that are over, and says so in the log.
+  // Writes down the roles that are over, and says so in the log. Returns how many they were.
   function settle() {
     const over = db.prepare("SELECT name, role, ends, after FROM _users WHERE ends <= ?").all(Date.now());
     for (const { name, role, ends, after } of over) {
@@ -116,12 +118,19 @@ export function openAccounts(db) {
         // Another process can have done it first, or given the account a new role.
         const done = db.prepare("UPDATE _users SET role = coalesce(after, ''), ends = NULL, after = NULL WHERE name = ? AND ends = ?").run(name, ends);
         if (done.changes) given("ended", name, { role: after, was: role, by: "the time that was set", at: ends });
+        // Nobody comes in with an old session or link when the account gets a role again.
+        if (done.changes && after === null) forget(name);
+      } catch (error) {
+        db.exec("ROLLBACK TO settled");
+        throw error;
       } finally {
         db.exec("RELEASE settled");
       }
     }
+    return over.length;
   }
   settle();
+  forgetOld();
 
   function until(days) {
     if (days === undefined) return null;
@@ -189,7 +198,7 @@ export function openAccounts(db) {
     any: () => Boolean(anyUser.get()),
 
     list: () =>
-      db.prepare(`SELECT name, ${ROLE} AS role, ends, after, hash IS NOT NULL OR identity IS NOT NULL AS ready, used FROM _users JOIN _people USING(name) LEFT JOIN _openid ON person = id ORDER BY name`).all(),
+      db.prepare(`SELECT name, ${ROLE}, hash IS NOT NULL OR identity IS NOT NULL AS ready, used FROM _users JOIN _people USING(name) LEFT JOIN _openid ON person = id ORDER BY name`).all(),
 
     add(raw, role, by, days) {
       const name = cleanName(raw);
@@ -202,15 +211,16 @@ export function openAccounts(db) {
     },
 
     nameOf: (id) => nameById.get(id)?.name ?? null,
-    people: () => db.prepare(`SELECT p.id, p.name, ${ROLE} AS role FROM _people p JOIN _users u ON u.name = p.name ORDER BY p.name`).all(),
+    people: () => db.prepare(`SELECT p.id, p.name, role_now(role, ends, after) AS role FROM _people p JOIN _users u ON u.name = p.name ORDER BY p.name`).all(),
 
     // With `days` the account goes back to the role it has now. When that has an end too, it goes back to what comes
     // after it, so that nothing lasts longer because of this.
-    setRole(raw, role, by, days) {
+    // `keep` leaves the end as it is.
+    setRole(raw, role, by, days, keep = false) {
       settle();
       const { name, role: was, ends: before, after } = existing(raw);
-      const ends = until(days);
-      const back = ends === null ? null : before === null ? was || null : after;
+      const ends = keep ? before : until(days);
+      const back = ends === null ? null : keep ? after : before === null ? was || null : after;
       db.prepare("UPDATE _users SET role = ?, ends = ?, after = ? WHERE name = ?").run(role, ends, back, name);
       if (role !== was || ends !== before) given("role", name, { role, was, by, ends });
       return back;
@@ -230,6 +240,7 @@ export function openAccounts(db) {
     },
 
     remove(raw, by) {
+      settle();
       const { name, role: was } = existing(raw);
       given("removed", name, { was, by });
       forget(name);
@@ -279,7 +290,7 @@ export function openAccounts(db) {
       failures.delete(attempt);
       if (place) right(place, MAX_FAILURES_EACH);
       // Only told to somebody who knows the password.
-      if (!current.role) throw new AccountError(403, "Your access has ended. Ask whoever let you in if you need it again.");
+      if (!current.role) throw new AccountError(403, ENDED);
       return session(name, bearer);
     },
 
@@ -297,6 +308,7 @@ export function openAccounts(db) {
       // Checked again, because the link may have been used while the hash was computed.
       const owner = valid();
       if (!owner) throw used;
+      if (!find(owner.name).role) throw new AccountError(403, ENDED);
       forget(owner.name);
       db.prepare("UPDATE _users SET salt = ?, hash = ?, used = 1 WHERE name = ?").run(salt, key, owner.name);
       for (const key of failures.keys()) if (key.endsWith(` ${owner.name}`)) failures.delete(key);

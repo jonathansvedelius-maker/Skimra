@@ -50,7 +50,8 @@ function change(accounts, roles, user, input, beforeAdding) {
   }
   if (input.do === "remove") return void accounts.remove(name, user.name);
   if (input.do !== "role" || !roles.includes(input.role)) throw refused;
-  accounts.setRole(name, input.role, user.name);
+  // Only whoever runs the app decides for how long, so an end stays.
+  accounts.setRole(name, input.role, user.name, undefined, true);
   // A link that was not used would now lead to the new role, in the hands of whoever kept it.
   accounts.signOut(name);
 }

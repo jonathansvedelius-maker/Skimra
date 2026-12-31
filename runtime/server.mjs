@@ -1508,7 +1508,7 @@ if (!importing) setInterval(() => {
       drawnAt = moment();
       broadcast();
     }
-    accounts?.settle();
+    if (accounts?.settle()) broadcast();
     // A space can be removed from the command line.
     for (const id of [...opened.keys()]) {
       if (spaces.exists(id)) continue;

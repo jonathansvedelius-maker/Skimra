@@ -26,7 +26,7 @@ function write(database, raw, schema) {
   const name = cleanName(raw);
   // One moment in time, also while the app runs.
   db.exec("BEGIN");
-  const user = db.prepare("SELECT name, role_now(role, ends, after) AS role, ends, after, hash IS NOT NULL AS password, used FROM _users WHERE name = ?").get(name);
+  const user = db.prepare("SELECT name, role_now(role, ends, after) AS role, still(ends, ends) AS ends, still(ends, after) AS after, hash IS NOT NULL AS password, used FROM _users WHERE name = ?").get(name);
   if (!user) throw new AccountError(404, "There is no such user.");
   const { id } = db.prepare("SELECT id FROM _people WHERE name = ?").get(name);
   const people = db.prepare("SELECT name FROM _people WHERE id = ?");
