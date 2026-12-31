@@ -56,6 +56,7 @@ pub fn review<'a>(
         lines.dedup();
     }
     let mut all = notes(old, new);
+    all.extend(words.openings(before, after));
     all.extend(places.into_iter().map(|((screen, button), lines)| {
         let line = match lines.len() {
             1 => words.t("line", "rad"),
@@ -194,6 +195,139 @@ impl Words<'_> {
     fn of(&self, data: &str, field: &str) -> String {
         self.path(data, &[field.to_string()])
             .unwrap_or_else(|| quoted(field))
+    }
+
+    /// Whether somebody has to open what a screen shows, and for how long it then stays open. The same
+    /// field can also be moved to a screen that is never closed, and the rights are then the same as before.
+    fn openings(&self, before: &[Fact], after: &[Fact]) -> Vec<Note> {
+        // Never closed counts as longer than any number of hours.
+        let of = |p: &Program, screen: &Screen| {
+            let mut purposes = p.contract.purposes.iter();
+            let purpose = purposes.find(|p| Some(&p.name) == screen.purpose.as_ref());
+            purpose.and_then(|p| p.open).unwrap_or(u32::MAX)
+        };
+        let said = |hours: u32| match hours {
+            u32::MAX => self
+                .t(
+                    "always there, without opening",
+                    "alltid framme, utan att öppnas",
+                )
+                .to_string(),
+            1 => self
+                .t("opened for 1 hour at a time", "öppnas för 1 timme i taget")
+                .to_string(),
+            hours if self.sv => format!("öppnas för {hours} timmar i taget"),
+            hours => format!("opened for {hours} hours at a time"),
+        };
+        let note = |what: String, before: u32, after: u32| {
+            (before != after).then(|| Note {
+                kind: if after > before { "MORE" } else { "LESS" },
+                text: self.changed(&what, &said(before), &said(after)),
+            })
+        };
+        let mut found = vec![];
+        // Screens that are told about as a whole, and what they were before.
+        let mut whole = BTreeSet::new();
+        for screen in &self.new.screens {
+            let mut earlier = self.old.screens.iter();
+            let earlier = earlier.find(|s| s.name == screen.name && s.api == screen.api);
+            if let Some(earlier) = earlier {
+                let what = format!(
+                    "{} {}",
+                    self.t("What is shown on", "Det som visas på"),
+                    self.screen(&screen.name)
+                );
+                let hours = (of(self.old, earlier), of(self.new, screen));
+                found.extend(note(what, hours.0, hours.1));
+                if hours.1 > hours.0 {
+                    whole.insert((rights::name(screen), hours.0));
+                }
+            }
+        }
+        // The same right on a screen that is open for longer than every one that gave it before. The comparison
+        // of rights calls that as much as before, whatever the screen is called and whichever purpose it has.
+        let hours_of = |p: &Program| -> BTreeMap<String, u32> {
+            let all = p.screens.iter();
+            all.map(|s| (rights::name(s), of(p, s))).collect()
+        };
+        let (old_hours, new_hours) = (hours_of(self.old), hours_of(self.new));
+        // What is not on a screen of the app is never closed.
+        let at = |all: &BTreeMap<String, u32>, f: &Fact| *all.get(&f.screen).unwrap_or(&u32::MAX);
+        let mut known: BTreeMap<_, Vec<&Fact>> = BTreeMap::new();
+        for fact in before {
+            let key = (fact.who.as_str(), fact.action.as_str());
+            known.entry(key).or_default().push(fact);
+        }
+        let longest = |f: &Fact, gives: &dyn Fn(&Fact) -> bool| {
+            let all = known.get(&(f.who.as_str(), f.action.as_str()));
+            let all = all.into_iter().flatten().filter(|g| {
+                gives(g)
+                    && f.within(g)
+                    && (g.bulk || !f.bulk)
+                    && (g.how == f.how || g.how.is_empty())
+            });
+            all.map(|g| at(&old_hours, g)).max()
+        };
+        let mut longer: BTreeMap<_, (BTreeSet<&str>, BTreeSet<String>)> = BTreeMap::new();
+        let mut tell = |f: &'_ Fact, who, field: String, before: u32| {
+            let key = (f.screen.clone(), before, at(&new_hours, f));
+            let (people, fields) = longer.entry(key).or_default();
+            people.insert(who);
+            fields.insert(field);
+        };
+        // Those that stand together come last, and only tell what neither of the two has told by itself.
+        let (joined, single): (Vec<_>, Vec<_>) = after
+            .iter()
+            .partition(|f| TOGETHER.contains(&f.action.as_str()));
+        let mut alone = BTreeSet::new();
+        for f in single.into_iter().chain(joined) {
+            let now = at(&new_hours, f);
+            let less = |hours: Option<u32>| hours.filter(|h| *h < now);
+            if !TOGETHER.contains(&f.action.as_str()) {
+                if let Some(hours) = less(longest(f, &|g| g.field == f.field)) {
+                    alone.insert((f.who.as_str(), f.screen.as_str(), f.field.as_str()));
+                    tell(f, f.who.as_str(), self.target(&f.field), hours);
+                }
+                continue;
+            }
+            // What was seen in one row only when it was open. Two at a time, since a third can be new.
+            let parts: Vec<_> = f.field.split(PLUS).collect();
+            for (i, one) in parts.iter().enumerate() {
+                for two in &parts[i + 1..] {
+                    let told = |p| alone.contains(&(f.who.as_str(), f.screen.as_str(), p));
+                    if told(*one) || told(*two) {
+                        continue;
+                    }
+                    let both = |g: &Fact| {
+                        let has = |part: &str| g.field.split(PLUS).any(|p| p == part);
+                        has(one) && has(two)
+                    };
+                    if let Some(hours) = less(longest(f, &both)) {
+                        let with = self.t("together with", "tillsammans med");
+                        let said = format!("{} {with} {}", self.target(one), self.target(two));
+                        tell(f, f.who.as_str(), said, hours);
+                    }
+                }
+            }
+        }
+        for ((screen, before, after), (who, fields)) in longer {
+            if whole.contains(&(screen.clone(), before)) {
+                continue;
+            }
+            let who: Vec<_> = who.into_iter().map(|w| self.who(w)).collect();
+            let fields: Vec<_> = fields.into_iter().collect();
+            let name = screen.strip_prefix(API).unwrap_or(&screen);
+            let what = format!(
+                "{} {} {} {} {}",
+                self.list(&fields),
+                self.t("on", "på"),
+                self.screen(name),
+                self.t("for", "för"),
+                self.list(&who)
+            );
+            found.extend(note(what, before, after));
+        }
+        found
     }
 
     /// Longer, or no limit at all, keeps people's data for longer. Shorter removes what is already over.

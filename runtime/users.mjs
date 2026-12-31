@@ -31,6 +31,7 @@ const said = {
   added: ({ name, role, ends }) => `${name} was added as ${role}${ends ? ` until ${time(ends)}` : ""}`,
   role: ({ name, role, was, ends }) => `${name} went from ${was || "no role"} to ${role}${ends ? ` until ${time(ends)}` : ""}`,
   ended: ({ name, role, was }) => `${name} was ${was} until now, and ${role ? `is ${role} again` : "is no longer let in"}`,
+  opened: ({ name, role, ends, purpose }) => `${name} opened ${purpose} as ${role} until ${time(ends)}`,
   link: ({ name, role }) => `${name}, ${role || "with no role"}, got a new link to log in with`,
   removed: ({ name, was }) => `${name} was removed, and had ${was ? `been ${was}` : "no role"}`,
 };
@@ -57,8 +58,8 @@ try {
     }
   } else if (command === "log") {
     const all = accounts.given();
-    if (!all.length) console.log("Nobody has been given anything in the last 90 days.");
-    for (const one of all) console.log(`${time(one.at)}  ${said[one.what](one)}${one.what === "ended" ? "" : `, by ${one.by ?? "whoever runs the app"}`}`);
+    if (!all.length) console.log("Nobody has been given or has opened anything in the last 90 days.");
+    for (const one of all) console.log(`${time(one.at)}  ${said[one.what](one)}${["ended", "opened"].includes(one.what) ? "" : `, by ${one.by ?? "whoever runs the app"}`}`);
   } else if (command === "add") {
     link(accounts.add(name, knownRole(), undefined, days));
   } else if (command === "role") {

@@ -422,6 +422,35 @@ const kinds = {
       setText(button, node.value);
     },
   },
+  until: {
+    create: () => make("p", "quiet"),
+    update: (element, node) => setText(element, node.value),
+  },
+  // What somebody has to open before it is shown: why it is there, and one button.
+  closed: {
+    create() {
+      const box = make("div", "closed");
+      const button = make("button", "primary");
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        const problem = await post("/open", { purpose: box.node.purpose });
+        button.disabled = false;
+        if (problem) tell(problem.message);
+        // The button goes away with what it opened, and the keyboard would start over from the top.
+        else main.focus({ preventScroll: true });
+      });
+      box.append(make("p"), button, make("p", "quiet"));
+      return box;
+    },
+    update(box, node) {
+      box.node = node;
+      const [reason, button, note] = box.children;
+      setText(reason, say("This is closed until you need it. Why it is here: {reason}", { reason: node.reason }));
+      setText(button, node.hours === 1 ? say("Open for 1 hour") : say("Open for {hours} hours", { hours: node.hours }));
+      setText(note, say("It is written down that you opened it, and it closes by itself."));
+    },
+  },
   empty: {
     create: () => make("p", "quiet"),
     update: (element, node) => setText(element, node.value),
@@ -648,7 +677,7 @@ function parts(nodes) {
   for (const node of nodes) {
     const first = node.kind === "heading" && !found.length;
     const last = found.at(-1);
-    const intro = last?.nodes[0].level === 1 && ["text", "warning"].includes(node.kind);
+    const intro = last?.nodes[0].level === 1 && ["text", "warning", "until"].includes(node.kind);
     if (first || node.kind === "heading" || !last || (last.nodes[0].level === 1 && !intro)) {
       found.push({ kind: "part", nodes: [node.kind === "heading" ? { ...node, level: first ? 1 : 2 } : node] });
     } else {
@@ -1775,6 +1804,21 @@ function fillChoices(node) {
   for (const item of node.items ?? []) item.nodes.forEach(fillChoices);
 }
 
+// Closed screens stand in the menu where they will be, and those that are open say for how long.
+function placeClosed() {
+  for (const { at, name, label, ...rest } of state.closed ?? []) {
+    const nodes = [{ kind: "heading", value: label ?? name }, { kind: "closed", ...rest }];
+    state.screens.splice(at, 0, { name, label, nodes });
+  }
+  for (const { name, until } of state.open ?? []) {
+    const nodes = state.screens.find((s) => s.name === name)?.nodes;
+    const two = (n) => String(n).padStart(2, "0");
+    const end = new Date(until);
+    const time = `${two(end.getHours())}:${two(end.getMinutes())}`;
+    nodes?.splice(nodes[0]?.kind === "heading" ? 1 : 0, 0, { kind: "until", value: say("Open until {time}.", { time }) });
+  }
+}
+
 let events;
 // The session is read when the connection opens, so a new login needs a new connection.
 function connect() {
@@ -1787,6 +1831,7 @@ function connect() {
     state = JSON.parse(event.data);
     pageId = event.lastEventId;
     for (const screen of state.screens) screen.nodes.forEach(fillChoices);
+    placeClosed();
     document.body.classList.remove("offline");
     draw();
   });

@@ -943,9 +943,20 @@ const shown = (value) => {
 };
 
 function allowed(from, screen, user) {
+  return meant(from, screen, user) && !shutFor(screen, user);
+}
+
+// Whether the screen is for this role, open or not.
+function meant(from, screen, user) {
   if (!from.roles.length || screen.anyone) return true;
   return user !== null && from.roles.includes(user.role) && screen.who.includes(user.role);
 }
+
+// A purpose with `open for` shows nothing until this person has opened it.
+const shutFor = (screen, user) => Boolean(screen.opens) && !(user?.open && Object.hasOwn(user.open, screen.opens));
+
+// What decides which screens somebody gets. Whatever is shared or compared has all of it.
+const seat = (user) => (user ? [user.role, ...Object.keys(user.open ?? {}).sort()].join(" ") : "");
 
 // A value for a page of its own, which decides itself how it looks. A too large number is missing.
 const raw = (value, optional) => ((optional && value === "") || Number.isNaN(value) ? null : value);
@@ -1160,13 +1171,14 @@ function front() {
   return { welcome: app.front, title: app.label ?? app.name, fields: visible(data).map(describe), days: app.space.days };
 }
 
-const signedIn = (user) => (user && app.roles.length ? { ...user, id: undefined, ends: undefined, label: labelOf(user.role) } : null);
+const signedIn = (user) => (user && app.roles.length ? { ...user, id: undefined, ends: undefined, open: undefined, label: labelOf(user.role) } : null);
 
 // The apis that somebody asks for. One that does not exist and one that is not for them get the same answer.
 function asking(names, user) {
   if (!app) throw new UserError(503, "The app is starting. Try again soon.");
   const apis = names.map((name) => app.screens.find((screen) => screen.api && screen.name === name));
-  if (!apis.length || !apis.every((api) => api && allowed(app, api, user))) refused(user);
+  if (!apis.length || !apis.every((api) => api && meant(app, api, user))) refused(user);
+  if (apis.some((api) => shutFor(api, user))) throw new UserError(403, "It has to be opened first.", {}, "open");
   return apis;
 }
 
@@ -1180,7 +1192,7 @@ function give(user, show, drawn, names, space) {
   // A stream can outlive a version. One from before the app got spaces has no database that fits, and the reverse.
   if (app && Boolean(app.space) !== Boolean(space)) throw new UserError(404, "The page does not exist.");
   const apis = asking(names, user);
-  const key = `api:${space}:${names}:${user?.role ?? ""}:${show}:${app.perPerson ? (user?.id ?? "") : ""}`;
+  const key = `api:${space}:${names}:${seat(user)}:${show}:${app.perPerson ? (user?.id ?? "") : ""}`;
   let data = drawn.views.get(key);
   if (!data) {
     try {
@@ -1211,7 +1223,7 @@ function view(user, show, drawn, space, searches, program) {
   // A space has codes instead of users.
   const way = !closed ? {} : app.space ? { enter: true } : door();
   if (closed && !open) return JSON.stringify({ ...hidden, ...way });
-  const key = `${space}:${user?.role ?? ""}:${show}:${app.perPerson ? (user?.id ?? "") : ""}:${JSON.stringify([...searches])}`;
+  const key = `${space}:${seat(user)}:${show}:${app.perPerson ? (user?.id ?? "") : ""}:${JSON.stringify([...searches])}`;
   let entry = drawn.views.get(key);
   if (!entry) {
     try {
@@ -1234,8 +1246,37 @@ function view(user, show, drawn, space, searches, program) {
   const owner = user && app.space?.role === user.role;
   const codes = owner ? app.roles.map((role) => ({ role, label: labelOf(role) })) : undefined;
   const receipts = (closed && app.data.some((data) => data.receipt)) || undefined;
-  const rest = JSON.stringify({ ...hidden, ...way, user: signed, people: program ? undefined : peopleFor(user), codes, receipts, screens: undefined });
+  const rest = JSON.stringify({ ...hidden, ...way, user: signed, people: program ? undefined : peopleFor(user), codes, receipts, ...openable(user, false), screens: undefined });
   return `${rest.slice(0, -1)},"lists":${lists},"screens":${screens}}`;
+}
+
+// What this person can open, with the reason, and what is open now. `at` is where a closed one stands among the others.
+function openable(user, api) {
+  if (!user || !app.purposes.length) return {};
+  const mine = app.screens.filter((screen) => Boolean(screen.api) === api && meant(app, screen, user));
+  const purpose = (screen) => app.purposes.find((p) => p.name === screen.opens);
+  const all = mine.map((screen, at) => ({ at, name: screen.name, label: screen.label ?? undefined, ...(screen.opens && { purpose: screen.opens }), screen }));
+  const said = ({ screen, ...rest }) => rest;
+  return {
+    closed: all.filter(({ screen }) => shutFor(screen, user)).map((one) => ({ ...said(one), reason: purpose(one.screen).reason, hours: purpose(one.screen).hours })),
+    open: all.filter(({ screen }) => screen.opens && !shutFor(screen, user)).map((one) => ({ name: one.name, purpose: one.purpose, until: new Date(user.open[one.purpose]).toISOString() })),
+  };
+}
+
+// Somebody opens a purpose for themselves, after having read why. A page of its own says which contract it was made for.
+function openUp(input, token, user) {
+  // The contract is about the apis alone, so it says nothing about a purpose that only a screen has.
+  const own = input.version === undefined;
+  if (!own) changeable(input);
+  else if (!app?.contract || input.contract !== app.contract) throw new UserError(409, "The app has been updated. Try again.");
+  const purpose = app.purposes.find((p) => p.name === input.purpose);
+  const may = (who) => app.screens.some((screen) => screen.opens === purpose.name && (screen.api || !own) && meant(app, screen, who));
+  // The same answer for one that does not exist.
+  if (!purpose) refused(user);
+  const opens = transaction(() => accounts.open(token, purpose.name, purpose.hours, may));
+  if (!opens) refused(user);
+  opens();
+  for (const [page, client] of clients) if (client.token === token) queue(page, client);
 }
 
 // What the page People shows, to those who have it.
@@ -1384,6 +1425,7 @@ function send(response, client, drawn) {
       else use(main);
       const user = visitorOf(client.space, client.token);
       client.role = user?.role;
+      client.seat = seat(user);
       const searches = searching(client);
       if (!user && app && !searches.size) {
         anonKey = client.api ? `api:${client.space}:${client.api}:${client.show}:${client.plain}` : `${client.space ?? ""}:${client.show}`;
@@ -1521,7 +1563,7 @@ if (!importing) setInterval(() => {
       if (client.behind && !client.busy) queue(response, client);
       if (client.space && !spaces.exists(client.space)) {
         if (!client.gone) queue(response, client);
-      } else if (visitorOf(client.space, client.token)?.role !== client.role) queue(response, client);
+      } else if (seat(visitorOf(client.space, client.token)) !== client.seat) queue(response, client);
     }
   } catch (error) {
     console.error("Internal error:", error.message);
@@ -1651,6 +1693,8 @@ function receive(message) {
     outgoing.start();
     app = next;
     version += 1;
+    // What was opened was opened for what the last version showed.
+    accounts.closeAll();
     state = { version: `${boot}-${version}`, name: next.name, label: next.label, language: next.language, theme: next.theme, errors: [] };
     expire();
     if (app.space) setImmediate(bringUpToDate, spaces.list().map((space) => space.id), version);
@@ -2568,7 +2612,7 @@ async function toApp(url, input, token, response, place) {
     taken(response, receipt);
     return;
   }
-  if (!Object.hasOwn(commands, url) && url !== "/export") throw new UserError(404, "The page does not exist.");
+  if (!Object.hasOwn(commands, url) && !["/export", "/open"].includes(url)) throw new UserError(404, "The page does not exist.");
   const user = accounts.who(token);
   if (app?.roles.length && !user) {
     if (url !== "/create" || !openTo(input.data)) throw new UserError(401, "Log in first.");
@@ -2576,6 +2620,11 @@ async function toApp(url, input, token, response, place) {
     const receipt = takeIn(input, "", place);
     broadcast();
     taken(response, receipt);
+    return;
+  }
+  if (url === "/open") {
+    openUp(input, token, user);
+    response.writeHead(204).end();
     return;
   }
   changeable(input);
@@ -2697,7 +2746,7 @@ function read(request, response, url, token, place, space) {
   if (kind === "/me") {
     if (!app) asking([], user);
     if (!app.contract) throw new UserError(404, "The page does not exist.");
-    return void answer(response, { contract: app.contract, user: signedIn(user), terms: app.terms }, JSON_NOW);
+    return void answer(response, { contract: app.contract, user: signedIn(user), terms: app.terms, ...openable(user, true) }, JSON_NOW);
   }
   const asked = new URL(url, "http://localhost").searchParams;
   const api = [...new Set((asked.get("of") ?? "").split(",").filter(Boolean))];
@@ -2726,8 +2775,8 @@ function stream(request, response, { token, place, space, show: least, api, plai
   }
   const wanted = Number(least ?? PAGE);
   const show = STEPS.find((step) => step >= wanted) ?? MAX_SHOW;
-  const role = visitorOf(space, token)?.role;
-  const client = { id, token, place, space, socket, show, role, api, plain, once: !stays };
+  const visitor = visitorOf(space, token);
+  const client = { id, token, place, space, socket, show, role: visitor?.role, seat: seat(visitor), api, plain, once: !stays };
   const gone = () => {
     clients.delete(response);
     release(client);

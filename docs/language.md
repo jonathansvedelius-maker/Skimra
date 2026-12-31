@@ -139,7 +139,8 @@ audience = ('seen' | 'changed') 'by' paths
 paths = NAME ('.' NAME)* (',' NAME ('.' NAME)*)*
 names = NAME (',' NAME)*
 purpose = 'purpose' NAME '{' ('reason' STR | 'basis' STR | 'who' names
-        | 'uses' use (',' use)* | 'to' ('log' | NAME))* '}'
+        | 'uses' use (',' use)* | 'open' 'for' INT 'hours'
+        | 'to' ('log' | NAME))* '}'
 receiver = 'receiver' NAME STR '{' (NAME ':' base)+ '}'
 use = NAME '.' NAME ('.' 'person')?
 ```
@@ -1241,6 +1242,41 @@ E074 | question: Text => question: Text unique question "Already sent."
 E028 | Desk for Answer => Desk for Answer who Staff
 ```
 
+**Open first.** A purpose with open for 1 to 12 hours keeps its screens
+and apis closed: nothing on them is drawn, searched, exported, sent in or
+pressed. Somebody with one of its roles opens it, for that login alone,
+after seeing the reason. It closes after the hours, at logout, when the
+role changes and when a new version or a new server starts. Opening it
+while it is open changes nothing. Each opening is logged for the operator,
+but not what was read. It needs roles and no space, and no screen for
+anyone can have such a purpose. It limits when, not who: the checks of
+what a screen may show are the same, and another purpose with the same
+fields is not closed by it.
+
+```skimra
+app Clinic
+roles Nurse
+data Visit { patient: Text note: Text done: Bool = false keep 365 days }
+purpose Treat { reason "Care for those who are here" uses Visit.patient, Visit.note who Nurse }
+purpose Look {
+  reason "Read an earlier visit when it matters"
+  uses Visit.patient, Visit.note who Nurse open for 1 hours
+}
+screen Desk for Treat {
+  form Visit
+  list Visit where not done { text patient text note button "Done" { done = true } }
+}
+screen Earlier for Look { form Visit list Visit where done { text patient text note } }
+screen Again for Look { list Visit where done { text patient } }
+```
+
+```reject
+E214 | open for 1 hours => open for 0 hours
+E214 | open for 1 hours => open for 13 hours
+E010 | open for 1 hours => open for 1 days
+E215 | Look { form Visit list Visit where done { text patient text note } } => Look who anyone { form Visit }
+```
+
 11. **Declare record audiences.** A Person field or either audience
     clause enables ownership for the entire app. Require account roles
     without spaces. Every data with protected fields needs seen by.
@@ -1570,6 +1606,8 @@ Ordinary server input refusals have messages, not individual R codes.
 | E211 | Keep counts from a field that is not a Date. |
 | E212 | Keep can never happen. |
 | E213 | Keep on the data of a space, or until removed in an app with space. |
+| E214 | A purpose is open for less than 1 or more than 12 hours. |
+| E215 | A purpose to open in an app without accounts, or on a screen for anyone. |
 | P001 | Protected value logged without permission. |
 | P002 | Protected value stored in an open field. |
 | P003 | Protected decision controls a forbidden effect. |

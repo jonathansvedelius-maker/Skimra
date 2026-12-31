@@ -413,6 +413,8 @@ pub struct Purpose {
     pub uses: Vec<(Name, Name)>,
     pub to: Vec<Name>,
     pub who: Vec<Name>,
+    /// Nothing is shown until somebody opens it, and then for this many hours.
+    pub open: Option<(i64, Span)>,
 }
 
 #[derive(Debug, Clone, Default)]

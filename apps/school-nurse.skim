@@ -28,6 +28,14 @@ purpose Treat {
   who Nurse
 }
 
+purpose Records {
+  reason "Look back at earlier visits when a pupil's care needs it"
+  basis "Patient record duty"
+  uses Pupil.name, Visit.pupil, Visit.complaint, Visit.outcome, Visit.action, Visit.day
+  who Nurse
+  open for 1 hours
+}
+
 purpose Whereabouts {
   reason "Know where a pupil is without learning why"
   basis "Duty of care"
@@ -51,6 +59,10 @@ screen Office for Treat {
       outcome = "Sent home"
     }
   }
+}
+
+screen Earlier "Earlier visits" for Records {
+  heading "Earlier visits"
   list Visit where outcome != "Resting" by day down empty "No earlier visits." {
     text "{day} {pupil.name}: {complaint}"
     text "{outcome}. {action}"

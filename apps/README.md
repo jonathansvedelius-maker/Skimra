@@ -27,7 +27,8 @@ Each app is a `.skim` file and a `.json` file with the steps that prove it works
 | `["start", "anna", {"name": "Cup"}]` | Starts a space from the front page and continues in it, as whoever started it |
 | `["unstarted", {"name": ""}, "Fill in"]` | Starts a space and expects this message |
 | `["gone"]` | The space has been removed |
-| `["absent", "Admin"]` | The current user has no such screen |
+| `["open", "Records"]` | Opens the purpose `Records`, which says `open for`. Until then its screens are absent |
+| `["absent", "Admin"]` | The current user has no such screen, or has not opened it |
 | `["gives", "Trips", "Lake"]` | What the api `Trips` gives holds every text. The name of a value is not enough |
 | `["hides", "Trips", "Lake"]` | It holds none of the texts, also not inside a word: `Jo` is in `Joinery` |
 | `["do", "Trips", "Lake", "bookings.cancel"]` | Presses a button of the api, or sends a form, in the row that holds the text. `null` means that no row is named. Values can follow |

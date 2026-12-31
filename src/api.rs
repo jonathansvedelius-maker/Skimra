@@ -32,6 +32,8 @@ pub struct Api {
     pub who: Vec<String>,
     /// Why the data is used, for people to read.
     pub reason: Option<String>,
+    /// The purpose that has to be opened first, and for how many hours it then is.
+    pub opens: Option<(String, u32)>,
     pub body: Vec<Entry>,
 }
 
@@ -89,17 +91,23 @@ pub struct Field {
 
 /// Everything that the apis of a checked app give, and what can be done through them.
 pub fn schema(program: &ir::Program) -> Schema {
-    let reasons: HashMap<_, _> = program
-        .contract
-        .purposes
+    let purposes = &program.contract.purposes;
+    let reasons: HashMap<_, _> = purposes
         .iter()
         .flat_map(|p| p.screens.iter().map(move |s| (s, &p.reason)))
         .collect();
+    let opens = |api: &ir::Screen| {
+        let purpose = purposes
+            .iter()
+            .find(|p| Some(&p.name) == api.purpose.as_ref())?;
+        Some((purpose.name.clone(), purpose.open?))
+    };
     let apis = program.screens.iter().filter(|s| s.api).map(|api| Api {
         name: api.name.clone(),
         anyone: api.anyone,
         who: if api.anyone { vec![] } else { api.who.clone() },
         reason: reasons.get(&api.name).map(|r| r.to_string()),
+        opens: opens(api),
         body: entries(program, &api.body, None, "", false),
     });
     let mut schema = Schema {
@@ -232,8 +240,12 @@ impl Schema {
 
 impl Api {
     fn json(&self) -> String {
+        // Said only when it is there, so that the fingerprint of the others stays as it was.
+        let opens = self.opens.as_ref().map_or(String::new(), |(name, hours)| {
+            format!(r#""opens":{{"purpose":{},"hours":{hours}}},"#, quote(name))
+        });
         format!(
-            r#"{{"name":{},"anyone":{},"who":{},"reason":{},"body":{}}}"#,
+            r#"{{"name":{},"anyone":{},"who":{},"reason":{},{opens}"body":{}}}"#,
             quote(&self.name),
             self.anyone,
             array(&self.who, |r| quote(r)),
