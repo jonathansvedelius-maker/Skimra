@@ -144,6 +144,7 @@ const STEPS = {
   press: "s r s o?",
   stop: "s r s s o?",
   missing: "s r s",
+  open: "s",
   opens: "s r s",
   see: "s s+",
   not: "s s+",
@@ -626,6 +627,17 @@ export async function follow({ binary, app, file }, { steps, lines, files, start
         returns.set(name, ["/login", { name, password: PASSWORD }]);
       }
       cookie = cookies.get(name);
+    },
+    // Opens what is closed until somebody needs it, as with the button on the page.
+    async open(purpose) {
+      const { closed = [] } = await view();
+      if (!closed.some((one) => one.purpose === purpose)) differs(`${purpose} can be opened`, closed.length ? `what can be opened is ${[...new Set(closed.map((one) => one.purpose))].join(", ")}` : "nothing is closed");
+      // Only the page of whoever opened it is told.
+      const seen = await current();
+      const { version } = await view();
+      const { status, text } = await post(base + "/open", { purpose, version }, cookie);
+      accepted(status === 204 ? null : JSON.parse(text).message, `opening ${purpose}`);
+      while (seen.state.closed.some((one) => one.purpose === purpose)) await seen.reach(seen.count + 1);
     },
     // Someone who has not logged in.
     async visitor() {

@@ -71,6 +71,8 @@ All of it is JSON, on the same address as the app. An `api` that does not exist 
 
 Errors are `{ "message": "…", "field": "…" }` in the language of the app: 400 for what was filled in, 401 when somebody has to sign in, 403 for what they may not, 409 when the record has changed, 429 for too much, and 503 while the app starts.
 
+An `api` whose purpose says `open for` gives 403 with `"field": "open"` until the person has opened it. `GET /api/me` then has it in `closed`, with `name`, `purpose`, `reason` and `hours`. Show the reason and a button, and when the person presses it, send `{ "purpose": "…", "contract": "…" }` to `POST /open`, which answers 204. `open` in `/api/me` says until when. A stream ends when the time is over.
+
 `POST /login`, `/setup` and `/logout` work as for Skimra's own page. Whoever has a receipt sends `{ "code": "…" }` to `/receipt` to read it, the same with `values` to `/receipt/change`, and to `/receipt/cancel`. `GET /api/me` says who is signed in, and gives the terms that strangers must accept: `{ "title": "…", "body": ["…"] }`, or `null`. Show them where you ask, because Skimra cannot see whether a page of your own did.
 
 ## Images and files

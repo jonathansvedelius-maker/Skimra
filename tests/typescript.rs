@@ -35,6 +35,7 @@ fn sample_schema() -> Schema {
                 anyone: false,
                 who: vec!["Participant".into()],
                 reason: Some("Låta deltagare anmäla sig och följa sin egen anmälan".into()),
+                opens: None,
                 body: vec![
                     Entry {
                         name: "add".into(),
@@ -110,6 +111,7 @@ fn sample_schema() -> Schema {
                 anyone: false,
                 who: vec!["Participant".into()],
                 reason: Some("Låta deltagare anmäla sig och följa sin egen anmälan".into()),
+                opens: None,
                 body: vec![Entry {
                     name: "entries".into(),
                     missing: false,
@@ -196,6 +198,7 @@ fn sample_schema() -> Schema {
                 anyone: false,
                 who: vec!["Leader".into()],
                 reason: Some("Låta ledaren veta vilka som kommer och notera närvaro".into()),
+                opens: None,
                 body: vec![Entry {
                     name: "courses".into(),
                     missing: false,
@@ -335,6 +338,7 @@ fn module_supports_button_asks_and_all_field_types() {
             anyone: false,
             who: vec!["Office".into()],
             reason: None,
+            opens: None,
             body: vec![
                 Entry {
                     name: "resize".into(),
@@ -417,6 +421,7 @@ fn module_escapes_all_text_from_schema_against_injection() {
                 anyone: true,
                 who: vec![],
                 reason: Some(payload.into()),
+                opens: None,
                 body: vec![
                     Entry {
                         name: payload.into(),
@@ -448,6 +453,7 @@ fn module_escapes_all_text_from_schema_against_injection() {
                 anyone: false,
                 who: vec![],
                 reason: None,
+                opens: None,
                 body: vec![],
             },
             Api {
@@ -455,6 +461,7 @@ fn module_escapes_all_text_from_schema_against_injection() {
                 anyone: false,
                 who: vec![],
                 reason: None,
+                opens: None,
                 body: vec![],
             },
         ],

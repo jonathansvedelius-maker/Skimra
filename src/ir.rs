@@ -329,6 +329,8 @@ pub struct Purpose {
     pub sends: BTreeSet<String>,
     /// Lines where protected values are logged.
     pub logs: BTreeSet<usize>,
+    /// Nothing is shown until somebody opens it, and then for this many hours.
+    pub open: Option<u32>,
 }
 
 /// What a person needs to read to know where the data goes.

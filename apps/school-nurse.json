@@ -13,12 +13,17 @@
   ["stop", "Office", "Elsa Lund", "Send home", "Fill in", { "action": "" }],
   ["press", "Office", "Elsa Lund", "Send home", { "action": "Called the mother" }],
   ["press", "Office", "Omar Hadi", "Back to class"],
-  ["see", "Office", "Sent home. Called the mother"],
-  ["press", "Office", "Omar Hadi", "Delete record"],
-  ["not", "Office", "Sprained wrist"],
+  ["not", "Office", "Migraine"],
+  ["absent", "Earlier"],
+  ["open", "Records"],
+  ["see", "Earlier", "Sent home. Called the mother"],
+  ["press", "Earlier", "Omar Hadi", "Delete record"],
+  ["not", "Earlier", "Sprained wrist"],
   ["as", "tea", "Teacher"],
   ["see", "Today", "Elsa Lund, 7A: Sent home"],
   ["as", "nora", "Nurse"],
   ["press", "Office", "Omar Hadi, class", "Remove pupil"],
-  ["not", "Office", "Omar Hadi"]
+  ["not", "Office", "Omar Hadi"],
+  ["later", "61 minutes"],
+  ["absent", "Earlier"]
 ]

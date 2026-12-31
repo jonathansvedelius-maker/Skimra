@@ -71,7 +71,7 @@ export function openAccounts(db) {
     db.exec("ALTER TABLE _users ADD COLUMN used INTEGER NOT NULL DEFAULT 0; UPDATE _users SET used = 1");
   }
   // A role can have an end, and what it is `after` that: the role from before, or nothing.
-  for (const [table, column, type] of [["_users", "ends", "INTEGER"], ["_users", "after", "TEXT"], ["_given", "ends", "INTEGER"]]) {
+  for (const [table, column, type] of [["_users", "ends", "INTEGER"], ["_users", "after", "TEXT"], ["_given", "ends", "INTEGER"], ["_given", "purpose", "TEXT"]]) {
     if (db.prepare(`PRAGMA table_info(${table})`).all().some((known) => known.name === column)) continue;
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
@@ -88,6 +88,16 @@ export function openAccounts(db) {
   const whoStmt = db.prepare(
     `SELECT p.id, u.name, ${ROLE} FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?`,
   );
+  // What each session has opened, and until when: a token to purposes. Only in memory, so that a restart, a new
+  // version and an old copy of the database all start with everything closed.
+  const openings = new Map();
+  // What is open for this session now. It was opened in a role, and is not carried over to another.
+  function openNow(key, role) {
+    const all = openings.get(key);
+    for (const [purpose, one] of all ?? []) if (one.until <= Date.now() || one.role !== role) all.delete(purpose);
+    if (all && !all.size) openings.delete(key);
+    return all ?? new Map();
+  }
   const failures = new Map();
   const decoy = randomBytes(16);
   const find = (name) => db.prepare(`SELECT name, ${ROLE}, salt, hash FROM _users WHERE name = ?`).get(name);
@@ -103,9 +113,9 @@ export function openAccounts(db) {
 
   // Remembers who was given what, for whoever runs the app. `by` is an account, or a name with a space in it that no
   // account can have, or nothing for the command line. It holds no codes and nothing from the app's own data.
-  function given(what, name, { role = null, was = null, by = null, ends = null, at = Date.now() }) {
-    db.prepare("INSERT INTO _given (at, person, name, what, role, was, giver, by, ends) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(at, idOf(name), name, what, role, was, by && idOf(by), by, ends);
+  function given(what, name, { role = null, was = null, by = null, ends = null, purpose = null, at = Date.now() }) {
+    db.prepare("INSERT INTO _given (at, person, name, what, role, was, giver, by, ends, purpose) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(at, idOf(name), name, what, role, was, by && idOf(by), by, ends, purpose);
     forgetOld();
   }
 
@@ -186,7 +196,7 @@ export function openAccounts(db) {
 
   return {
     session, forget, forgetOld, settle,
-    given: () => db.prepare("SELECT at, name, what, role, was, by, ends FROM _given ORDER BY at, rowid").all(),
+    given: () => db.prepare("SELECT at, name, what, role, was, by, ends, purpose FROM _given ORDER BY at, rowid").all(),
     invited: (value) => db.prepare("SELECT name FROM _codes WHERE code = ? AND expires > ?").get(digest(value), Date.now())?.name,
     // Where people reach the app, for the links that `skimra user` prints.
     address: () => db.prepare("SELECT value FROM _settings WHERE name = 'address'").get()?.value ?? null,
@@ -251,11 +261,32 @@ export function openAccounts(db) {
 
     who(token) {
       if (!token) return null;
-      const user = whoStmt.get(digest(token), Date.now());
-      return user?.role ? { id: user.id, name: user.name, role: user.role, ends: user.ends } : null;
+      const key = digest(token);
+      const user = whoStmt.get(key, Date.now());
+      if (!user?.role) return null;
+      const open = openings.size ? Object.fromEntries([...openNow(key.toString("hex"), user.role)].map(([purpose, { until }]) => [purpose, until])) : {};
+      return { id: user.id, name: user.name, role: user.role, ends: user.ends, open };
     },
 
-    logout: (token) => void db.prepare("DELETE FROM _sessions WHERE token = ?").run(digest(token)),
+    // Opens a purpose for this session. One that is open already stays as it is, so that nothing is open for
+    // longer than what the log says.
+    open(token, purpose, hours) {
+      const user = this.who(token);
+      if (!user || Object.hasOwn(user.open, purpose)) return;
+      for (const [key, all] of openings) if (![...all.values()].some(({ until }) => until > Date.now())) openings.delete(key);
+      const until = Date.now() + hours * HOUR;
+      // Said in the log first. If that cannot be done, nothing is opened.
+      given("opened", user.name, { role: user.role, by: user.name, ends: until, purpose });
+      const key = digest(token).toString("hex");
+      openings.set(key, (openings.get(key) ?? new Map()).set(purpose, { until, role: user.role }));
+    },
+    closeAll: () => openings.clear(),
+
+    logout(token) {
+      const key = digest(token);
+      openings.delete(key.toString("hex"));
+      db.prepare("DELETE FROM _sessions WHERE token = ?").run(key);
+    },
 
     // `place` is where the visitor comes from, so a stranger cannot lock somebody else out.
     async login({ name: raw, password }, place = "", bearer = false) {

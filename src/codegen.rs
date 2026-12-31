@@ -66,6 +66,21 @@ pub fn program(p: &Program) -> String {
         p.theme.compact
     );
     out += &format!("roles: {},\n", texts(&p.roles));
+    // Only those that somebody has to open. A screen without `opens` is there all the time.
+    let opened = |name: &str| {
+        let mut all = p.contract.purposes.iter();
+        all.find(|p| p.name == name)
+            .and_then(|p| p.open.map(|h| (p, h)))
+    };
+    let purposes = p.contract.purposes.iter();
+    let purposes: Vec<_> = purposes
+        .filter_map(|p| opened(&p.name))
+        .map(|(p, hours)| {
+            let (name, reason) = (quote(&p.name), quote(&p.reason));
+            format!("{{name: {name}, reason: {reason}, hours: {hours}}}")
+        })
+        .collect();
+    out += &format!("purposes: [{}],\n", purposes.join(", "));
     let labels: Vec<_> = p.role_labels.iter().map(optional).collect();
     out += &format!("roleLabels: [{}],\n", labels.join(", "));
     let invites = p.invites.iter();
@@ -197,8 +212,12 @@ pub fn program(p: &Program) -> String {
     out += "screens: [\n";
     for screen in &p.screens {
         let api = if screen.api { "api: true, " } else { "" };
+        let opens = screen.purpose.as_deref().and_then(opened);
+        let opens = opens.map_or(String::new(), |(p, _)| {
+            format!("opens: {}, ", quote(&p.name))
+        });
         out += &format!(
-            "{{{api}name: {}, label: {}, anyone: {}, who: {}, render: (ui) => {{\n{}}}}},\n",
+            "{{{api}{opens}name: {}, label: {}, anyone: {}, who: {}, render: (ui) => {{\n{}}}}},\n",
             quote(&screen.name),
             optional(&screen.label),
             screen.anyone,

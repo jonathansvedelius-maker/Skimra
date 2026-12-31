@@ -131,6 +131,10 @@ pub fn notes(old: &Program, new: &Program) -> Vec<Note> {
             );
         }
     }
+    found.extend(words.openings());
+    let mut changed = |what: String, before: Option<&str>, after: Option<&str>| {
+        found.extend(words.differs(what, before, after));
+    };
     let days = |p: &Program| p.space.as_ref().map(|s| s.days.to_string());
     let what = words.t(
         "The number of days that things are kept",
@@ -194,6 +198,92 @@ impl Words<'_> {
     fn of(&self, data: &str, field: &str) -> String {
         self.path(data, &[field.to_string()])
             .unwrap_or_else(|| quoted(field))
+    }
+
+    /// Whether somebody has to open what a screen shows, and for how long it then stays open. The same
+    /// field can also be moved to a screen that is never closed, and the rights are then the same as before.
+    fn openings(&self) -> Vec<Note> {
+        // Never closed counts as longer than any number of hours.
+        let of = |p: &Program, screen: &Screen| {
+            let mut purposes = p.contract.purposes.iter();
+            let purpose = purposes.find(|p| Some(&p.name) == screen.purpose.as_ref());
+            purpose.and_then(|p| p.open).unwrap_or(u32::MAX)
+        };
+        let said = |hours: u32| match hours {
+            u32::MAX => self
+                .t(
+                    "always there, without opening",
+                    "alltid framme, utan att öppnas",
+                )
+                .to_string(),
+            1 => self
+                .t("opened for 1 hour at a time", "öppnas för 1 timme i taget")
+                .to_string(),
+            hours if self.sv => format!("öppnas för {hours} timmar i taget"),
+            hours => format!("opened for {hours} hours at a time"),
+        };
+        let note = |what: String, before: u32, after: u32| {
+            (before != after).then(|| Note {
+                kind: if after > before { "MORE" } else { "LESS" },
+                text: self.changed(&what, &said(before), &said(after)),
+            })
+        };
+        let mut found = vec![];
+        for screen in &self.new.screens {
+            let mut earlier = self.old.screens.iter();
+            let before = earlier.find(|s| s.name == screen.name && s.api == screen.api);
+            if let Some(before) = before {
+                let what = format!(
+                    "{} {}",
+                    self.t("What is shown on", "Det som visas på"),
+                    self.screen(&screen.name)
+                );
+                let hours = (of(self.old, before), of(self.new, screen));
+                found.extend(note(what, hours.0, hours.1));
+            }
+        }
+        // For each role and field, the way there that is open the longest.
+        let ways = |p: &Program| {
+            let mut ways: BTreeMap<(String, String), u32> = BTreeMap::new();
+            for purpose in &p.contract.purposes {
+                let who = if purpose.who.is_empty() {
+                    &p.roles
+                } else {
+                    &purpose.who
+                };
+                for (role, field) in who
+                    .iter()
+                    .flat_map(|r| purpose.uses.iter().map(move |f| (r, f)))
+                {
+                    let way = ways.entry((field.clone(), role.clone())).or_default();
+                    *way = (*way).max(purpose.open.unwrap_or(u32::MAX));
+                }
+            }
+            ways
+        };
+        let before = ways(self.old);
+        let mut longer: BTreeMap<_, Vec<String>> = BTreeMap::new();
+        for ((field, role), after) in ways(self.new) {
+            if let Some(&before) = before.get(&(field.clone(), role.clone()))
+                && after > before
+            {
+                let roles = longer.entry((field, before, after)).or_default();
+                roles.push(self.role(&role));
+            }
+        }
+        for ((field, before, after), roles) in longer {
+            let (data, name) = field.split_once('.').unwrap_or((&field, ""));
+            let name = name.trim_end_matches(".person");
+            let what = format!(
+                "{} {} {} {}",
+                self.of(data, name),
+                self.t("in", "i"),
+                self.data(data),
+                self.t("for", "för").to_string() + " " + &self.list(&roles)
+            );
+            found.extend(note(what, before, after));
+        }
+        found
     }
 
     /// Longer, or no limit at all, keeps people's data for longer. Shorter removes what is already over.

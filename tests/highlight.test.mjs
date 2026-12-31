@@ -52,7 +52,7 @@ test("the words are the same as in the editor", () => {
   const grammar = JSON.parse(read("editors/vscode/syntaxes/skimra.tmLanguage.json")).repository;
   const words = (name) => grammar[name].match.match(/\(([^()]+)\)/)[1].split("|");
   for (const word of ["declarations", "logical", "keywords"].flatMap(words)) {
-    const source = word === "days" ? "1 days" : word;
+    const source = ["days", "hours"].includes(word) ? `1 ${word}` : word;
     assert(kinds(source).endsWith(`word:${word}`), word);
   }
   for (const word of ["modifiers", "constants"].flatMap(words)) assert.equal(kinds(word), `value:${word}`);

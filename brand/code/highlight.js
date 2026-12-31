@@ -4,7 +4,7 @@
 (() => {
   const set = (words) => new Set(words.split(" "));
   const WORDS = set(
-    "app language theme roles space front terms receiver purpose data fn screen api and or not has if else return let list form button change remove add heading text warning phone email map open print export search check unique shown reason basis uses who to for where by down empty asks as keep days until removed create question receipt may see cancel color font density design history with places each steps seen changed invites send file image after",
+    "app language theme roles space front terms receiver purpose data fn screen api and or not has if else return let list form button change remove add heading text warning phone email map open print export search check unique shown reason basis uses who to for where by down empty asks as keep days hours until removed create question receipt may see cancel color font density design history with places each steps seen changed invites send file image after",
   );
   // `public` is what whoever reads the file has to look for, so it does not look like the other words.
   const VALUES = set("public personal optional true false none today now me it anyone");
@@ -48,7 +48,7 @@
     let last = start - 1;
     while (last >= line.start && /\s/.test(source[last])) last--;
     const before = last < line.start ? "" : source[last];
-    const plain = (FIRST.has(word) && !["", "{", "}"].includes(before)) || (word === "days" && !/\d/.test(before));
+    const plain = (FIRST.has(word) && !["", "{", "}"].includes(before)) || (["days", "hours"].includes(word) && !/\d/.test(before));
     if (WORDS.has(word)) return plain ? "" : "word";
     if (/^\s*\(/.test(rest)) return "call";
     return /^\p{Lu}/u.test(word) ? "type" : "";

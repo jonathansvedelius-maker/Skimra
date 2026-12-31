@@ -69,6 +69,9 @@ pub fn render(program: &ir::Program) -> String {
         if !p.who.is_empty() {
             out += &format!("    who        {}\n", p.who.join(", "));
         }
+        if let Some(hours) = p.open {
+            out += &format!("    opened     by whoever needs it, for {hours} hours at a time\n");
+        }
         out += &format!("    uses       {}\n", join(&p.uses));
         let api = |name: &&String| program.screens.iter().any(|s| s.api && s.name == **name);
         let (given, shown): (Vec<_>, Vec<_>) = p.screens.iter().partition(api);
@@ -299,7 +302,7 @@ pub fn json(program: &ir::Program) -> String {
                 .as_deref()
                 .map_or("null".into(), |b| quote(&plain(b)));
             format!(
-                "{{\"name\":{},\"reason\":{},\"basis\":{},\"who\":{},\"uses\":{},\"screens\":{},\"sends\":{},\"logs\":{}}}",
+                "{{\"name\":{},\"reason\":{},\"basis\":{},\"who\":{},\"uses\":{},\"screens\":{},\"sends\":{},\"logs\":{},\"openHours\":{}}}",
                 quote(&p.name),
                 quote(&plain(&p.reason)),
                 basis,
@@ -307,7 +310,8 @@ pub fn json(program: &ir::Program) -> String {
                 json_strings(p.uses.iter().map(String::as_str)),
                 json_strings(p.screens.iter().map(String::as_str)),
                 json_strings(p.sends.iter().map(String::as_str)),
-                json_lines(p.logs.iter())
+                json_lines(p.logs.iter()),
+                p.open.map_or("null".into(), |hours| hours.to_string())
             )
         })
         .collect();

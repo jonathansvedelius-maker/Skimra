@@ -883,6 +883,7 @@ impl Parser<'_> {
             uses: vec![],
             to: vec![],
             who: vec![],
+            open: None,
         };
         self.sym("{")?;
         while !self.eat("}") {
@@ -907,12 +908,21 @@ impl Parser<'_> {
                 }
             } else if self.eat_word("who") {
                 purpose.who = self.names()?;
+            } else if self.eat_word("open") {
+                self.word("for")?;
+                let span = self.span();
+                let Tok::Int(hours) = *self.peek() else {
+                    return Err(self.expected("the number of hours"));
+                };
+                self.pos += 1;
+                self.word("hours")?;
+                purpose.open = Some((hours, span));
             } else if self.eat_word("to") {
                 purpose
                     .to
                     .push(self.ident("a destination, for example log")?);
             } else {
-                return Err(self.expected("reason, basis, uses, who or to"));
+                return Err(self.expected("reason, basis, uses, who, open or to"));
             }
         }
         Ok(purpose)

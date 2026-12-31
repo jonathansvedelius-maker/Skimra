@@ -104,6 +104,8 @@ Whoever runs the app adds people with `skimra user`. With `roles Member, Board i
 
 `skimra user app.skim log` shows who was added, changed role, got a new link or was removed in the last 90 days, when, and by whom. It is kept by itself, only whoever runs the app can read it, and it goes by itself.
 
+A purpose can say `open for 1 hours`. Its screens then show why they are there and a button, and nothing else until somebody presses it. They close by themselves, and the same log says who opened what, when and until when, but not what was read.
+
 People can log in with an account that they already have, at Microsoft, Google or anybody else with OpenID Connect: `skimra run app.skim --login login.json`. [docs/complete.md](docs/complete.md#1-logging-in-with-an-account-that-people-already-have) shows the file and [docs/api.md](docs/api.md#signing-in-through-an-issuer) the details. The address to register there is your own followed by `/openid/callback`.
 
 ## Files, and other systems
@@ -183,7 +185,7 @@ node tests/bench-people.mjs
 - A history of steps shows the latest 50, starts empty for records that are older than it, and goes with the record. Where people have no accounts it says the role, not who.
 - In a waiting line, your number tells how many are ahead of you. A line of 5,000 records takes about 0.3 seconds to count.
 - Without `roles` there is no login, and everyone on the computer can open the app.
-- Who has read what is not recorded.
+- Who has read what is not recorded, only who has opened a purpose that says `open for`. When it closes, what somebody was typing on its screens and had not sent is lost.
 - Encryption protects a database or a copy that ends up in the wrong hands, not a computer that does. The server has to open the values to show them, so whoever has both files can read everything.
 - Not encrypted: what is `public`, fields that nobody types in, which records belong together, how many there are and how long their texts are, and the names of users.
 - A search, filter or sorting by a protected field opens it in every record the first time after a start. With 100,000 records that takes a few seconds, and then no longer.

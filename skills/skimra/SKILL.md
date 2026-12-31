@@ -273,6 +273,7 @@ screen Cleanup who Admin { ... }
 - It may have forms, so that anyone can send a record in. Protected fields need `screen SignUp for Contact who anyone`, and the page then shows the reason. The data cannot ask them to choose a record, and a rule that looks at other records may only read open fields (E074).
 - For sign-ups, collect into data of its own and let a role move each on with `add` and `remove`.
 - Never add a role to `who` just to get rid of an error. Ask.
+- For what is sensitive and seldom needed, write `open for 1 hours` (1 to 12) in its purpose. Its screens then show only the reason and a button. Whoever presses it gets in for that long, and `skimra user app.skim log` says who opened what and when. Nobody has to approve or close anything. Put what is needed all day in another purpose. It does not go with `space` or `who anyone` (E215). Never remove it or make it longer to get rid of an error. Ask.
 - Users are added with `skimra user <file> add <name> <role>`, not in the code. For a substitute or a consultant add `--days 14`: the role ends by itself.
 - `roles Member, Board invites Member, Board` gives Board a page People, made by Skimra: add an account and copy its link, change a role, remove, and give a new link to somebody who has never been in. Only accounts with the roles that are named, and never their own. A forgotten password is for `skimra user reset`. Ask before you add it or widen it. Not with `space` (E191).
 

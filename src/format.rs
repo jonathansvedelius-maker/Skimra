@@ -44,7 +44,7 @@ const INNER_STARTERS: &[&str] = &[
     "create", "question", "history", "places", "image", "file",
 ];
 
-const PURPOSE_STARTERS: &[&str] = &["reason", "basis", "uses", "who", "to"];
+const PURPOSE_STARTERS: &[&str] = &["reason", "basis", "uses", "who", "open", "to"];
 
 #[derive(Clone, Copy, PartialEq)]
 enum BlockKind {

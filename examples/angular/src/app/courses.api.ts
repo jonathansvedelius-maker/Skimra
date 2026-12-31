@@ -110,6 +110,23 @@ export interface SkimraMe {
   /** Null when the app has no terms. */
   terms: SkimraTerms | null;
   contract?: string;
+  /** Apis that this person has to open before they give anything. Show the reason beside the button. */
+  closed: SkimraClosed[];
+  /** Those that are open now, and until when. */
+  open: SkimraOpen[];
+}
+
+export interface SkimraClosed {
+  name: string;
+  purpose: string;
+  reason: string;
+  hours: number;
+}
+
+export interface SkimraOpen {
+  name: string;
+  purpose: string;
+  until: string;
 }
 
 export class SkimraError extends Error {
@@ -665,6 +682,14 @@ export class SkimraClient {
     }
   }
 
+  /**
+   * Opens a purpose for this person, for the hours that `me` said. Only for a button that the person presses
+   * after reading the reason. That it was opened is written down. Nothing happens when it is open already.
+   */
+  async openPurpose(purpose: string): Promise<void> {
+    await this.post("/open", { purpose, contract: CONTRACT });
+  }
+
   async me(options?: { signal?: AbortSignal }): Promise<SkimraMe> {
     const init: RequestInit = {
       method: "GET",
@@ -687,6 +712,8 @@ export class SkimraClient {
     const me: SkimraMe = {
       user: this.parseUser(obj["user"]),
       terms: this.parseTerms(obj["terms"]),
+      closed: (obj["closed"] as SkimraClosed[] | undefined) ?? [],
+      open: (obj["open"] as SkimraOpen[] | undefined) ?? [],
     };
     if (contract !== undefined) {
       me.contract = contract;

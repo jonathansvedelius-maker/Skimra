@@ -50,13 +50,56 @@ impl<'a> Checker<'a> {
                     Some(_) => {}
                 }
             }
+            self.opening(purpose);
             self.contract.purposes.push(ir::Purpose {
                 name: purpose.name.text.clone(),
                 reason: purpose.reason.clone(),
                 basis: purpose.basis.clone(),
                 who: texts(&purpose.who),
+                open: purpose
+                    .open
+                    .and_then(|(hours, _)| u32::try_from(hours).ok()),
                 ..ir::Purpose::default()
             });
+        }
+    }
+
+    /// Whoever opens a purpose has to be somebody, and what is opened closes by itself.
+    fn opening(&mut self, purpose: &Purpose) {
+        let Some((hours, span)) = purpose.open else {
+            return;
+        };
+        if !(1..=12).contains(&hours) {
+            self.error(
+                "E214",
+                span,
+                "A purpose can be open for 1 to 12 hours, which is how long a login lasts.",
+                "Write for example open for 1 hours. Whoever needs it longer opens it again.",
+            );
+        }
+        // In a space people share a code, so nobody could be named in the log.
+        if self.tree.roles.is_empty() || self.tree.space.is_some() {
+            self.error(
+                "E215",
+                span,
+                "Only somebody with an account can open a purpose, and this app has no accounts.",
+                "Remove open, or use roles without space.",
+            );
+        }
+        let anyone = self.tree.screens.iter().find(|s| {
+            let named = s.purpose.as_ref();
+            s.anyone.is_some() && named.is_some_and(|n| n.text == purpose.name.text)
+        });
+        if let Some(screen) = anyone {
+            self.error(
+                "E215",
+                span,
+                format!(
+                    "{} is for anyone, and somebody without an account cannot open a purpose.",
+                    screen.name.text
+                ),
+                "Give the screen a purpose of its own, without open.",
+            );
         }
     }
 

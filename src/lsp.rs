@@ -762,6 +762,9 @@ impl Analysis {
                     let roles: Vec<&str> = p.who.iter().map(|r| r.text.as_str()).collect();
                     lines.push(format!("Who: {}", roles.join(", ")));
                 }
+                if let Some((hours, _)) = p.open {
+                    lines.push(format!("Opened for {hours} hours at a time"));
+                }
                 Some(lines.join("\n\n"))
             }
             Target::Func(name) => {
