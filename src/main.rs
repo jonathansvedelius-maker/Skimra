@@ -36,7 +36,7 @@ const HELP: &str = "Skimra 0.1
                                                show rights or compare with a file or HEAD
   skimra diff <file> [--from <old file>] [--only \"screen Open\"]
                                                show how much changed, against git without --from
-  skimra user <file> list | add <name> <role> | role <name> <role> | reset <name> | remove <name>
+  skimra user <file> list | log | add <name> <role> | role <name> <role> | reset <name> | remove <name>
                                                manage who can log in
   skimra person <file> <name>                  write all that is stored about somebody to a file
   skimra spaces <file> list [<copy>] | code <id> [<role>] | remove <id> | restore <id> <copy>

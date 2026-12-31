@@ -262,3 +262,35 @@ test("another website and a program with a token cannot use the page, and an app
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
+
+test("who was given what is kept for whoever runs the app, with who did it, and for 90 days", () =>
+  running(CLUB, async (at) => {
+    await club(at);
+    const said = () => at.user("log").trim().split("\n").map((line) => line.replace(/^\d{4}-\d\d-\d\d \d\d:\d\d  /, ""));
+    const before = said();
+    assert.equal(before.length, 4);
+    assert.equal(before[0], "anna was added as Member, by whoever runs the app");
+    const { code } = await ask(at, "carl", { do: "add", name: "eva", role: "Member" });
+    await ask(at, "carl", { do: "link", name: "eva" });
+    await ask(at, "carl", { do: "role", name: "eva", role: "Leader" });
+    // Nothing is new, or was refused.
+    await ask(at, "carl", { do: "role", name: "eva", role: "Leader" });
+    assert.equal((await ask(at, "lena", { do: "remove", name: "carl" })).status, 403);
+    assert.equal((await ask(at, "carl", { do: "add", name: "eva", role: "Member" })).status, 409);
+    await ask(at, "carl", { do: "remove", name: "eva" });
+    at.user("role", "anna", "Board");
+    assert.deepEqual(said().slice(4), [
+      "eva was added as Member, by carl",
+      "eva, Member, got a new link to log in with, by carl",
+      "eva went from Member to Leader, by carl",
+      "eva was removed, and had been Leader, by carl",
+      "anna went from Member to Board, by whoever runs the app",
+    ]);
+    // It is not for the page, and has no codes in it.
+    assert.ok(!JSON.stringify(await at.view("carl")).includes("whoever runs the app"));
+    const db = new DatabaseSync(at.file.replace(/skim$/, "db"), { timeout: 5000 });
+    assert.ok(!JSON.stringify(db.prepare("SELECT * FROM _given").all()).includes(code));
+    db.prepare("UPDATE _given SET at = ? WHERE name <> 'anna'").run(Date.now() - 91 * 24 * 60 * 60 * 1000);
+    db.close();
+    assert.deepEqual(said().map((line) => line.split(" ")[0]), ["anna", "anna"]);
+  }));

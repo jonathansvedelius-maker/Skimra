@@ -113,6 +113,13 @@ test("skimra person writes what is stored about one person, and nothing of other
     assert.equal((await post("/act", { action: 0, id: 2, version }, ann)).status, 204);
     assert.equal((await post("/act", { action: 0, id: 1, version }, bo)).status, 204);
 
+    // What was given to an earlier account with the same name is not hers.
+    const given = new DatabaseSync(join(folder, "app.db"), { timeout: 5000 });
+    const remember = given.prepare("INSERT INTO _given VALUES (?, ?, ?, 'added', ?, NULL, NULL, NULL)");
+    remember.run(Date.now(), given.prepare("SELECT id FROM _people WHERE name = 'ann'").get().id, "ann", "Staff");
+    remember.run(Date.now(), 999, "ann", "Earlier");
+    given.close();
+
     const run = skimra("person", file, "Ann");
     assert.ok(run.ok, run.text);
     // Nothing of it on the screen.
@@ -123,6 +130,7 @@ test("skimra person writes what is stored about one person, and nothing of other
     const told = JSON.parse(readFileSync(join(folder, name), "utf8"));
     assert.equal(told.account.name, "ann");
     assert.equal(told.account.role, "Staff");
+    assert.deepEqual(told.permissions.map(({ what, role, by }) => [what, role, by]), [["added", "Staff", "whoever runs the app"]]);
     assert.deepEqual(told.records.map((record) => `${record.data} ${record.record}`).sort(), ["Client 1", "Memo 1", "Report 1", "Report 2", "Task 1", "Task 3", "Visit 1"]);
     // Theirs only because of what it points to.
     const visit = told.records.find((record) => record.data === "Visit");

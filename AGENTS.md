@@ -58,7 +58,7 @@ A file goes through these in order. `src/lib.rs` shows the whole chain.
 | `receipts.mjs` | Receipt codes: which record one leads to, and what may be seen and changed with it |
 | `steps.mjs`, `line.mjs` | Which steps a Choice may take and their history, and who has a place. Whatever changes a record must keep both: see `nextTurn` in `server.mjs` |
 | `secret.mjs` | Encryption of protected values |
-| `backup.mjs`, `users.mjs`, `redact.mjs` | Copies, the user commands, and personal data in logs |
+| `backup.mjs`, `users.mjs`, `redact.mjs` | Copies, the user commands with the log of permissions that `accounts.mjs` keeps, and personal data in logs |
 | `trial.mjs`, `trial-command.mjs`, `trial-clock.mjs` | `skimra test`: the steps, the command, and what moves the clock of the app it runs. They are not among the files of an app, and a clock must never be movable anywhere else |
 | `client.js` | The page. The server sends the screens as JSON over SSE, `kinds` draws each type of element, and `parts` decides what belongs under which heading |
 | `words.js` | Skimra's own texts, in English and Swedish |

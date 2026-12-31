@@ -935,6 +935,7 @@ transaction. A new role, a new link and removal end the sessions, the open
 streams and unused links of the account. A link is in one answer only. At
 most 60 accounts an hour are added this way. A request with a token is
 refused, and does not get the list. Without `invites` only `skimra user` manages accounts.
+Both write who was given what in a log that no screen can show.
 
 A space requires roles and names a data type and creator role. Its
 front page creates a separate store with one root record. At least one
