@@ -381,6 +381,7 @@ test("somebody signs up by the public link, and the organiser lets them in", asy
   assert.equal(await page.run(`document.querySelector(".foot").checkVisibility()`), false);
   await go("Schedule", "Pass");
   assert.equal(await page.run(`document.querySelector(".foot").checkVisibility()`), true);
+  assert.equal(await page.run(`document.getElementById("made").innerText`), "Gjord med Skimra");
   await go("Register", "Arrangören godkänner anmälan");
   assert.ok(!JSON.stringify(await shown("")).includes("Eva"));
 

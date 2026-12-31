@@ -1225,6 +1225,10 @@ function drawFoot() {
   }
   box.hidden = !wanted;
   if (wanted) drawTerms(box);
+  // It opens beside the app, so nothing that is half written is lost.
+  const made = document.getElementById("made");
+  setText(made.firstChild, say("Made with Skimra"));
+  made.hidden = false;
 }
 
 function mailField() {

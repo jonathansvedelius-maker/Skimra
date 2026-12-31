@@ -85,13 +85,14 @@
     padding: 0;
     display: grid;
     grid-template-columns: 264px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     align-content: stretch;
   }
   #page:has(> nav[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  main { width: 100%; max-width: 960px; padding: 24px 32px 80px; gap: 24px; align-content: start; }
-  nav { grid-row: 1 / span 2; }
+  main { width: 100%; max-width: 960px; padding: 24px 32px 48px; gap: 24px; align-content: start; }
+  nav { grid-row: 1 / span 3; }
   .foot { grid-column: -2 / -1; max-width: 960px; margin: 0; padding: 0 32px 32px; }
+  .made { grid-column: -2 / -1; margin: 0; padding: 0 32px 24px; }
 
   nav {
     flex-direction: column;
@@ -205,6 +206,7 @@
     form { gap: 16px; justify-items: stretch; }
     h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
     input { min-height: 48px; }
+    & ~ .made { justify-self: center; }
   }
 }
 
@@ -212,7 +214,7 @@
   max-width: 1088px;
   justify-self: center;
   padding-bottom: 24px;
-  & + .foot { max-width: 1088px; width: 100%; justify-self: center; }
+  & ~ :is(.foot, .made) { max-width: 1088px; width: 100%; justify-self: center; }
   .part:first-child { align-content: start; gap: 12px; }
   h1 { text-wrap: balance; }
   .part:first-child p { font-size: 1.125rem; max-width: 48ch; }
@@ -244,10 +246,11 @@
     .menu:not([hidden]) { display: block; }
     #page, #page:has(> nav[hidden]) { grid-template-columns: minmax(0, 1fr); align-content: start; }
     nav:not(.open) { display: none; }
-    main { padding: 16px 16px 80px; gap: 16px; }
+    main { padding: 16px 16px 48px; gap: 16px; }
     #page { grid-template-rows: none; }
     nav { grid-row: auto; }
     .foot { padding: 0 16px 24px; }
+    .made { padding: 0 16px 16px; }
     main[data-screen^="sign-in"] { width: calc(100% - 32px); margin: 16px; padding: 20px; }
     h1 { font-size: 1.75rem; }
     h2 { font-size: 1.25rem; }

@@ -4,6 +4,7 @@ const sv = {
   "Choose a file for {name}.": "Välj en fil för {name}.",
   "Invalid file for {name}. Check the format and the limit of {max} MB.": "Ogiltig fil för {name}. Kontrollera formatet och gränsen på {max} MB.",
   "Remove the file": "Ta bort filen",
+  "Made with Skimra": "Gjord med Skimra",
   "Yes": "Ja",
   "No": "Nej",
   "Too large": "För stort",

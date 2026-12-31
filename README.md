@@ -231,5 +231,6 @@ node tests/bench-people.mjs
 [Apache 2.0](LICENSE). You may use, change, sell and pass on Skimra, if the licence and the [notice](NOTICE) go along.
 
 - **An app that you write in Skimra is yours.** Choose any licence for your `.skim` file, or none. The files that Skimra puts beside it in `.skimra` stay under Apache 2.0, and the licence is among them.
+- **Every app has the line "Made with Skimra" at the end of the page**, with a link here. A page of your own does not get it. The licence allows you to take it away, but please keep it: it is how others find Skimra.
 - The licence does not give the right to use the names Skimra and Aquilora, or their logos, as your own. You may pass on the logo files as a part of Skimra, and say that something is made with it.
 - The font Geist has [a licence of its own](runtime/geist-OFL.txt).
