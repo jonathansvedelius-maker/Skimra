@@ -11,11 +11,29 @@ export const MADE = [
   { name: "waiting", type: "Int" },
 ];
 
-// SQL for both, about the record `r`.
-export function counted(data, find) {
+// Every record with how many stand before it, worked out for all of them at once. Read instead of the table when a
+// line is long: counting for each record takes 5,000 times 5,000 looks. The name has a space, so no field can have it.
+const BEFORE = quoted("stand before");
+export function ranked(data) {
+  const each = data.places.each.map(quoted).join(", ");
+  const over = `(${each && `PARTITION BY ${each} `}ORDER BY _turn)`;
+  return `(SELECT *, SUM(_turn > 0) OVER ${over} - (_turn > 0) AS ${BEFORE} FROM main.${data.table})`;
+}
+
+// How long the longest line is. Below this, counting for each record is as fast or faster.
+export const LONG = 200;
+export function longest(statement, data) {
+  // The last turn is never less than how many there are, and costs nothing to look at.
+  if (statement(last(data)).get().turn <= LONG) return 0;
+  const each = data.places.each.map(quoted).join(", ");
+  return statement(`SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT COUNT(*) AS n FROM ${data.table} WHERE _turn > 0${each && ` GROUP BY ${each}`})`).get().n;
+}
+
+// SQL for both, about the record `r`. `all` is when `r` is from `ranked`.
+export function counted(data, find, all = false) {
   const { limit, each, open } = data.places;
   const same = each.map((name) => ` AND o.${quoted(name)} = r.${quoted(name)}`).join("");
-  const before = `(SELECT COUNT(*) FROM main.${data.table} AS o WHERE o._turn > 0 AND o._turn < r._turn${same})`;
+  const before = all ? `r.${BEFORE}` : `(SELECT COUNT(*) FROM main.${data.table} AS o WHERE o._turn > 0 AND o._turn < r._turn${same})`;
   const room = Array.isArray(limit) ? `COALESCE(${leadsTo(data, limit, "r", find)}, 0)` : limit;
   const known = Array.isArray(limit) ? maySeeAlong(data, limit, find) : "";
   return [

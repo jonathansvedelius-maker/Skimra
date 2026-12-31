@@ -183,7 +183,7 @@ node tests/bench-people.mjs
 - Everyone with the same role sees the same records, unless the data says whose they are with `seen by` ([how](docs/ownership.md)). If the owner is a Text and not a `Person`, a new user with the same name as a removed one sees the old records.
 - Someone who signed up without an account gets a receipt code only if the data says `receipt may ...`. A lost code cannot be shown again, and nobody can make a new one: whoever runs the app has to change or remove the record. Whoever gets hold of the code can do the same as the person. Each receipt works 60 times an hour, and 100 wrong codes an hour are taken from one place. The receipt does not show a place in a waiting line.
 - A history of steps shows the latest 50, starts empty for records that are older than it, and goes with the record. Where people have no accounts it says the role, not who.
-- In a waiting line, your number tells how many are ahead of you. A line of 5,000 records takes about 0.3 seconds to count.
+- In a waiting line, your number tells how many are ahead of you. A page that shows a line of 5,000 records takes about 0.01 seconds.
 - Without `roles` there is no login, and everyone on the computer can open the app.
 - Who has read what is not recorded, only who has opened a purpose that says `open for`. When it closes, what somebody was typing on its screens and had not sent is lost.
 - Encryption protects a database or a copy that ends up in the wrong hands, not a computer that does. The server has to open the values to show them, so whoever has both files can read everything.

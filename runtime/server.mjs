@@ -9,7 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { AccountError, openAccounts } from "./accounts.mjs";
 import { age, copy, folderFor, prune } from "./backup.mjs";
 import { deleteRemoved, removedFromApp, sweep } from "./keep.mjs";
-import { counted, firstTurn, lineUp, MADE, nextTurn } from "./line.mjs";
+import { counted, firstTurn, lineUp, LONG, longest, MADE, nextTurn, ranked } from "./line.mjs";
 import { mayChange, maySee, ownView, sees, seesAll } from "./owners.mjs";
 import { changePeople, invitable, reachable } from "./people.mjs";
 import { changeable as mayAlter, openReceipts, sent, TABLES } from "./receipts.mjs";
@@ -426,14 +426,15 @@ const rt = {
       return divRoundBig(total, BigInt(values.length));
     }
     const filter = query.where ? ` WHERE ${query.where}` : "";
+    const from = sourceOfMany(data, `${field === null ? "" : quoted(field)}${filter}`);
     if (kind === "count") {
-      const { answer } = statement(`SELECT COUNT(*) AS answer FROM ${source(data)}${filter}`).get(...query.params);
+      const { answer } = statement(`SELECT COUNT(*) AS answer FROM ${from}${filter}`).get(...query.params);
       return rt.int(answer);
     }
     const col = quoted(field);
     if (kind === "sum") {
       try {
-        const { answer } = statement(`SELECT CAST(SUM(${col}) AS TEXT) AS answer FROM ${source(data)}${filter}`).get(
+        const { answer } = statement(`SELECT CAST(SUM(${col}) AS TEXT) AS answer FROM ${from}${filter}`).get(
           ...query.params,
         );
         if (answer === null) return 0;
@@ -448,11 +449,11 @@ const rt = {
     if (kind === "least" || kind === "most") {
       const fn = kind === "least" ? "MIN" : "MAX";
       const target = date ? `CASE WHEN ${col} != '' THEN ${col} END` : col;
-      const { answer } = statement(`SELECT ${fn}(${target}) AS answer FROM ${source(data)}${filter}`).get(...query.params);
+      const { answer } = statement(`SELECT ${fn}(${target}) AS answer FROM ${from}${filter}`).get(...query.params);
       return answer === null ? other() : answer;
     }
     try {
-      const { s, n } = statement(`SELECT CAST(SUM(${col}) AS TEXT) AS s, COUNT(*) AS n FROM ${source(data)}${filter}`).get(
+      const { s, n } = statement(`SELECT CAST(SUM(${col}) AS TEXT) AS s, COUNT(*) AS n FROM ${from}${filter}`).get(
         ...query.params,
       );
       if (!n || s === null) return other();
@@ -475,7 +476,20 @@ const rt = {
 };
 
 // Where records are read from: everything, or what the person may see.
-const source = (data) => (seesAll(data, current) && (current.whole || !data.guarded) ? data.open : data.own);
+const source = (data) => (seesEverything(data) ? data.open : data.own);
+const seesEverything = (data) => (seesAll(data, current) && (current.whole || !data.guarded));
+
+// For a question about many records. `used` is the columns and the filters in it. Both ways give the same answer, so
+// how long the lines are may be a second old.
+const lines = new WeakMap();
+function sourceOfMany(data, used) {
+  if (!data.places || !MADE.some(({ name }) => used.includes(quoted(name)))) return source(data);
+  if (!lines.has(db)) lines.set(db, new Map());
+  const known = lines.get(db);
+  if (!(known.get(data.name)?.until > performance.now())) known.set(data.name, { n: longest(statement, data), until: performance.now() + 1000 });
+  if (known.get(data.name).n <= LONG) return source(data);
+  return seesEverything(data) ? data.openRanked : data.ownRanked;
+}
 
 // Names come from the compiler and hold only letters, digits and underscores.
 const quoted = (name) => `"${name}"`;
@@ -523,6 +537,9 @@ function prepare(next) {
     data.own = quoted(`own_${data.name}`);
     // What is read goes through a view where the protected values are open. What is written does not.
     data.open = data.places || data.fields.some((field) => field.sealed) ? quoted(`open_${data.name}`) : data.table;
+    // The same two when a line is long. A space in the name, so that no other data has it.
+    data.openRanked = quoted(`open line ${data.name}`);
+    data.ownRanked = quoted(`own line ${data.name}`);
     data.hasBool = data.readable.some((f) => f.type === "Bool");
     data.allCols = columnsOf(data.readable);
     data.empty = Object.freeze({ _id: 0, ...Object.fromEntries(data.readable.map((f) => [f.name, EMPTY[f.type]])) });
@@ -575,9 +592,18 @@ function reseal(data, find) {
   if (data.seen || data.guarded) {
     db.exec(`DROP VIEW IF EXISTS temp.${data.own}`);
     db.exec(`CREATE TEMP VIEW ${data.own} AS ${ownView(data, values, made, find)}`);
+    if (made.length) {
+      db.exec(`DROP VIEW IF EXISTS temp.${data.ownRanked}`);
+      db.exec(`CREATE TEMP VIEW ${data.ownRanked} AS ${ownView(data, values, counted(data, find, true), find, ranked(data))}`);
+    }
   }
   if (data.open === data.table) return;
   const opened = values.map((value, index) => `${value} AS ${columns[index]}`);
+  if (made.length) {
+    const all = counted(data, find, true).map(({ name, sql }) => `${sql} AS ${quoted(name)}`);
+    db.exec(`DROP VIEW IF EXISTS temp.${data.openRanked}`);
+    db.exec(`CREATE TEMP VIEW ${data.openRanked} AS SELECT _id, ${[...opened, ...all].join(", ")} FROM ${ranked(data)} AS r`);
+  }
   for (const { name, sql } of made) opened.push(`${sql} AS ${quoted(name)}`);
   if (made.length) opened.push("r._turn AS _turn");
   db.exec(`DROP VIEW IF EXISTS temp.${data.open}`);
@@ -838,7 +864,7 @@ function rows(data, { where, params, test, columns, order }, limit, seek = null)
     const deciding = [...new Set([...order.map((by) => by.field), ...(seek?.columns ?? [])])];
     if ((byText || seek) && limit !== null && test === null && fields.length > deciding.length) {
       const wanted = deciding.map((name) => `, ${quoted(name)} AS ${quoted(name)}`).join("");
-      let thin = statement(`SELECT _id${wanted} FROM ${source(data)}${filter}${orderSql}`).all(...params);
+      let thin = statement(`SELECT _id${wanted} FROM ${sourceOfMany(data, wanted + filter + orderSql)}${filter}${orderSql}`).all(...params);
       if (seek) thin = thin.filter(seek.fits);
       const winners = byText ? topK(thin, order, limit) : thin.slice(0, limit);
       if (!winners.length) return finish([]);
@@ -856,7 +882,7 @@ function rows(data, { where, params, test, columns, order }, limit, seek = null)
     const all = limit === null || test !== null || byText || seek;
     const cols = columns ? columnsOf(fields) : data.allCols;
     const found = statement(
-      `SELECT ${cols} FROM ${source(data)}${filter}${orderSql}${all ? "" : ` LIMIT ${limit}`}`,
+      `SELECT ${cols} FROM ${sourceOfMany(data, cols + filter + orderSql)}${filter}${orderSql}${all ? "" : ` LIMIT ${limit}`}`,
     ).all(...params);
     const hasBool = columns ? fields.some((f) => f.type === "Bool") : data.hasBool;
     let items = hasBool ? found.map((row) => record(fields, row)) : found;

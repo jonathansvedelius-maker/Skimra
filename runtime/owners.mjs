@@ -35,8 +35,9 @@ export function maySeeAlong(data, path, find) {
 }
 
 // `values` is the SQL that opens each field. A field that is public is there for everybody. When nothing is, the
-// record is not there at all. `made` is what is worked out for each record, with SQL of its own.
-export function ownView(data, values, made, find) {
+// record is not there at all. `made` is what is worked out for each record, with SQL of its own. `from` is what the
+// records are read from, when it is not the table itself.
+export function ownView(data, values, made, find, from = `main.${data.table}`) {
   const all = !data.seen;
   const sees = all ? "1" : `sees(${[`'${data.name}'`, "r._id", ...people(data, data.seen, find)].join(", ")})`;
   const some = all || data.fields.some((field) => field.open);
@@ -49,7 +50,7 @@ export function ownView(data, values, made, find) {
     const tests = [open || !some || all ? "" : sees, known].filter(Boolean).join(" AND ");
     columns.push(`${tests ? `CASE WHEN ${tests} THEN ${sql} ELSE 0 END` : sql} AS ${quoted(name)}`);
   }
-  return `SELECT r._id AS _id, ${columns.join(", ")} FROM main.${data.table} AS r${some ? "" : ` WHERE ${sees}`}`;
+  return `SELECT r._id AS _id, ${columns.join(", ")} FROM ${from} AS r${some ? "" : ` WHERE ${sees}`}`;
 }
 
 const named = (audience, { user }) => Boolean(user) && audience.roles.includes(user.role);

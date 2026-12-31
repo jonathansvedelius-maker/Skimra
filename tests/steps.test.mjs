@@ -265,6 +265,50 @@ test("without the compiler, the server still keeps the number of places from tho
     assert.deepEqual(await lines("bo"), ["No 0", "No 0"]);
   }));
 
+// Copies the first record until there are so many. They stand in the line in the order they were made.
+async function many(at, source, count) {
+  const db = new DatabaseSync(at.file.replace(/skim$/, "db"));
+  const { name } = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('data_Entry', 'data_Booking')").get();
+  const columns = db.prepare(`PRAGMA table_info("${name}")`).all().map((c) => `"${c.name}"`).filter((c) => c !== '"_id"');
+  const values = columns.map((c) => (c === '"_turn"' ? "0" : c)).join(", ");
+  const copy = db.prepare(`INSERT INTO "${name}" (${columns.join(", ")}) SELECT ${values} FROM "${name}" ORDER BY _id LIMIT 1`);
+  db.exec("BEGIN");
+  for (let n = db.prepare(`SELECT COUNT(*) AS n FROM "${name}"`).get().n; n < count; n++) copy.run();
+  db.exec("COMMIT");
+  db.close();
+  await at.restart(source);
+}
+
+test("a long line gives the same numbers as a short one, also to somebody who may not see all of it", () =>
+  running(TABLE, async (at) => {
+    for (const [name, role] of [["ada", "Guest"], ["ben", "Guest"], ["sam", "Staff"]]) await at.add(name, role);
+    assert.equal(await at.create("ada", "Booking", { people: "2" }), "");
+    await many(at, TABLE, 450);
+    assert.equal(await at.create("ben", "Booking", { people: "2" }), "");
+    const lines = async (name, screen) => (await nodesOf(at, name, screen)).filter((n) => n.kind === "text").map((n) => n.value);
+    const all = await lines("sam", "All");
+    assert.deepEqual(all.slice(0, 4), ["1 of 451", "ada Yes 0", "ada No 1", "ada No 2"]);
+    assert.deepEqual(await lines("ben", "Mine"), ["2", "No 450"]);
+    // The first leaves, and everybody moves up at once.
+    assert.equal(await press(at, "sam", "All", "Leave", 0), "");
+    assert.deepEqual(await lines("ben", "Mine"), ["2", "No 449"]);
+    assert.ok(!(await at.page("ben")).includes("ada"));
+  }));
+
+test("without the compiler, a long line does not tell the number of places either", () =>
+  running(HIDDEN, async (at) => {
+    for (const [name, role] of [["anna", "Member"], ["bo", "Member"]]) await at.add(name, role);
+    assert.equal(await at.create("anna", "Course", { title: "Pottery", seats: "3" }), "");
+    assert.equal(await at.create("anna", "Entry", { course: "1" }), "");
+    await many(at, HIDDEN, 300);
+    const own = `(it) => (rt.get("Course", it["course"])["owner"] === rt.self())`;
+    await at.bypass((code) => swap(code, own, "null"));
+    const lines = async (name) => (await nodesOf(at, name, "T")).filter((n) => / \d+$/.test(n.value)).map((n) => n.value);
+    // The newest are shown first.
+    assert.deepEqual((await lines("anna")).slice(0, 2), ["No 297", "No 296"]);
+    assert.deepEqual([...new Set(await lines("bo"))], ["No 0"]);
+  }));
+
 const TWICE = `app Twice
 roles Staff
 data Row { n: public Int }
