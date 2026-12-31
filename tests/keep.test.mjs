@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -20,6 +20,12 @@ const SOON = `data:text/javascript,${encodeURIComponent(`
         const from = "function saveSpace(from, to) {";
         if (!source.includes(from)) throw new Error("Spaces are copied in another way.");
         return { ...loaded, source: source.replace(from, from + 'if (from.includes(process.env.UNCOPIED)) throw new Error("disk full");') };
+      }
+      if (url.endsWith("/runtime/backup.mjs") && process.env.SLOW) {
+        const source = String(loaded.source);
+        const from = "function save(db, path, main) {";
+        if (!source.includes(from)) throw new Error("The database is copied in another way.");
+        return { ...loaded, source: source.replace(from, from + "if (workerData || globalThis.saved) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.SLOW)); globalThis.saved = true;") };
       }
       if (!url.endsWith("/runtime/server.mjs")) return loaded;
       const source = String(loaded.source);
@@ -47,10 +53,11 @@ function code(at, source) {
 }
 
 // The app's own server, with `settings` as `skimra run` gives them.
-// `uncopied` is a space that the disk has no room for a copy of.
-async function serve(at, source, { uncopied = "", ...settings } = {}) {
+// `uncopied` is a space that the disk has no room for a copy of, and `slow` how long the daily copy of one file takes,
+// which is not the one that is made at the start.
+async function serve(at, source, { uncopied = "", slow = "", ...settings } = {}) {
   const made = code(at, source);
-  const child = spawn(process.execPath, ["--import", SOON, join(root, "runtime", "server.mjs"), join(at, "app.db"), "0", "quiet", JSON.stringify(settings)], { env: { ...process.env, UNCOPIED: uncopied } });
+  const child = spawn(process.execPath, ["--import", SOON, join(root, "runtime", "server.mjs"), join(at, "app.db"), "0", "quiet", JSON.stringify(settings)], { env: { ...process.env, UNCOPIED: uncopied, SLOW: slow } });
   let output = "";
   child.stderr.on("data", (data) => (output += data));
   const url = await new Promise((resolve, reject) => {
@@ -423,6 +430,103 @@ screen S who Boss { form Note list Cup { text name } list Note { text t${shown} 
     await until(() => !kept(made[0]), "it to go when there is a copy");
   } finally {
     await running.stop();
+    clean(at);
+  }
+});
+
+// Makes the copies older than a day, so that the next hour makes another.
+const older = (at) => {
+  const old = new Date(Date.now() - 2 * 86_400_000);
+  for (const name of copiesIn(at)) utimesSync(join(at, "backups", name), old, old);
+};
+const copiesIn = (at) => readdirSync(join(at, "backups")).filter((name) => !name.includes(".half"));
+const halves = (at) => readdirSync(join(at, "backups")).filter((name) => name.includes(".half"));
+const RUN = { address: "https://app.example.test" };
+
+test("the app answers while the daily copy is made, and what is over goes when it is done", async () => {
+  const at = folder();
+  const app = await serve(at, STAYS, { ...RUN, slow: "3000" });
+  try {
+    // Left by a server that was stopped halfway, and one that may still be made.
+    writeFileSync(join(at, "backups", "app-2020-01-01T000000.db.half"), "");
+    writeFileSync(join(at, "backups", "other-2020-01-01T000000.db.half"), "");
+    const [first] = copiesIn(at);
+    // A copy is named after the second it was made.
+    await new Promise((next) => setTimeout(next, 1100));
+    older(at);
+    const making = () => halves(at).some((name) => !name.includes("2020")) || copiesIn(at).length > 1;
+    const started = Date.now();
+    // Nothing is in the folder until the wait is over, so this is before the copy is read.
+    await rest();
+    open(at, (db) => db.prepare("INSERT INTO data_Stay (guest, left) VALUES ('ZEBRACOPY', ?)").run(ago(31)));
+    assert.ok(!making(), "the copy was not slow");
+    const asked = Date.now();
+    await loaded(app.url);
+    assert.ok(Date.now() - asked < 700, "the app waited for the copy");
+    await rest();
+    if (Date.now() - started < 2600) assert.equal(count(at, "data_Stay"), 1, "it was removed while the copy was made");
+    await until(() => copiesIn(at).length === 2, "the copy");
+    await until(() => count(at, "data_Stay") === 0, "what is over to go");
+    assert.ok(!bytes(at).includes("ZEBRACOPY"), "it is still in the file");
+    await until(() => !halves(at).some((name) => name.startsWith("app-2020")), "what was left halfway to go");
+    assert.deepEqual(halves(at), ["other-2020-01-01T000000.db.half"]);
+    const made = new DatabaseSync(join(at, "backups", copiesIn(at).find((name) => name !== first)), { readOnly: true });
+    assert.equal(made.prepare("SELECT COUNT(*) AS n FROM data_Stay").get().n, 1);
+    made.close();
+    // One is enough for a day.
+    await rest();
+    assert.equal(copiesIn(at).length, 2);
+    assert.doesNotMatch(app.output(), /could not|No backup|not removed/);
+  } finally {
+    await app.stop();
+    clean(at);
+  }
+});
+
+test("a space that is removed while the daily copy is made does not come back, and the others are copied", async () => {
+  const at = folder();
+  const source = `app A
+roles Boss
+space Cup who anyone as Boss keep 30 days
+data Cup { name: public Text }
+screen S who Boss { list Cup { text name } }`;
+  const made = [];
+  let app = await serve(at, source);
+  try {
+    for (const name of ["One", "Two"]) {
+      const answer = await fetch(`${app.url}/new`, { method: "POST", headers: { origin: app.url }, body: JSON.stringify({ values: { name } }) });
+      made.push((await answer.json()).id);
+    }
+    await app.stop();
+    app = await serve(at, source, { ...RUN, slow: "700" });
+    await new Promise((next) => setTimeout(next, 1100));
+    const [first] = copiesIn(at);
+    older(at);
+    await until(() => halves(at).length, "the copy to begin");
+    // Too old, so the next hour removes it.
+    open(at, (db) => db.prepare("UPDATE _spaces SET changed = 0 WHERE id = ?").run(made[1]));
+    await until(() => copiesIn(at).length === 2, "the copy");
+    const files = readdirSync(join(at, "backups", copiesIn(at).find((name) => name !== first)));
+    assert.ok(files.includes("app.db") && files.includes(`${made[0]}.db`), files.join());
+    await until(() => !existsSync(join(at, "app.spaces", `${made[1]}.db`)), "the space to go");
+    assert.doesNotMatch(app.output(), /not in the copy|No backup/);
+  } finally {
+    await app.stop();
+    clean(at);
+  }
+});
+
+test("a daily copy that fails is told, and the app goes on", async () => {
+  const at = folder();
+  const app = await serve(at, STAYS, { ...RUN, backups: join(at, "backups") });
+  try {
+    // A file stands where the folder was.
+    clean(join(at, "backups"));
+    writeFileSync(join(at, "backups"), "");
+    await until(() => app.output().includes("No backup was made"), "it to be told");
+    await loaded(app.url);
+  } finally {
+    await app.stop();
     clean(at);
   }
 });
