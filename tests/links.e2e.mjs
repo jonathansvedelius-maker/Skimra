@@ -57,6 +57,19 @@ test("a value becomes a number to call, an address to write to or a search, and 
   ]);
 });
 
+test("every app says that it is made with Skimra, under the page and beside the app", async () => {
+  const made = (code) => page.run(`((link) => ${code})(document.querySelector("#made a"))`);
+  assert.equal(await made("link.checkVisibility() && link.innerText"), "Made with Skimra");
+  assert.deepEqual(await made("[link.href, link.target, link.rel]"), ["https://github.com/jonathansvedelius-maker/Skimra", "_blank", "noreferrer"]);
+  assert.ok(await made(`link.getBoundingClientRect().top >= document.querySelector("main").getBoundingClientRect().bottom`));
+  assert.ok(await made("link.getBoundingClientRect().height >= 44"), "easy to press");
+  await made("link.scrollIntoView()");
+  for (const [name, width] of [["made-with", 1100], ["made-with-phone", 390]]) await page.shot(name, width);
+  await page.send("Emulation.setEmulatedMedia", { media: "print" });
+  assert.equal(await made("link.checkVisibility()"), false);
+  await page.send("Emulation.setEmulatedMedia", { media: "" });
+});
+
 test("print leaves out what cannot be used on paper, and one row can be printed alone", async () => {
   // Headless has no print dialog, so the call is counted and the paper is looked at instead.
   await page.run("window.printed = 0; window.print = () => window.printed++");
