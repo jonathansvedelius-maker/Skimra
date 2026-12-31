@@ -9,6 +9,7 @@ data Pet {
   vetPhone: Text
   mealsToday: Int = 0
   walked: Bool = false
+  keep until removed "The vet has to be reached for as long as they have the pet"
 }
 
 data Supply {

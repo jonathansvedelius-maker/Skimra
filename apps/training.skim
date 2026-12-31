@@ -8,6 +8,7 @@ data Athlete {
   name: Text
   came: Int = 0
   missed: Int = 0
+  keep until removed "They are reached for as long as they train here"
 }
 
 data Practice {

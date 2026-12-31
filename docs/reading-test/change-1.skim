@@ -16,7 +16,7 @@ data Child "Barn" {
   phone "Telefon till vårdnadshavare": Text
   health "Hälsa och allergier": optional Text
   seen by team.trainer, Office
-  changed by team.trainer, Office
+  changed by team.trainer, Office keep 365 days
 }
 
 purpose Training {

@@ -10,6 +10,7 @@ data Goal {
   paused: personal Bool = false
   unique name "You already have a savings goal with that name."
   check target >= 100 and target <= 10000000 "Target must be between 100 and 10000000."
+  keep until removed "Saving goes on until they have what they wanted"
 }
 
 data Deposit {
@@ -18,6 +19,7 @@ data Deposit {
   amount: Int
   note: optional Text
   check amount >= 1 and amount <= 1000000 "Deposit must be between 1 and 1000000."
+  keep until removed "The sum is wrong if a deposit goes before the goal"
 }
 
 purpose PersonalSavings {

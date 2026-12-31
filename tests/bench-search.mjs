@@ -8,7 +8,7 @@ const count = Number(process.argv[2] ?? 5000);
 const RUNS = 25;
 const app = (mark, more) => `app Bench
 roles Staff
-data Member { name: ${mark}Text phone: ${mark}Text email: ${mark}Text note: ${mark}Text }
+data Member { name: ${mark}Text phone: ${mark}Text email: ${mark}Text note: ${mark}Text keep 90 days }
 ${mark ? "" : 'purpose Contact { reason "Reach the members" uses Member.name, Member.phone, Member.email, Member.note who Staff }'}
 screen Members ${mark ? "who Staff" : "for Contact"} { form Member ${more} export Member { name, phone, email, note } }`;
 const list = (order) => `list Member search name, phone ${order} { text name text phone text email text note }`;

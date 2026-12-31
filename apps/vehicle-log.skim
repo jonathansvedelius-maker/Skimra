@@ -7,12 +7,14 @@ data Trip {
   driver: Text
   startKm: Int
   endKm: Int
+  keep 1095 days
 }
 
 data Fault {
   vehicle: Text
   symptom: Text
   repaired: Bool = false
+  keep 1095 days
 }
 
 purpose Mileage {

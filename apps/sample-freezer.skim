@@ -10,6 +10,7 @@ data Donor {
   scope "Consent covers": Choice("This study only", "Future research")
   withdrawn: personal Bool = false
   unique code "This donor code is already used."
+  keep 3650 days
 }
 
 data Sample {
@@ -22,6 +23,7 @@ data Sample {
   unique rack, position "That position is occupied."
   check position >= 1 and position <= 81 "A rack has positions 1 to 81."
   check thawed <= 3 "A sample may only be thawed three times."
+  keep until removed "The tube is in the freezer until it is destroyed"
 }
 
 purpose Consent {

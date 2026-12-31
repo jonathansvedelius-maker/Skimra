@@ -12,6 +12,7 @@ data Household {
   until "Registered until": Date
   unique number "This ticket number is already used."
   check members >= 1 "A household has at least one person."
+  keep until removed "Intake asks before a household that may come back is removed"
 }
 
 data Visit as visit {
@@ -20,6 +21,7 @@ data Visit as visit {
   check day <= today "A visit cannot be in the future."
   check day <= household.until "The registration had ended that day."
   check count(Visit where household == visit.household and day > visit.day - 7 and day < visit.day + 7) <= 1 "This household has had a bag within seven days."
+  keep 365 days
 }
 
 data Shelf {
@@ -43,6 +45,13 @@ purpose Serve {
   who Volunteer
 }
 
+purpose Clear {
+  reason "Remove households whose registration has ended"
+  basis "Agreement with the household"
+  uses Household.number, Household.until, Visit.household
+  who Intake
+}
+
 screen Registrations for Admit {
   heading "Households"
   form Household "Register household"
@@ -50,6 +59,14 @@ screen Registrations for Admit {
     text "{number}: {contact}"
     text "{members} people, registered until {until}"
     button "Renew" asks until, members
+  }
+}
+
+screen Ended for Clear {
+  heading "Ended registrations"
+  list Household where until < today by until empty "No registration has ended." {
+    text "{number} ended {until}"
+    button "Remove household" { remove }
   }
 }
 

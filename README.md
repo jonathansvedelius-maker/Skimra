@@ -106,7 +106,7 @@ People can log in with an account that they already have, at Microsoft, Google o
 
 ## Files, and other systems
 
-- `keep 90 days` in a `data` removes its records in time, by itself.
+- `keep 90 days` in a `data` removes its records in time, by itself. Data with protected fields has to say how long it is kept. Where no time can be set, `keep until removed "why"` says why somebody has to remove it.
 - A field can be an `Image` (JPEG, PNG or WebP) or a `File` (also PDF), at most 10 MB each. They are encrypted in the database with the rest, and are in the copies. Where a picture was taken is removed. The page makes large photos smaller before it sends them. One account can keep 100 MB, visitors without an account 500 MB together, and one database 1 GB. In an app with `space` a file can be 2 MB, and the event holds about 10 MB in all.
 - An app can send values to another system, such as payroll or a mail service. The receiver and what it gets are in the `.skim` file, the address and the secrets in `connections.json` for `--connect`. [docs/receivers.md](docs/receivers.md) shows how, and what to do when a delivery fails: `skimra sent app.skim`.
 

@@ -8,6 +8,7 @@ data Apiary {
   landowner_contact: optional Text
   unique site "That apiary site is already registered."
   check capacity >= 1 and capacity <= 100 "Capacity must be between 1 and 100 hives."
+  keep until removed "The landowner has to be reached while there are hives"
 }
 
 data Hive as h {
@@ -29,6 +30,7 @@ data Inspection {
   note: optional Text
   check mite_drop >= 0 and mite_drop <= 500 "Mite drop must be between 0 and 500."
   check supers >= 0 and supers <= 10 "Honey supers must be between 0 and 10."
+  keep 1825 days after inspected_on
 }
 
 purpose ApiaryCare {

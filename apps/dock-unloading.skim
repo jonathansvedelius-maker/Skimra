@@ -7,6 +7,7 @@ data Bay {
   capacity "Pallet spaces": Int
   unique code "Bay already registered."
   check capacity > 0 "Enter a positive capacity."
+  keep until removed "The bay is used for as long as the dock has it"
 }
 
 data Truck as load {
@@ -17,6 +18,7 @@ data Truck as load {
   check pallets > 0 "Enter the number of pallets."
   check departed or count(Truck where trailer == load.trailer and not departed) <= 1 "Trailer already on site."
   check sum(Truck.pallets where bay == load.bay and not departed) <= bay.capacity "Too few pallet spaces."
+  keep 90 days
 }
 
 purpose DockUnloadingWork {
@@ -30,6 +32,7 @@ screen Yard for DockUnloadingWork {
   form Bay "Add bay"
   list Bay as dock by code {
     text "{code}: {capacity - sum(Truck.pallets where bay == dock and not departed)} spaces free"
+    button "Remove bay" { remove }
   }
   form Truck "Assign trailer"
   list Truck where not departed empty "Yard clear." {

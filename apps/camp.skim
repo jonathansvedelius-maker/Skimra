@@ -11,6 +11,7 @@ data Camper {
   allergy: Text
   arrived: Bool = false
   served: Bool = false
+  keep 90 days
 }
 
 purpose Safety {

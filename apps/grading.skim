@@ -11,6 +11,7 @@ data Result {
   maximum: public Int
   bonus: Int = 0
   released: Bool = false
+  keep 1095 days
 }
 
 purpose Mark {

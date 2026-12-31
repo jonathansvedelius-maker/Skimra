@@ -21,6 +21,7 @@ data RecordLoan as loan {
   returned: personal Bool = false
   check return_by > lent_on "Return date must be after the lent date."
   check count(RecordLoan where record == loan.record and not returned) <= 1 "This record is already lent out."
+  keep 365 days after return_by
 }
 
 purpose FriendLoans {

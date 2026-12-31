@@ -8,6 +8,7 @@ data Invoice {
   balance: Int
   reminders: Int = 0
   settled: Bool = false
+  keep 2555 days
 }
 
 purpose Collect {

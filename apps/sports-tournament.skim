@@ -9,6 +9,7 @@ data Team {
   coach: Text
   phone: Text
   unique name "This team is already entered."
+  keep 365 days
 }
 
 data Match {

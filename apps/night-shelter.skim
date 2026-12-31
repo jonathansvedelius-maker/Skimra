@@ -19,6 +19,7 @@ data Stay {
   left: personal Bool = false
   unique bed, night "That bed is taken that night."
   unique guest, night "The guest already has a bed that night."
+  keep 30 days after night
 }
 
 purpose Shelter {

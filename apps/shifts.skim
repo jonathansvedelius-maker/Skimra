@@ -20,6 +20,7 @@ data Signup "Anmälningar" as mine {
   changed by Board
   receipt may change shift, phone and cancel
   check count(Signup where shift == mine.shift) <= 2 "Passet är fullt. Välj ett annat."
+  keep 365 days
 }
 
 purpose Staffing {

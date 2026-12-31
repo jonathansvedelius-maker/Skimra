@@ -29,6 +29,7 @@ data Signup {
   seen by owner, Leader
   changed by owner, Leader
   check children < 10 "Bring fewer than ten children."
+  keep 90 days
 }
 data Request {
   name: Text
@@ -36,6 +37,7 @@ data Request {
   seen by Leader
   changed by Leader
   receipt may change phone and cancel
+  keep 90 days
 }
 purpose Mine { reason "Let people handle their own signup" uses Signup.name, Signup.phone, Signup.children, Signup.extra, Signup.owner, Signup.trip, Signup.state who Guest }
 purpose Lead { reason "Know who comes" uses Signup.name, Signup.owner, Signup.phone, Signup.children, Signup.extra, Signup.trip, Signup.state, Request.name, Request.phone who Leader }
@@ -444,7 +446,7 @@ test("the page that Skimra serves says nothing about a missing api", () =>
 // The other lock: the server does not trust that the check has done its work.
 const NOTES = `app Notes
 roles Guest
-data Note { body: Text owner: Person = me seen by owner changed by owner }
+data Note { body: Text owner: Person = me seen by owner changed by owner keep 90 days }
 data Sign { title: public Text changed by Guest }
 purpose Mine { reason "Let people keep their own notes" uses Note.body, Note.owner who Guest }
 api Notes for Mine {

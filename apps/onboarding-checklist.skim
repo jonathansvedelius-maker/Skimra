@@ -8,6 +8,7 @@ data Starter {
   accountReady: Bool = false
   tourDone: Bool = false
   trained: Bool = false
+  keep 365 days
 }
 
 purpose Induction {

@@ -9,6 +9,7 @@ data Exchange {
   secondShift: Text
   agreed: Bool = false
   approved: Bool = false
+  keep 180 days
 }
 
 purpose Consent {

@@ -90,6 +90,7 @@ roles Organiser
 
 data Guest {
   number: Text
+  keep 90 days
 }
 
 purpose Contact {
@@ -111,6 +112,7 @@ screen Seats who anyone {
 data Item {
   secret: Text
   unused: Text
+  keep 90 days
 }
 purpose Show {
   reason "Show secret"

@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { click, close, file, has, open, page, pause, post, view } from "./browser.mjs";
 
 const app = (heading) => `app Members
-data Member { name: Text phone: Text gone: Bool = false }
+data Member { name: Text phone: Text gone: Bool = false keep 90 days }
 purpose Contact { reason "Reach the members" uses Member.name, Member.phone }
 screen All for Contact {
   heading "${heading}"

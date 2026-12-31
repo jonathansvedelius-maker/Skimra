@@ -28,6 +28,7 @@ data Bid {
   day: public Date
   seen by Buyer, Seller
   changed by Seller
+  keep 90 days
 }
 
 purpose Sales {
@@ -235,7 +236,7 @@ fn aggregates_and_new_operations_keep_protection_and_ownership() {
     assert!(
         codes(
             r#"app A
-data Bid { amount: Decimal(2) }
+data Bid { amount: Decimal(2) keep 90 days }
 purpose P { reason "Collect bids from people" uses Bid.amount }
 screen In for P { form Bid }
 screen Out { text most(Bid.amount) else 0.00 }"#
@@ -246,7 +247,7 @@ screen Out { text most(Bid.amount) else 0.00 }"#
     assert!(
         codes(
             r#"app A
-data Bid { amount: Decimal(2) }
+data Bid { amount: Decimal(2) keep 90 days }
 purpose P { reason "Collect bids from people" uses Bid.amount }
 screen S for P {
   form Bid
@@ -259,7 +260,7 @@ screen S for P {
     assert!(
         codes(
             r#"app A
-data Bid { amount: Decimal(2) }
+data Bid { amount: Decimal(2) keep 90 days }
 data Summary { best: Decimal(2) = 0.00 }
 purpose P { reason "Collect bids from people" uses Bid.amount }
 screen S for P {
@@ -276,7 +277,7 @@ screen S for P {
     assert!(
         codes(
             r#"app A
-data Item { name: Text price: Decimal(2) }
+data Item { name: Text price: Decimal(2) keep 90 days }
 purpose P { reason "Keep item prices and names" uses Item.name, Item.price }
 fn show_len(n: Int) -> Int { return n }
 screen S for P {
@@ -297,6 +298,7 @@ data Bid {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 purpose P { reason "Let members see their bids" uses Bid.amount, Bid.owner who Member, Board }
 screen S for P {
@@ -316,6 +318,7 @@ data Bid {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 data BoardNote {
   top: Decimal(2) = 0.00
@@ -337,7 +340,7 @@ screen S for P {
     assert!(
         codes(
             r#"app A
-data Bid { note: Text amount: public Decimal(2) }
+data Bid { note: Text amount: public Decimal(2) keep 90 days }
 purpose P { reason "Review notes on bids" uses Bid.note }
 screen Work for P {
   form Bid
@@ -354,7 +357,7 @@ screen Open { text average(Bid.amount) else 0.00 }"#
         codes(
             r#"app A
 data Bid { amount: public Decimal(2) }
-data Secret { floor: Decimal(2) }
+data Secret { floor: Decimal(2) keep 90 days }
 purpose P { reason "Keep secret floor values" uses Secret.floor }
 screen In for P { form Bid form Secret }
 screen Out { list Secret { text most(Bid.amount) else floor } }"#
@@ -372,6 +375,7 @@ data Secret {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 purpose P { reason "View own secret floors" uses Secret.floor, Secret.owner who Member, Board }
 screen S for P {
@@ -387,7 +391,7 @@ screen S for P {
         codes(
             r#"app A
 data Bid { amount: public Decimal(2) }
-data Secret { floor: Decimal(2) flag: Bool = false }
+data Secret { floor: Decimal(2) flag: Bool = false keep 90 days }
 purpose P { reason "Review secret floors" uses Secret.floor }
 screen S for P {
   form Bid
@@ -412,6 +416,7 @@ data Secret {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 data Shared {
   noted: Bool = false
@@ -437,7 +442,7 @@ screen S for P {
         codes(
             r#"app A
 data Bid { amount: public Decimal(2) }
-data Secret { floor: Decimal(2) copy: Decimal(2) = 0.00 }
+data Secret { floor: Decimal(2) copy: Decimal(2) = 0.00 keep 90 days }
 purpose P { reason "Review secret floors" uses Secret.floor }
 screen S for P {
   form Bid
@@ -460,11 +465,13 @@ data Secret {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 data Shared {
   val: personal Decimal(2) = 0.00
   seen by Member, Board
   changed by Member, Board
+  keep 90 days
 }
 purpose P { reason "Review secret floors" uses Secret.floor, Secret.owner, Shared.val who Member, Board }
 screen S for P {

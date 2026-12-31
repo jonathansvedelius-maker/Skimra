@@ -16,5 +16,7 @@
   ["press", "Accessions", "Telephone", "Lend out"],
   ["see", "Accessions", "Telephone | Given by | Britt Moe | Out on loan"],
   ["press", "Accessions", "Telephone", "Returned"],
-  ["see", "Accessions", "Put on display | Lend out"]
+  ["see", "Accessions", "Put on display | Lend out"],
+  ["press", "Accessions", "Telephone", "Remove piece"],
+  ["not", "Accessions", "Britt Moe"]
 ]

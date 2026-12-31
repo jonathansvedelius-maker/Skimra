@@ -31,6 +31,7 @@ data Sale as s {
   sold_by: Text = me
   check quantity >= 1 and quantity <= 50 "Quantity per sale must be between 1 and 50."
   check sum(Sale.quantity where product == s.product) <= s.product.batch_stock "Not enough stock left for this product."
+  keep 2555 days
 }
 
 purpose StallCounter {

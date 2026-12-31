@@ -229,9 +229,21 @@ fn records(program: &ir::Program) -> String {
     for data in &program.data {
         let kept = match &data.keep {
             Some(keep) => match &keep.after {
-                Some(after) => format!("{} days after {after}", keep.days),
+                Some(after) => {
+                    let waits = data.fields.iter().any(|f| f.name == *after && f.optional);
+                    let empty = if waits {
+                        ", and for as long as that is empty"
+                    } else {
+                        ""
+                    };
+                    format!("{} days after {after}{empty}", keep.days)
+                }
                 None => format!("{} days after it is made", keep.days),
             },
+            None if data.stays.is_some() => {
+                let why = data.stays.as_deref().unwrap_or_default();
+                format!("until somebody removes it: {}", plain(why))
+            }
             None if program.space.is_some() => "as long as the space".into(),
             None => "nothing says how long".into(),
         };
@@ -359,6 +371,7 @@ roles Organiser, Driver
 data Guest {
   name: public Text
   number: Text
+  keep 90 days
 }
 
 purpose Contact {
@@ -405,6 +418,7 @@ roles Organiser, Driver
 data Guest {
   name: public Text
   number: Text
+  keep 90 days
 }
 
 purpose Contact {

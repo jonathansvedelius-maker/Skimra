@@ -16,6 +16,7 @@ data Question {
   asker: Text
   question: Text
   answered: Bool = false
+  keep 120 days
 }
 
 purpose Help {

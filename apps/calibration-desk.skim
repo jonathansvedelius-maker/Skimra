@@ -7,6 +7,7 @@ data Gauge {
   tolerance "Maximum error in microns": Int
   unique serial "Instrument already listed."
   check tolerance >= 0 "Tolerance cannot be negative."
+  keep until removed "The gauge is checked for as long as it is in use"
 }
 
 data Reading as sample {
@@ -18,6 +19,7 @@ data Reading as sample {
   check taken <= today "Do not enter future results."
   // why: Add zero to outer dates here and in the list to avoid missing SQL parameters.
   check count(Reading where gauge == sample.gauge and taken > (sample.taken + 0)) == 0 "Enter readings in date order."
+  keep 1825 days after taken
 }
 
 purpose CalibrationDeskWork {
@@ -32,6 +34,7 @@ screen Lab for CalibrationDeskWork {
   list Gauge as tool {
     text "{serial} · ±{tolerance} microns"
     if count(Reading where gauge == tool) == 0 { text "Awaiting inspection" }
+    button "Remove gauge" { remove }
   }
   form Reading "File reading"
   heading "Latest results"

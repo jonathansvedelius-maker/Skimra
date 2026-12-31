@@ -10,6 +10,7 @@ data Chore {
   assignedTo: Text
   points: Int = 1
   done: Bool = false
+  keep 90 days
 }
 
 data Reward {

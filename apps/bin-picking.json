@@ -8,5 +8,8 @@
   ["press", "Picking", "J1", "Confirm pick"],
   ["see", "Picking", "5 on hand", "0 available to reserve"],
   ["press", "Picking", "J2", "Release reservation"],
-  ["see", "Picking", "5 available to reserve", "Pick list clear."]
+  ["see", "Picking", "5 available to reserve", "Pick list clear."],
+  ["add", "Bin", {"code": "C1 Bolts", "opening": "3"}],
+  ["press", "Picking", "C1 Bolts", "Remove bin"],
+  ["not", "Picking", "C1 Bolts"]
 ]

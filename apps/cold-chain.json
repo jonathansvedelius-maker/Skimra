@@ -7,5 +7,8 @@
   ["press", "Intake", "L1", "Reject lot"],
   ["add", "Batch", {"lot": "L2", "product": "Milk", "temperature": "6"}],
   ["press", "Intake", "L2", "Put away"],
-  ["see", "Intake", "L1 · 7 °C · Rejected", "L2 · 6 °C · Stored", "No lots waiting."]
+  ["see", "Intake", "L1 · 7 °C · Rejected", "L2 · 6 °C · Stored", "No lots waiting."],
+  ["add", "Product", {"label": "Cream", "low": "1", "high": "5"}],
+  ["press", "Intake", "Cream", "Remove product"],
+  ["not", "Intake", "Cream"]
 ]

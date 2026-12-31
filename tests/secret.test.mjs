@@ -19,6 +19,7 @@ data P {
   level: ${mark}Choice("Lowest", "Highest")
   member: ${mark}Bool
   unique name "The name is taken."
+  keep 90 days
 }
 ${mark ? "" : 'purpose W { reason "Needed for testing" uses P.name, P.born, P.pay, P.level, P.member }'}
 screen S ${mark ? "" : "for W "}{

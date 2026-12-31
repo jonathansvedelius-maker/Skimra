@@ -27,6 +27,7 @@ data Signup {
   name: Text
   phone: Text
   owner: Text = me
+  keep 90 days
 }
 
 purpose Mine {
@@ -87,6 +88,7 @@ data Fault {
   }
   seen by owner, Leader
   changed by Leader
+  keep 90 days
 }
 
 purpose Follow {

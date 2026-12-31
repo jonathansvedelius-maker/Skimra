@@ -10,6 +10,7 @@ data Client {
   door "Door code": Text
   care "Care plan": Text
   unique name, address "This client is already registered."
+  keep until removed "Care goes on for as long as they need it"
 }
 
 data Visit {
@@ -22,6 +23,7 @@ data Visit {
   unique client, day, time "The client already has a visit then."
   unique carer, day, time "The carer is already booked then."
   check day >= today or done "Plan visits from today on."
+  keep 730 days after day
 }
 
 purpose Schedule {
@@ -44,6 +46,7 @@ screen Planning for Schedule {
   list Client by name empty "No clients." {
     text "{name}, {address}"
     button "Update plan" asks door, care
+    button "Remove client" { remove }
   }
   form Visit "Plan visit"
   list Visit by day empty "No visits planned." {

@@ -8,6 +8,7 @@ data Permit {
   work: Text
   site: Text
   status: Text = "Filed"
+  keep 1825 days
 }
 
 purpose Filing {

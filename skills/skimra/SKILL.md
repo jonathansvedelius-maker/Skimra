@@ -27,6 +27,7 @@ data Ticket {
   name: Text
   count: Int = 1
   done: Bool = false
+  keep 365 days
 }
 
 purpose Contact {
@@ -91,6 +92,7 @@ data Loan as loan {
   returned: Bool = false
   unique book, back "This book is already booked that day."
   check back > today "Choose a day after today."
+  keep 365 days
 }
 ```
 
@@ -108,6 +110,30 @@ data Loan as loan {
 - `unique` and `check` always end with the message people see. They run when the record itself is saved, in every form and button. A rule that reads another record is not tested when that other record changes: `check amount <= product.stock` says nothing when the stock is lowered later.
 - `as loan` names the record, for rules that look at other records of the same kind. The record that is saved is counted too. This stops two loans of one tool that share a day, in `data Loan as loan`: `check count(Loan where tool == loan.tool and starts <= loan.ends and ends >= loan.starts) <= 1 "Taken those days."`
 
+## How long it is kept
+
+```skimra
+data Visit {
+  guest: Text
+  left: optional Date = none
+  keep 30 days after left
+}
+
+data Member {
+  name: Text
+  keep until removed "They are a member until they leave"
+}
+```
+
+- Every `data` with a protected field, or with `steps` in an app with `roles`, needs a `keep` line, last in it (P050). It is asked for when nothing else is wrong. Not in an app with `space`, where all of it goes with the space (E213), and not when every field is `public`.
+- Ask how long it is needed, and suggest a time. If nobody can answer, choose a short one that fits the reason, and say which you chose. Never write a long time or `until removed` just to get rid of P050.
+- Prefer a number of days: then nobody has to clean up. `keep 90 days` counts from when the record was made, and `keep 365 days after ended` from the Date in `ended`. An empty date keeps the record, so an optional one needs a button that sets it or removes the record (E212).
+- `keep until removed "why"` is for what lasts for no known time, such as a member, a room or an allergy that must not disappear by itself. It needs a real reason (E024) and a button with `remove` that can really be reached (E212). `receipt may cancel` is not enough, since a code can be lost. Whoever approves the app reads the reason.
+- The server removes what is over by itself, with history and receipts. Adding or shortening `keep` removes what is already over at the next start. Say so before it is run on real data. Backups keep it for up to 14 days more.
+- A record that others link to waits until they are gone (E212 when that can never end). When the link itself is protected, whoever sees the record notices that it waits (P018). Let a role that may see both remove it, with `until removed`. If no role may see both, stop and ask the owner: there is no form that keeps the secret.
+- That a record is gone tells something. A protected date or link counts like the filter of `remove … where` (P007, P032), and one that `seen by` keeps from somebody who can notice the removal is stopped too (P018). Count from when the record was made instead, or use `until removed`. Never add to `uses` for it without asking.
+- More days, or `until removed` instead of days, is MORE in the comparison. A field taken away from the app is deleted by `skimra run`.
+
 ## Steps and places
 
 ```skimra
@@ -121,6 +147,7 @@ data Entry {
   seen by owner, Office
   changed by Office
   places course.seats for each course where status != "Cancelled"
+  keep 365 days
 }
 ```
 
@@ -258,10 +285,10 @@ data Fault {
   owner: Person = me
   seen by owner, Board
   changed by Board
+  keep 365 days
 }
 ```
 
-- `keep 90 days` in a `data` removes each record that long after it was made, and `keep 365 days after ended` after the Date in `ended` (empty keeps it). The server does it, with history and receipts. A record that others link to waits (E212 when that can never end). A protected date or link counts like the filter of `remove … where` (P007, P032), and one that `seen by` keeps from somebody who can notice the removal is stopped too (P018). Longer is MORE in the comparison. A field taken away from the app is deleted by `skimra run`.
 - `Person` is somebody with an account. Use it for owners, never a Text with `me`. It is shown as the name, and needs `roles` without a `space` (E090).
 - `seen by` and `changed by` take roles and ways to a Person, like `team.leader`. Everybody in `changed by` must also be in `seen by` (E093).
 - When one data has any of this, every data with protected fields needs `seen by` (E091). Without `changed by`, nobody may change or remove the records.
@@ -278,6 +305,7 @@ data Signup {
   name: Text
   phone: Text
   receipt may change day, phone and cancel
+  keep 90 days
 }
 ```
 

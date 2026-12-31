@@ -23,7 +23,7 @@ test("a leak is stopped, the previous version stays and the draft survives", asy
   await type("title", "Half typed");
   await page.run(`document.querySelector('input[data-field="title"]').focus()`);
   writeFileSync(file, example.replace('"Done: " + title', "name"));
-  await page.until(`document.querySelector("#errors").innerText.includes("Line 22, P001")`);
+  await page.until(`document.querySelector("#errors").innerText.includes("Line 23, P001")`);
   assert.ok(await page.run(has("Broken lamp")));
   await page.shot("error-desktop", 1280);
   await page.shot("error-mobile", 390);

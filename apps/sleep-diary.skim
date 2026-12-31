@@ -21,6 +21,7 @@ data SleepEntry {
   unique night "You already logged sleep for that night."
   check hours_slept >= 0 and hours_slept <= 18 "Hours slept must be between 0 and 18."
   check wakeups >= 0 and wakeups <= 20 "Wakeups must be between 0 and 20."
+  keep 730 days after night
 }
 
 purpose SleepHealth {

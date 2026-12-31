@@ -12,6 +12,7 @@ data Participant {
   withdrawn: personal Bool = false
   unique code "This study code is already used."
   check signed <= today "Consent cannot be signed in the future."
+  keep 3650 days
 }
 
 data Measurement {
@@ -22,6 +23,7 @@ data Measurement {
   check sleep >= 0 and sleep <= 24 "Enter between 0 and 24 hours."
   check day >= participant.signed and day <= today "Only measure after consent, and not in the future."
   check not participant.withdrawn "The participant has withdrawn."
+  keep 3650 days
 }
 
 purpose Enrol {

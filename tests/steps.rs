@@ -21,6 +21,7 @@ data Case {{
   title: Text owner: Person = me ready: public Bool = false
   state: Choice("New", "Open", "Done", "No") = "New" steps {{ {steps} }}
   seen by owner, Staff changed by Staff
+  keep 90 days
 }}
 purpose W {{ reason "Needed for testing" uses Case.title, Case.owner, Case.state.person who Staff }}
 purpose M {{ reason "Follow your own case" uses Case.title, Case.owner who Guest }}
@@ -162,12 +163,13 @@ screen S { form Case list Case { text title history state with person button "B"
 fn entries(line: &str, inside: &str) -> String {
     format!(
         r#"app A roles Guest, Staff
-data Course {{ name: public Text seats: public Int code: Text seen by Staff changed by Staff }}
+data Course {{ name: public Text seats: public Int code: Text seen by Staff changed by Staff keep 90 days }}
 data Entry {{
   course: public Course wish: Text gone: public Bool = false sick: personal Bool = false
   owner: Person = me friend: optional Person = none kind: public Choice("a", "b")
   seen by owner, Staff changed by Staff
   {line}
+  keep 90 days
 }}
 purpose W {{ reason "Needed for testing" uses Course.code, Entry.wish, Entry.sick, Entry.owner, Entry.friend who Staff }}
 purpose M {{ reason "Follow your own entry" uses Entry.wish, Entry.owner, Entry.friend who Guest }}
@@ -267,6 +269,7 @@ data Job {
   }
   place: public Text
   places 3 where state != "Done"
+  keep 90 days
 }
 screen All "Alla" who Guest, Staff {
   form Job
@@ -383,7 +386,7 @@ fn a_line_does_not_open_a_record_that_is_only_for_some() {
     let app = |size: &str, inside: &str| {
         format!(
             r#"app A roles Staff, Boss
-data Item {{ size: {size} owner: Person = me seen by owner, Boss changed by owner, Boss places 2 }}
+data Item {{ size: {size} owner: Person = me seen by owner, Boss changed by owner, Boss places 2 keep 90 days }}
 purpose P {{ reason "Needed for testing" uses Item.size, Item.owner who Staff, Boss }}
 screen S for P {{ form Item list Item where owner == me {{ text size text waiting button "R" {{ remove }} }} }}
 screen T who Staff, Boss {{ {inside} }}"#
@@ -411,7 +414,7 @@ screen T who Staff, Boss {{ {inside} }}"#
 fn tasks(steps: &str, inside: &str) -> String {
     format!(
         r#"app A roles Staff
-data Task {{ title: public Text status: Choice({steps} }} }}
+data Task {{ title: public Text status: Choice({steps} }} keep 90 days }}
 screen Desk who Staff {{ form Task list Task {{ text title text status {inside} }} }}"#
     )
 }
@@ -478,8 +481,8 @@ fn a_line_does_not_tell_about_a_number_that_is_for_others() {
     let app = |seats: &str, screen: &str| {
         format!(
             r#"app A roles Member, Admin
-data Course {{ title: public Text seats: {seats} owner: Person = me seen by owner, Admin changed by Admin }}
-data Entry {{ course: public Course places course.seats for each course }}
+data Course {{ title: public Text seats: {seats} owner: Person = me seen by owner, Admin changed by Admin keep 90 days }}
+data Entry {{ course: public Course places course.seats for each course keep 90 days }}
 purpose P {{ reason "Needed for testing" uses Course.seats, Course.owner who Member, Admin }}
 screen S for P {{ form Course form Entry list Course where owner == me {{ text title text seats }} }}
 screen T {screen} }}"#

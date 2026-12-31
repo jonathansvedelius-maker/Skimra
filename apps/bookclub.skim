@@ -15,6 +15,7 @@ data Evening {
   date: public Text
   host: Text
   address: Text
+  keep 365 days
 }
 
 purpose Hosting {

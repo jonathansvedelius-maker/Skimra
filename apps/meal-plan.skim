@@ -28,6 +28,7 @@ data PlannedMeal {
   note: optional Text
   cooked: Bool = false
   unique day, slot "A meal is already planned for that slot."
+  keep 365 days after day
 }
 
 purpose HouseholdNotes {

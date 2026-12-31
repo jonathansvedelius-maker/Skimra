@@ -16,6 +16,7 @@ data Entry {
   stake: public Int
   points: Int = 0
   paid: Bool = false
+  keep 365 days
 }
 
 purpose PoolStandings {

@@ -70,6 +70,7 @@ data Request {
   phone: Text
   seen by Staff
   receipt may change phone and cancel
+  keep 90 days
 }
 purpose Call { reason "We call you back" uses Request.name, Request.phone who Staff }
 api Ask for Call who anyone { ask: form Request }

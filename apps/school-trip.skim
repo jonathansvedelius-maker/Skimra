@@ -23,6 +23,7 @@ data Reply as reply {
   unique trip, child "There is already an answer for this child."
   check trip.day > today "The trip has already left."
   check count(Reply where trip == reply.trip and answer == "Yes, may go") <= reply.trip.places "The bus is full."
+  keep 365 days
 }
 
 purpose Consent {

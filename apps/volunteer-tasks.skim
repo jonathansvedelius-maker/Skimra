@@ -21,6 +21,7 @@ data Signup as signup {
   unique task, volunteer "You have already taken this task."
   check count(Signup where task == signup.task) <= signup.task.spots "Every spot is taken."
   check hours >= 0 and hours <= 24 "Enter between 0 and 24 hours."
+  keep 365 days
 }
 
 purpose Help {

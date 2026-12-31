@@ -266,6 +266,8 @@ pub struct Data {
     pub changed: Option<Audience>,
     pub receipt: Option<Receipt>,
     pub keep: Option<Keep>,
+    /// Why the records stay until somebody removes them.
+    pub stays: Option<String>,
 }
 
 /// The record is removed `days` after it was made, or after the date in `after`.

@@ -173,7 +173,7 @@ test("stopping the command removes its folder", async () => {
 
 const EVERYDAY = `app Club
 roles Staff, Board
-data Member { name: Text }
+data Member { name: Text keep 90 days }
 purpose Contact { reason "Reach the members" uses Member.name who Staff, Board }
 screen Members for Contact {
   form Member
@@ -403,7 +403,7 @@ test("the example in the skill passes its own steps", async () => {
 
 test("the key of a real app is left alone", async () => {
   // Protected values need a key.
-  const { at } = folder("app Notes\ndata Note { body: Text }\npurpose Care { reason \"Remember what each person needs help with\" basis \"Consent\" uses Note.body }\nscreen Notes for Care { form Note list Note empty \"None.\" { text body } }\n", '[["add", "Note", {"body": "Tea"}], ["see", "Notes", "Tea"]]');
+  const { at } = folder("app Notes\ndata Note { body: Text keep 90 days }\npurpose Care { reason \"Remember what each person needs help with\" basis \"Consent\" uses Note.body }\nscreen Notes for Care { form Note list Note empty \"None.\" { text body } }\n", '[["add", "Note", {"body": "Tea"}], ["see", "Notes", "Tea"]]');
   const { code, err } = await skimra(at).ended;
   assert.equal(code, 0, err);
   assert.ok(!existsSync(realKey));

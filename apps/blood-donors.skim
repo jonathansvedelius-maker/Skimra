@@ -12,6 +12,7 @@ data Donor {
   may_call "May be called when stock is low": Bool
   deferred "Deferred until": personal Date = 2000-01-01
   unique personal_number "This donor card number is already registered."
+  keep until removed "The donor can give again until they ask to be erased"
 }
 
 data Donation {
@@ -20,6 +21,7 @@ data Donation {
   unique donor, given "This donation is already recorded."
   check given <= today "A donation cannot be in the future."
   check donor.deferred <= given "This donor is deferred on that day."
+  keep 3650 days after given
 }
 
 purpose Care {

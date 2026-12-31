@@ -114,6 +114,7 @@ data Case {
   state "Stage": personal Choice("New", "Open", "Done") = "New" steps { "New" to "Open" "Open" to "Done", "New" }
   seen by owner, Staff
   changed by Staff
+  keep 90 days
 }
 purpose Follow { reason "Follow your own case" uses Case.title, Case.owner, Case.state who Guest }
 purpose Handle { reason "Handle the cases" uses Case.title, Case.owner, Case.state, Case.state.person who Staff }
@@ -204,6 +205,7 @@ data Booking {
   seen by owner, Staff
   changed by Staff
   places 1 where not left
+  keep 90 days
 }
 purpose Eat { reason "Know if there is a table" uses Booking.owner who Guest }
 purpose Serve { reason "Seat the guests" uses Booking.owner who Staff }
@@ -241,8 +243,8 @@ test("who leaves the line and comes back is last, and a button sees the line as 
 
 const HIDDEN = `app Hidden
 roles Member, Admin
-data Course { title: public Text seats: Int owner: Person = me seen by owner, Admin changed by Admin }
-data Entry { course: public Course places course.seats for each course }
+data Course { title: public Text seats: Int owner: Person = me seen by owner, Admin changed by Admin keep 90 days }
+data Entry { course: public Course places course.seats for each course keep 90 days }
 purpose P { reason "Needed for testing" uses Course.seats, Course.owner who Member, Admin }
 screen S for P { form Course form Entry list Course where owner == me { text title text seats } }
 screen T for P { list Entry where course.owner == me { text course.title text "{placed} {waiting}" } }`;

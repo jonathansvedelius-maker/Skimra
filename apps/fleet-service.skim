@@ -10,6 +10,7 @@ data Vehicle {
   unique plate "Vehicle already registered."
   check interval > 0 "Enter a positive service interval."
   check baseline >= 0 and distance >= baseline "Reading cannot precede the last service."
+  keep until removed "It is serviced for as long as the fleet has it"
 }
 
 purpose FleetServiceWork {
@@ -27,5 +28,6 @@ screen Garage for FleetServiceWork {
     if distance >= baseline + interval { text "Service due" }
     button "Update reading" asks distance
     button "Serviced at current reading" { baseline = distance }
+    button "Remove vehicle" { remove }
   }
 }

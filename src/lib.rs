@@ -24,6 +24,16 @@ use diag::Diag;
 
 /// The whole chain: text -> syntax tree -> checked intermediate form.
 pub fn compile(source: &str) -> Result<ir::Program, Vec<Diag>> {
+    chain(source, true)
+}
+
+/// An earlier version, only to compare with and never to run. It may be from before protected data had to
+/// say how long it is kept, and the change that says it is one that somebody has to read.
+pub fn compile_earlier(source: &str) -> Result<ir::Program, Vec<Diag>> {
+    chain(source, false)
+}
+
+fn chain(source: &str, ends: bool) -> Result<ir::Program, Vec<Diag>> {
     let lexed = lexer::lex(source).map_err(|d| vec![d])?;
     let mut tree = parser::parse(&lexed.tokens).map_err(|d| vec![d])?;
     let mut diags = slop::comments(&lexed.comments);
@@ -34,6 +44,9 @@ pub fn compile(source: &str) -> Result<ir::Program, Vec<Diag>> {
     // Duplicates can only be judged in a program that is otherwise valid.
     if diags.is_empty() {
         diags.extend(slop::duplicates(&tree, &program));
+    }
+    if ends && diags.is_empty() {
+        diags.extend(check::keep::unsaid(&tree));
     }
     if diags.is_empty() {
         Ok(program)

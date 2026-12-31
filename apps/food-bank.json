@@ -15,5 +15,8 @@
   ["press", "Stock", "Pasta", "Take one"],
   ["stop", "Stock", "Pasta", "Take one", "below empty"],
   ["press", "Stock", "Pasta", "Restock", { "packs": "12" }],
-  ["see", "Stock", "Pasta: 12"]
+  ["see", "Stock", "Pasta: 12"],
+  ["later", "9999-07-01"],
+  ["as", "inga", "Intake"],
+  ["press", "Ended", "17", "Remove household"]
 ]

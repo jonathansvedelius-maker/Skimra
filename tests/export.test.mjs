@@ -9,7 +9,7 @@ const app = (language) => `app Club "The club"
 language "${language}"
 roles Board, Staff
 data Team { title "Team name": public Text }
-data Member { team: public Team name: Text debt: public Int born: public optional Date paid: public Bool gone: Bool = false }
+data Member { team: public Team name: Text debt: public Int born: public optional Date paid: public Bool gone: Bool = false keep 90 days }
 purpose Contact { reason "Reach the members" uses Member.name who Board, Staff }
 purpose Money { reason "Collect the fees" uses Member.name who Board }
 screen Members "All members" for Contact {

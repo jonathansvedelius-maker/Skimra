@@ -98,7 +98,8 @@ data Entry { … ended: Date keep 365 days after ended }
 
 - The record is removed when the time is over, also while nobody uses the app. `after` takes a Date of the record, and without one nothing is removed. `keep 90 days` counts from when it was made.
 - A record that others link to waits until they are gone. `skimra check` says when that can never happen.
-- `skimra contract` says for each data how long it is kept, or that nothing says so. Longer is MORE.
+- Data with a protected field has to say how long it is kept (P050). `keep until removed "why"` is for what no time can be set for: then something in the app has to remove it, and whoever approves reads why. An app with `space` needs neither.
+- `skimra contract` says for each data how long it is kept. Longer is MORE, and so is `until removed` instead of a number of days.
 - `skimra person <app.skim> <name>` writes all that is stored about somebody with an account, for the day they ask.
 - A field that was removed from the app is also removed from the database, when `skimra run` is approved.
 

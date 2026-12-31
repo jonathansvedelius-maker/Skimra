@@ -34,7 +34,7 @@ const EXPECTS_NEXT: &[&str] = &[
 /// Words that continue an ongoing statement or expression rather than starting a new one.
 const CONTINUATION_WORDS: &[&str] = &[
     "and", "or", "has", "else", "where", "by", "down", "empty", "as", "for", "who", "asks", "uses",
-    "keep", "days", "public", "personal", "optional", "invites",
+    "keep", "days", "until", "removed", "public", "personal", "optional", "invites",
 ];
 
 /// Words that start a statement or element inside a block.

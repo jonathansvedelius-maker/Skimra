@@ -8,6 +8,7 @@ data Supplier {
   directLine: Text
   dispatchLine: Text
   preferred: Bool = false
+  keep until removed "They are called for as long as they deliver"
 }
 
 purpose Negotiate {

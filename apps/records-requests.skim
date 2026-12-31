@@ -9,6 +9,7 @@ data Request {
   deadline: Date
   sent: personal Bool = false
   unique reference "Reference already filed."
+  keep 730 days
 }
 
 data Document {
@@ -16,6 +17,7 @@ data Document {
   file_code: Text
   decision: personal Choice("Pending", "Release", "Withhold") = "Pending"
   unique request, file_code "Document already attached."
+  keep 730 days
 }
 
 purpose RecordsRequestsWork {

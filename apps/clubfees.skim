@@ -9,6 +9,7 @@ data Member {
   siblings: Int
   paid: Int = 0
   reminders: Int = 0
+  keep until removed "They pay a fee for as long as they are members"
 }
 
 purpose Collect {
@@ -46,6 +47,7 @@ screen Register for Collect {
     if paid > 0 {
       button "Undo 100" { paid = paid - 100 }
     }
+    button "Remove member" { remove }
   }
 }
 

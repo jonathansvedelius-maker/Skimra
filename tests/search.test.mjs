@@ -7,7 +7,7 @@ import { running } from "./everyday.mjs";
 const CLUB = `app Club
 roles Staff, Board
 data Team { title: public Text }
-data Member { team: public Team name: Text phone: Text born: public Int gone: Bool = false }
+data Member { team: public Team name: Text phone: Text born: public Int gone: Bool = false keep 90 days }
 purpose Contact { reason "Reach the members" uses Member.name, Member.phone who Staff }
 screen Members for Contact {
   heading "{count(Member)} members"

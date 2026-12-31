@@ -10,6 +10,7 @@ data Piece {
   donor: Text
   shown: Bool = false
   loaned: Bool = false
+  keep until removed "The donor is known for as long as the museum has it"
 }
 
 purpose Provenance {
@@ -62,5 +63,6 @@ screen Accessions for Provenance {
       }
       button "Lend out" { loaned = true }
     }
+    button "Remove piece" { remove }
   }
 }

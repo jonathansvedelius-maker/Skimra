@@ -9,5 +9,8 @@
   ["press", "Renewals", "C1", "Extend term", {"expires": "2031-02-01", "notice": "1"}],
   ["see", "Renewals", "2031-01-31"],
   ["press", "Renewals", "C1", "Mark notice sent"],
-  ["see", "Renewals", "Notice sent for C1", "No notices outstanding."]
+  ["see", "Renewals", "Notice sent for C1", "No notices outstanding."],
+  ["add", "Vendor", {"company": "Elm", "notices": "Box 3"}],
+  ["press", "Renewals", "Elm", "Remove vendor"],
+  ["not", "Renewals", "Elm"]
 ]

@@ -10,6 +10,7 @@ data Speaker {
   publish "Agrees to be named in the programme": Bool
   unique email "This speaker is already registered."
   check publish "A speaker must agree to be named before being listed."
+  keep 365 days
 }
 
 data Talk {
@@ -22,6 +23,7 @@ data Talk {
   unique room, slot "The room is taken at that time."
   unique speaker, slot "The speaker is already talking at that time."
   check seats >= 1 "A session needs at least one seat."
+  keep 365 days
 }
 
 data Seat as reserved {
@@ -29,12 +31,14 @@ data Seat as reserved {
   attendee: Text = me
   unique talk, attendee "You already have a seat."
   check count(Seat where talk == reserved.talk) <= reserved.talk.seats "The session is full."
+  keep 365 days
 }
 
 data Lunch {
   diet: Choice("Anything", "Vegetarian", "Vegan", "Gluten free")
   attendee: Text = me
   unique attendee "You have already chosen lunch."
+  keep 365 days
 }
 
 purpose Programme {

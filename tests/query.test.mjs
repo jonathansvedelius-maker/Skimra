@@ -47,7 +47,7 @@ screen S {
 const orders = ["day, n", "day down, n", "late, n down", "late down, title, n", "title, late", "title down, day down", "done, late, n", "done down, title"];
 const sorting = `app Sorting
 fn slow(answer: Bool) -> Bool { return answer }
-data P { title: public Text day: public Date late: public optional Date n: public Int done: public Bool secret: Text }
+data P { title: public Text day: public Date late: public optional Date n: public Int done: public Bool secret: Text keep 90 days }
 purpose W { reason "Needed for testing" uses P.secret }
 screen S for W {
   form P

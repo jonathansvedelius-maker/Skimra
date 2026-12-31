@@ -15,6 +15,7 @@ data Report {
   answer "Answer to you": personal Text = ""
   unique subject "Choose a subject that is not already used."
   check status != "Closed" or answer != "" "Write an answer before closing."
+  keep until removed "A handler decides when nothing more can come of the case"
 }
 
 data Note as note {
@@ -22,6 +23,7 @@ data Note as note {
   finding: Text
   author: Text = me
   check note.report.handler == note.author "Take the case before adding findings."
+  keep 730 days
 }
 
 purpose Tell {
@@ -62,6 +64,10 @@ screen Cases for Investigate {
     button "Start investigation" { status = "Being investigated" }
     button "Answer" asks answer
     button "Close case" { status = "Closed" }
+  }
+  list Report where status == "Closed" empty "No closed cases." {
+    text subject
+    button "Erase report" { remove }
   }
   form Note "Add finding"
   list Note empty "No findings." {

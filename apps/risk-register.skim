@@ -8,6 +8,7 @@ data Risk {
   likelihood: Int
   impact: Int
   treated: personal Bool = false
+  keep until removed "The risk is there until somebody has dealt with it"
 }
 
 purpose Prevention {

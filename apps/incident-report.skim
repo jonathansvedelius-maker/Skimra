@@ -8,6 +8,7 @@ data Incident {
   callback: Text
   urgent: Bool
   contained: Bool = false
+  keep 730 days
 }
 
 purpose Dispatch {

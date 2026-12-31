@@ -12,6 +12,7 @@ data Absence {
   seen: Bool = false
   checked: Bool = false
   valid: Bool = false
+  keep 365 days
 }
 
 purpose Report {

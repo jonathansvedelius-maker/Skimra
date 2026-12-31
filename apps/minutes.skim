@@ -11,6 +11,7 @@ data Item {
   owner: Text
   approved: Bool = false
   done: Bool = false
+  keep 1825 days
 }
 
 purpose Records {

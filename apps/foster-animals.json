@@ -21,5 +21,9 @@
   ["press", "Placements", "Misse with fia", "Back at shelter"],
   ["see", "Placements", "0 of 1 places used"],
   ["as", "fia", "Foster"],
-  ["see", "MyAnimals", "No animals with you now."]
+  ["see", "MyAnimals", "No animals with you now."],
+  ["as", "siv", "Shelter"],
+  ["add", "Home", { "keeper": "ola", "address": "Backen 1", "phone": "070-902", "room": "1" }],
+  ["press", "Placements", "ola", "Remove home"],
+  ["not", "Placements", "Backen 1"]
 ]

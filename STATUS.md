@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-30. Change this file when something here is no longer true.
+Updated 2026-12-31. Change this file when something here is no longer true.
 
 ## Now
 
@@ -24,6 +24,8 @@ The owner chose on 2026-12-29 that Skimra should fit as many situations as possi
 
 1. **A frontend of your own.** Built: `api` in the file, a TypeScript client, a page in Angular and one in React beside Skimra's own screens, and tokens for other programs ([how](docs/api.md)). The search for leaks covers apis too, and found no leak through one. It found a fault that was there before: an open link where `me` decides what can be chosen told who chose it. That is stopped now (P007). Another model than the one that built it has reviewed the server and the compiler, and one with only the documentation has built a page in React. What they found is corrected.
 2. **What is left for a complete language.** On 2026-12-29 the owner asked for the work to go on until Skimra is complete. [docs/complete.md](docs/complete.md) says what that is: logging in with an existing account, inviting others, sending to other systems, moving in old data, testing an app, files, how long things are kept, decimals and a few more values. All nine parts are built, by several models, and joined. A model with only the documentation has built two apps, a page with the TypeScript client and an import, and what misled it in the documentation is corrected. The steps of `skimra test` can send files and move the clock. Left: the tests that need the real world (below). Skimra is called 1.0 when the owner says so.
+
+**Every record of a person has an end.** On 2026-12-31 the owner chose that protected data must say how long it is kept (P050): a number of days, after which the server removes it by itself, or `keep until removed` with a reason and a button that does it. An app with `space` already has it. The idea is that nobody should have to remember to clean up. The times in `apps/` are suggestions for examples, not legal advice. Known: when a record is linked from data that nobody who sees the record may see, no form is accepted, because its removal would tell about the link. The app then has to be changed. Also known: `until removed` needs a `remove` in the code, but nobody checks that its conditions can be true, and what only its owner may remove stays when that account is gone. An independent review of all this on 2026-12-31 found ten faults, the worst that an app that got its first `keep` could not be compared with the version before. They are corrected with tests, except those two. The corrections have no review of their own. Next, in this order: a log of who was given what, roles that end by themselves, and purposes that have to be opened.
 
 Two things were chosen away because they would make the promise false: Skimra on top of a database that other programs write to, and JavaScript inside an app.
 

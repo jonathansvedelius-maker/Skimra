@@ -12,6 +12,7 @@ data Prescription {
   dosePills: public Int
   takenToday: Bool = false
   refillRequested: Bool = false
+  keep until removed "It must not go while somebody takes the medicine"
 }
 
 purpose CareSchedule {

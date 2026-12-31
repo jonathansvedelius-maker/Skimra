@@ -644,7 +644,7 @@ async function search(program, secret, pair, roll, hole) {
       }
     }
   };
-  const compare = () => {
+  const compare = async () => {
     for (const [who, person] of people.entries()) {
       const [one, two] = pair.map((server) => server.seats[who]);
       if (one.tail && one.tail === two.tail) continue;
@@ -660,10 +660,13 @@ async function search(program, secret, pair, roll, hole) {
       const rest = [one, two].map(({ side }) => side && !side.ended && JSON.stringify({ ...JSON.parse(side.raw), data: 0 }));
       if (rest[0] !== rest[1]) return { ...found(`${name} shows beside what the apis give ${person.name || "anyone"}`, ...rest), api: true };
     }
-    return beyond();
+    return await beyond();
   };
   // What has left the app: to other systems, and to whoever reads the log.
-  const beyond = () => {
+  const beyond = async () => {
+    // What a server prints can come after its answer. A real difference is still there after a wait.
+    const said = () => pair.map((server) => JSON.stringify([server.outgoing(), server.logged()]));
+    for (let wait = 0; wait < 20 && new Set(said()).size > 1; wait++) await new Promise((next) => setTimeout(next, 50));
     const [left, right] = pair.map((server) => server.outgoing().join("\n"));
     if (left !== right) return foundLater(name + " reaches a receiver", left, right);
     const [a, b] = pair.map((server) => server.logged().join("\n"));
@@ -683,8 +686,10 @@ async function search(program, secret, pair, roll, hole) {
       const changed = a.fields.filter((mine, at) => JSON.stringify(mine) !== JSON.stringify(b.fields[at]));
       if (changed.some((mine) => mine.name !== field)) return foundLater(what, a.raw, b.raw);
       if (one.own) continue;
-      const values = [a, b].map(({ fields }) => String(fields.find((mine) => mine.name === field).value));
-      if (values.join() !== typed?.map(String).join()) return foundLater(what, a.raw, b.raw);
+      const there = [a, b].map(({ fields }) => fields.find((mine) => mine.name === field));
+      // 1 is shown as 1.00.
+      const plain = (value) => String(there[0].type === "Decimal" && value ? Number(value) : value);
+      if (there.map(({ value }) => plain(value)).join() !== typed?.map(plain).join()) return foundLater(what, a.raw, b.raw);
       // It was one record that was filled in, so no other may have got the same.
       [one.own, typed] = [true, null];
     }
@@ -726,7 +731,7 @@ async function search(program, secret, pair, roll, hole) {
       if (wrong) return wrong;
     }
   };
-  const first = strays() ?? (await refusals()) ?? compare();
+  const first = strays() ?? (await refusals()) ?? (await compare());
   if (first) return first;
 
   // Someone sends what only another person's page shows.
@@ -779,7 +784,7 @@ async function search(program, secret, pair, roll, hole) {
       return one.own || filled.differs ? done("refused") : foundLater(`${name} shows in the answer to receipt ${one.index}`, ...answers);
     }
     if (answers[0].startsWith("204")) one.own ||= filled.differs;
-    return compare() ?? (await look());
+    return (await compare()) ?? (await look());
   };
 
   // Who alone can press the button that the check has stopped.
@@ -794,7 +799,7 @@ async function search(program, secret, pair, roll, hole) {
     steps.push(`${ahead} days have gone`);
     differed = true;
     await Promise.all(pair.map((server) => server.later(ahead)));
-    return strays() ?? compare() ?? (await look());
+    return strays() ?? (await compare()) ?? (await look());
   };
   for (let turn = 0; turn < TURNS; turn++) {
     if (pair[0].seats[0].state.gone) return done("compared");
@@ -880,14 +885,14 @@ async function search(program, secret, pair, roll, hole) {
       // People know who they are and what they have just filled in.
       if (field && !filled.differs && !other && isBlind(screen)) return foundOn(screen, `${name} shows in the answer on ${screen}`, ...answers);
       // Whoever pressed may know why, but nobody else.
-      return beyond() ?? done("refused");
+      return (await beyond()) ?? done("refused");
     }
     const given = pair[0].codes.length;
     const more = given > held.length;
     if (more) held.push({ index: held.length, own: filled.differs, gone: false, used: 0, views: [] });
     const typed = filled.differs && node.kind !== "form" ? filled.values.map((values) => values[field]) : null;
     // A form changes nothing that is already there.
-    const wrong = compare() ?? (more || node.kind !== "form" ? await look(typed) : undefined);
+    const wrong = (await compare()) ?? (more || node.kind !== "form" ? await look(typed) : undefined);
     if (wrong) return wrong;
     if (turn % ASKED === ASKED - 1) {
       const wrong = await ask();

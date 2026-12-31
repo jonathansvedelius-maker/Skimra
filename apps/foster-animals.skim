@@ -18,6 +18,7 @@ data Home {
   room "Animals at most": Int
   unique keeper "This carer already has a home on file."
   check room >= 1 and room <= 6 "A foster home takes 1 to 6 animals."
+  keep until removed "They take animals in until they say no"
 }
 
 data Placement as placed {
@@ -29,6 +30,7 @@ data Placement as placed {
   check count(Placement where animal == placed.animal and not ended) <= 1 "The animal already lives in a foster home."
   check count(Placement where home == placed.home and not ended) <= placed.home.room "The foster home is full."
   check weight >= 0 "A weight cannot be negative."
+  keep 730 days
 }
 
 purpose Match {
@@ -61,6 +63,7 @@ screen Placements for Match {
   list Home as h by keeper empty "No foster homes." {
     text "{keeper}, {address}, {phone}"
     text "{count(Placement where home == h and not ended)} of {room} places used"
+    button "Remove home" { remove }
   }
   form Placement "Place animal"
   list Placement where not ended by since empty "Nobody is in foster care." {

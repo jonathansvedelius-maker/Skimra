@@ -30,6 +30,7 @@ data Candidate as candidate {
   unique exam, student "The student is already placed in this exam."
   check seat >= 1 and seat <= candidate.exam.room.seats "That seat does not exist in the room."
   check extra >= 0 and extra <= 120 "Extra time is between 0 and 120 minutes."
+  keep 365 days
 }
 
 purpose Place {

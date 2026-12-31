@@ -11,6 +11,7 @@ data Proposal {
   yes: Int = 0
   no: Int = 0
   stage: Int = 0
+  keep 1825 days
 }
 
 purpose Submit {

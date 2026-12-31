@@ -8,5 +8,7 @@
   ["press", "Yard", "T1", "Move trailer", {"bay": "West"}],
   ["see", "Yard", "East: 8 spaces free", "West: 0 spaces free"],
   ["press", "Yard", "T1", "Check out"],
-  ["see", "Yard", "Yard clear.", "West: 5 spaces free"]
+  ["see", "Yard", "Yard clear.", "West: 5 spaces free"],
+  ["press", "Yard", "East", "Remove bay"],
+  ["not", "Yard", "East"]
 ]

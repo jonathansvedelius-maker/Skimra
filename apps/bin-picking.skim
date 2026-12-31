@@ -7,6 +7,7 @@ data Bin {
   opening "Opening units": Int
   unique code "Bin already counted."
   check opening >= 0 "Count cannot be negative."
+  keep until removed "The bin is used for as long as the warehouse has it"
 }
 
 data Pick as allocation {
@@ -17,6 +18,7 @@ data Pick as allocation {
   unique bin, job "Job already allocated from this bin."
   check units > 0 "Pick at least one unit."
   check sum(Pick.units where bin == allocation.bin) <= bin.opening "Insufficient unreserved stock."
+  keep 90 days
 }
 
 purpose BinPickingWork {
@@ -31,6 +33,7 @@ screen Picking for BinPickingWork {
   list Bin as shelf by code {
     text "{code} · {opening - sum(Pick.units where bin == shelf and picked)} on hand"
     text "{opening - sum(Pick.units where bin == shelf)} available to reserve"
+    button "Remove bin" { remove }
   }
   form Pick "Reserve for job"
   list Pick where not picked by job empty "Pick list clear." {

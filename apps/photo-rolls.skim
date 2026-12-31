@@ -7,6 +7,7 @@ data Camera {
   serial "Serial number": Text
   format: public Choice("35mm", "120", "Large format")
   unique serial "A camera with that serial number is already registered."
+  keep until removed "The serial number is needed for as long as they own it"
 }
 
 data FilmRoll as roll {
@@ -20,6 +21,7 @@ data FilmRoll as roll {
   check iso >= 25 and iso <= 6400 "ISO must be between 25 and 6400."
   check exposures >= 8 and exposures <= 72 "Exposures must be between 8 and 72."
   check count(FilmRoll where camera == roll.camera and status == "Loaded") <= 1 "This camera already has a loaded roll."
+  keep until removed "It is a diary of what has been photographed"
 }
 
 purpose FilmArchive {

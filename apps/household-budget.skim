@@ -14,6 +14,7 @@ data Expense {
   unitPrice: public Int
   units: public Int
   paid: Bool = false
+  keep 730 days
 }
 
 purpose BillTracking {

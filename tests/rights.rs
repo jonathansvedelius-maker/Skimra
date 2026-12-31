@@ -6,10 +6,12 @@ roles Volunteer, Coordinator
 data Signup {
   owner: Text = me
   phone: Text
+  keep 90 days
 }
 
 data Absence {
   phone: Text
+  keep 90 days
 }
 
 purpose Own {
@@ -257,7 +259,7 @@ fn approval_is_bound_to_both_files_and_labels_cannot_forge_lines() {
 fn one_list_can_widen_even_when_another_already_shows_the_field() {
     let source = r#"app Bookings
 roles Resident
-data Slot { owner: Text = me day: public Date }
+data Slot { owner: Text = me day: public Date keep 90 days }
 purpose Booking { reason "Book a day and cancel your own booking" uses Slot.owner who Resident }
 screen Days for Booking {
   form Slot
@@ -334,7 +336,7 @@ fn the_reading_test_shows_what_skimra_says() {
 const LAUNDRY: &str = r#"app Laundry
 language "sv"
 roles Resident "Boende", Board "Styrelse"
-data Slot { day: public Date owner "Bokad av": Text = me }
+data Slot { day: public Date owner "Bokad av": Text = me keep 90 days }
 purpose Booking { reason "Dela på tvättstugan" uses Slot.owner who Resident, Board }
 screen Days "Tvättider" for Booking {
   form Slot "Boka"
@@ -404,6 +406,7 @@ data Slot {
   owner: Person = me
   seen by owner, Board
   changed by owner
+  keep 90 days
 }
 purpose Booking { reason "Share the laundry" uses Slot.owner who Resident, Board }
 screen Days for Booking {
@@ -499,7 +502,7 @@ fn a_difference_is_only_left_out_when_the_field_is_told_already() {
 
 #[test]
 fn links_and_names_of_records_are_said_as_they_are_written() {
-    let app = "app A roles Member, Admin data Team { name: public Text leader: Person seen by leader, Admin } data Task { title: Text team: Team owner: Person = me seen by owner, team.leader, Admin } purpose W { reason \"Needed for testing\" uses Team.leader, Task.title, Task.team, Task.owner who Admin, Member } screen S for W { list Task as t where t.owner == me { text title } list Task where team.leader == me { text title } }";
+    let app = "app A roles Member, Admin data Team { name: public Text leader: Person seen by leader, Admin changed by Admin keep until removed \"Somebody decides when\" } data Task { title: Text team: Team owner: Person = me seen by owner, team.leader, Admin keep 90 days } purpose W { reason \"Needed for testing\" uses Team.leader, Task.title, Task.team, Task.owner who Admin, Member } screen S for W { list Task as t where t.owner == me { text title } list Task where team.leader == me { text title } } purpose E { reason \"Remove old teams\" uses Task.team who Admin } screen D for E { list Team { button \"Drop\" { remove } } }";
     let rows: Vec<_> = report(app)
         .iter()
         .filter(|f| f.action == "see")

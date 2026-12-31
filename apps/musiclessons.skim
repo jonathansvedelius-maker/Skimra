@@ -17,6 +17,7 @@ data Request {
   instrument: public Text
   wanted: public Text
   answer: Text = ""
+  keep 365 days
 }
 
 purpose Booking {

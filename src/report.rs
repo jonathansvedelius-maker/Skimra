@@ -85,18 +85,7 @@ pub fn notes(old: &Program, new: &Program) -> Vec<Note> {
     let words = Words { old, new, sv };
     let mut found = vec![];
     let mut changed = |what: String, before: Option<&str>, after: Option<&str>| {
-        if before == after {
-            return;
-        }
-        let said = |text: Option<&str>| {
-            text.map_or(words.t("nothing", "inget").into(), |t| {
-                format!("\"{}\"", plain(t))
-            })
-        };
-        found.push(Note {
-            kind: "CHANGED",
-            text: words.changed(&what, &said(before), &said(after)),
-        });
+        found.extend(words.differs(what, before, after));
     };
     for purpose in &new.contract.purposes {
         let name = &purpose.name;
@@ -148,6 +137,16 @@ pub fn notes(old: &Program, new: &Program) -> Vec<Note> {
         "Antal dagar som uppgifterna sparas",
     );
     changed(what.into(), days(old).as_deref(), days(new).as_deref());
+    let limit = |p: &Program| p.space.as_ref().map(|s| s.days);
+    if let (Some(a), Some(b)) = (limit(old), limit(new))
+        && b > a
+        && let Some(note) = found.last_mut()
+    {
+        note.kind = "MORE";
+    }
+    let mut changed = |what: String, before: Option<&str>, after: Option<&str>| {
+        found.extend(words.differs(what, before, after));
+    };
     let terms = |p: &Program| {
         let terms = p.terms.as_ref()?;
         Some(format!("{}: {}", terms.title, terms.body.join(" ")))
@@ -161,13 +160,33 @@ pub fn notes(old: &Program, new: &Program) -> Vec<Note> {
             found.extend(words.taken(before, data));
             found.extend(words.places(before, data));
             found.extend(words.kept(before, data));
+        } else {
+            found.extend(words.ends(data));
         }
     }
     found.extend(words.deleted());
     found
 }
 
+/// Whether an empty date can keep the record.
+fn waits(data: &Data) -> bool {
+    let after = data.keep.as_ref().and_then(|k| k.after.as_ref());
+    after.is_some_and(|after| data.fields.iter().any(|f| f.name == *after && f.optional))
+}
+
 impl Words<'_> {
+    fn differs(&self, what: String, before: Option<&str>, after: Option<&str>) -> Option<Note> {
+        let said = |text: Option<&str>| {
+            text.map_or(self.t("nothing", "inget").into(), |t| {
+                format!("\"{}\"", plain(t))
+            })
+        };
+        (before != after).then(|| Note {
+            kind: "CHANGED",
+            text: self.changed(&what, &said(before), &said(after)),
+        })
+    }
+
     fn changed(&self, what: &str, before: &str, after: &str) -> String {
         format!("{what}: {after}. {}: {before}.", self.t("Before", "Förut"))
     }
@@ -179,35 +198,86 @@ impl Words<'_> {
 
     /// Longer, or no limit at all, keeps people's data for longer. Shorter removes what is already over.
     fn kept(&self, old: &Data, new: &Data) -> Option<Note> {
-        let said = |data: &Data| match &data.keep {
-            None => self.t("no limit", "ingen gräns").to_string(),
-            Some(keep) => {
-                let days = format!("{} {}", keep.days, self.t("days after", "dagar efter"));
-                match &keep.after {
-                    Some(after) => format!("{days} {}", self.of(&data.name, after)),
-                    None => format!("{days} {}", self.t("it is made", "att det lades till")),
-                }
-            }
-        };
-        let (before, after) = (said(old), said(new));
+        let (before, after) = (self.how_long(self.old, old), self.how_long(self.new, new));
         if before == after {
             return None;
         }
-        let kind = match (&old.keep, &new.keep) {
-            (Some(_), None) => "MORE",
-            (Some(a), Some(b)) if a.after == b.after && b.days > a.days => "MORE",
-            _ => "CHANGED",
+        // What the days count from, how many they are, and whether an empty date can stop them from being counted.
+        let limit = |p: &Program, data: &Data| match (&data.keep, &p.space) {
+            (Some(keep), _) => Some((keep.after.clone(), false, keep.days, waits(data))),
+            (None, Some(space)) => Some((None, true, space.days, false)),
+            (None, None) => None,
         };
-        let name = self.data(&new.name);
-        let what = if self.sv {
-            format!("Så länge sparas {name}")
-        } else {
-            format!("How long {name} is kept")
+        let kind = match (limit(self.old, old), limit(self.new, new)) {
+            (Some(_), None) => "MORE",
+            // It ended before the space did, and now goes with it.
+            (Some((_, false, ..)), Some((_, true, ..))) if self.old.space.is_some() => "MORE",
+            // Days that count from something else can end sooner or later, so that is for a person to judge.
+            (Some((from, all, a, never)), Some((to, whole, b, waits)))
+                if (from == to && all == whole && b > a) || (waits && !never) =>
+            {
+                "MORE"
+            }
+            _ => "CHANGED",
         };
         Some(Note {
             kind,
-            text: self.changed(&what, &before, &after),
+            text: self.changed(&self.time_of(new), &before, &after),
         })
+    }
+
+    /// New data says how long it is kept, when something in it is protected or somebody has to remove it.
+    fn ends(&self, new: &Data) -> Option<Note> {
+        let protected = new.fields.iter().any(|f| f.personal);
+        let said = new.stays.is_some() || (new.keep.is_some() && protected);
+        said.then(|| Note {
+            kind: "CHANGED",
+            text: format!("{}: {}.", self.time_of(new), self.how_long(self.new, new)),
+        })
+    }
+
+    fn time_of(&self, data: &Data) -> String {
+        let name = self.data(&data.name);
+        if self.sv {
+            format!("Så länge sparas {name}")
+        } else {
+            format!("How long {name} is kept")
+        }
+    }
+
+    fn how_long(&self, program: &Program, data: &Data) -> String {
+        match &data.keep {
+            None => match &data.stays {
+                Some(why) => {
+                    let until = self.t(
+                        "until somebody removes it, because",
+                        "tills någon tar bort det, eftersom",
+                    );
+                    format!("{until} {}", quoted(why))
+                }
+                None if program.space.is_some() => self
+                    .t("as long as the space", "lika länge som allt annat i den")
+                    .to_string(),
+                None => self.t("no limit", "ingen gräns").to_string(),
+            },
+            Some(keep) => {
+                let days = format!("{} {}", keep.days, self.t("days after", "dagar efter"));
+                match &keep.after {
+                    Some(after) => {
+                        let empty = if waits(data) {
+                            self.t(
+                                ", and for as long as that is empty",
+                                ", och så länge det är tomt",
+                            )
+                        } else {
+                            ""
+                        };
+                        format!("{days} {}{empty}", self.of(&data.name, after))
+                    }
+                    None => format!("{days} {}", self.t("it is made", "att det lades till")),
+                }
+            }
+        }
     }
 
     /// What `skimra run` deletes from the database when this version starts. It cannot be undone, so it is

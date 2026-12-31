@@ -6,6 +6,7 @@ data Vendor {
   company: Text
   notices "Address for notices": Text
   unique company "Vendor already listed."
+  keep until removed "The vendor is told about notice while there are agreements"
 }
 
 data Agreement {
@@ -16,6 +17,7 @@ data Agreement {
   served: personal Bool = false
   unique reference "Reference already filed."
   check notice >= 0 and notice <= 365 "Enter 0 to 365 days."
+  keep 730 days after expires
 }
 
 purpose ContractNoticeWork {
@@ -30,6 +32,7 @@ screen Renewals for ContractNoticeWork {
   list Vendor by company {
     text "{company} · {notices}"
     button "Update address" asks notices
+    button "Remove vendor" { remove }
   }
   form Agreement "File agreement"
   list Agreement where not served by expires empty "No notices outstanding." {

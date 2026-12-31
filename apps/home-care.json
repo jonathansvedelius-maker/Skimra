@@ -17,5 +17,8 @@
   ["see", "MyRound", "No visits left."],
   ["as", "pia", "Planner"],
   ["absent", "MyRound"],
-  ["see", "Planning", "Done. Ate well"]
+  ["see", "Planning", "Done. Ate well"],
+  ["add", "Client", { "name": "Sten Alm", "address": "Torget 1", "door": "1111", "care": "Shopping" }],
+  ["press", "Planning", "Sten Alm", "Remove client"],
+  ["not", "Planning", "Sten Alm"]
 ]
