@@ -74,10 +74,18 @@ impl<'a> Checker<'a> {
             }
             // A receipt is not enough: the code can be lost, and what a role adds has none.
             let button = self.removable.contains(name);
-            if button && free.contains(name.as_str()) {
+            let handled = self.handled.contains(name);
+            if handled && button && free.contains(name.as_str()) {
                 continue;
             }
-            let (message, hint) = if button {
+            let (message, hint) = if button && free.contains(name.as_str()) {
+                (
+                    format!(
+                        "Only the person that a {name} belongs to can remove it, and it stays for ever when their account is gone."
+                    ),
+                    "Write keep and a number of days, or let a role remove it whoever it belongs to.".into(),
+                )
+            } else if button {
                 let holder = &self.holder(&free, data).name.text;
                 (
                     format!(
@@ -87,9 +95,12 @@ impl<'a> Checker<'a> {
                 )
             } else {
                 (
-                    match data.receipt.as_ref().is_some_and(|r| r.cancel) {
-                        true => format!("Only whoever still has the receipt can remove a {name}."),
-                        false => format!("Nothing ever removes a {name}."),
+                    if self.blocked.contains(name) {
+                        format!("Nothing ever removes a {name}: the conditions around remove can never all be true.")
+                    } else if data.receipt.as_ref().is_some_and(|r| r.cancel) {
+                        format!("Only whoever still has the receipt can remove a {name}.")
+                    } else {
+                        format!("Nothing ever removes a {name}.")
                     },
                     "Add a button with remove, or write keep and a number of days so that it goes by itself.".into(),
                 )

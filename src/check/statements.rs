@@ -95,7 +95,7 @@ impl<'a> Checker<'a> {
                     self.removes(data, *span);
                     let own = Some(self.depth());
                     self.pressed(&data.name.text, *span, "removed", own);
-                    self.removable.insert(data.name.text.clone());
+                    self.can_go(data);
                 }
                 Some(ir::Stmt::Remove)
             }
@@ -164,7 +164,7 @@ impl<'a> Checker<'a> {
         };
         self.may_change(data, self.here(), name.span, "change");
         self.give(data, field, self.here(), &[], name.span);
-        self.moved(field);
+        self.moved(data, field);
         let id = (data.name.text.clone(), field.name.text.clone());
         self.reassigned.insert(id);
         let lowered = self.store(data, field, name, value, typed)?;
@@ -239,7 +239,7 @@ impl<'a> Checker<'a> {
             self.goes(data, span);
             self.removes(data, span);
             self.pressed(&name, span, "removed", None);
-            self.removable.insert(name.clone());
+            self.can_go(data);
             if protected && sources.is_empty() {
                 // Only who pressed the button decides, and no purpose covers that.
                 self.indirect(span, "removes records");

@@ -4,10 +4,14 @@
 //! the value that the button writes, so a button that would be refused is never shown. The server tests each
 //! step again, and writes the history by itself.
 use super::*;
+use std::collections::BTreeMap;
 
 /// What a condition says about the values of fields.
 enum Known {
-    Is(owners::Term, String),
+    /// The text, and everything else that it can be when that is a Choice.
+    Is(owners::Term, String, Vec<Worth>),
+    Number(owners::Term, Op, i64),
+    Yes(owners::Term),
     Not(Box<Known>),
     And(Box<Known>, Box<Known>),
     Or(Box<Known>, Box<Known>),
@@ -16,20 +20,79 @@ enum Known {
     Unsure,
 }
 
+/// A value that a field can have, to try the conditions with.
+#[derive(Clone, PartialEq)]
+enum Worth {
+    Text(String),
+    Number(i64),
+    Yes(bool),
+}
+
 impl Known {
     /// Whether it holds when the field has this value, or nothing when that is not known.
     fn holds(&self, field: &owners::Term, value: &str) -> Option<bool> {
+        self.judge(&|known| match known {
+            Known::Is(term, text, _) => (term == field).then(|| text == value),
+            _ => None,
+        })
+    }
+
+    /// The same for any kind of value.
+    fn fits(&self, field: &owners::Term, value: &Worth) -> Option<bool> {
+        self.judge(&|known| match (known, value) {
+            (Known::Is(term, text, _), Worth::Text(value)) if term == field => Some(text == value),
+            (Known::Yes(term), Worth::Yes(value)) if term == field => Some(*value),
+            (Known::Number(term, op, than), Worth::Number(value)) if term == field => match op {
+                Op::Eq => Some(value == than),
+                Op::Ne => Some(value != than),
+                Op::Lt => Some(value < than),
+                Op::Le => Some(value <= than),
+                Op::Gt => Some(value > than),
+                Op::Ge => Some(value >= than),
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
+    /// The fields it is about, with values that are enough to try: on both sides of each number, and every choice.
+    fn worth(&self, found: &mut BTreeMap<owners::Term, Vec<Worth>>) {
         match self {
-            Known::Is(term, text) => (term == field).then(|| text == value),
-            Known::Not(inner) => inner.holds(field, value).map(|holds| !holds),
-            Known::And(left, right) => {
-                match (left.holds(field, value), right.holds(field, value)) {
-                    (Some(false), _) | (_, Some(false)) => Some(false),
-                    (Some(true), Some(true)) => Some(true),
-                    _ => None,
-                }
+            Known::Is(term, _, all) if !all.is_empty() => {
+                found
+                    .entry(term.clone())
+                    .or_default()
+                    .extend(all.iter().cloned());
             }
-            Known::Or(left, right) => match (left.holds(field, value), right.holds(field, value)) {
+            Known::Number(term, _, than) => {
+                let near = [than.saturating_sub(1), *than, than.saturating_add(1)];
+                let all = found.entry(term.clone()).or_default();
+                all.extend(near.map(Worth::Number));
+            }
+            Known::Yes(term) => {
+                let all = found.entry(term.clone()).or_default();
+                all.extend([true, false].map(Worth::Yes));
+            }
+            Known::Not(inner) => inner.worth(found),
+            Known::And(left, right) | Known::Or(left, right) => {
+                left.worth(found);
+                right.worth(found);
+            }
+            _ => {}
+        }
+    }
+
+    /// Puts the answers for single fields together. `one` gives them, or nothing when that is not known.
+    fn judge(&self, one: &dyn Fn(&Known) -> Option<bool>) -> Option<bool> {
+        match self {
+            Known::Is(..) | Known::Number(..) | Known::Yes(_) => one(self),
+            Known::Not(inner) => inner.judge(one).map(|holds| !holds),
+            Known::And(left, right) => match (left.judge(one), right.judge(one)) {
+                (Some(false), _) | (_, Some(false)) => Some(false),
+                (Some(true), Some(true)) => Some(true),
+                _ => None,
+            },
+            Known::Or(left, right) => match (left.judge(one), right.judge(one)) {
                 (Some(true), _) | (_, Some(true)) => Some(true),
                 (Some(false), Some(false)) => Some(false),
                 _ => None,
@@ -65,10 +128,31 @@ pub(super) struct Steps {
     known: Vec<Known>,
     taken: Vec<Taken>,
     turns: usize,
+    /// Fields that the button gives a new value, so that what the conditions said about them can be old.
+    changed: BTreeSet<String>,
     /// Every step the button has taken. The same record can be there twice.
     stepped: Vec<Stepped>,
     /// Steps that some button takes: data, field, from and to.
     used: HashSet<(String, String, String, String)>,
+}
+
+fn number(expr: &Expr) -> Option<i64> {
+    match &expr.kind {
+        ExprKind::Int(n) => Some(*n),
+        ExprKind::Neg(inner) => number(inner)?.checked_neg(),
+        _ => None,
+    }
+}
+
+/// The same comparison with its sides the other way around.
+fn turned(op: Op) -> Op {
+    match op {
+        Op::Lt => Op::Gt,
+        Op::Le => Op::Ge,
+        Op::Gt => Op::Lt,
+        Op::Ge => Op::Le,
+        _ => op,
+    }
 }
 
 /// The values that a step can lead to from this one.
@@ -185,6 +269,21 @@ impl<'a> Checker<'a> {
         match &cond.kind {
             ExprKind::Bool(answer) => Known::Always(*answer),
             ExprKind::Not(inner) => Known::Not(Box::new(self.knows(inner))),
+            ExprKind::Name(_) | ExprKind::Field(..) => {
+                let flag = self.named(cond).filter(|f| f.ty.base == Base::Bool);
+                flag.and_then(|_| self.term(cond))
+                    .map_or(Known::Unsure, Known::Yes)
+            }
+            ExprKind::Bin(op, left, right) if number(left).or(number(right)).is_some() => {
+                let (field, op, than) = match (number(left), number(right)) {
+                    (None, Some(than)) => (left, *op, than),
+                    (Some(than), None) => (right, turned(*op), than),
+                    _ => return Known::Unsure,
+                };
+                let found = self.named(field).filter(|f| f.ty.base == Base::Int);
+                let term = found.and_then(|_| self.term(field));
+                term.map_or(Known::Unsure, |term| Known::Number(term, op, than))
+            }
             ExprKind::Bin(Op::And, left, right) => {
                 let (left, right) = both(left, right);
                 Known::And(left, right)
@@ -208,7 +307,11 @@ impl<'a> Checker<'a> {
                 if named && self.steps.taken.iter().any(|t| t.field == term) {
                     return Known::Unsure;
                 }
-                let is = Known::Is(term, text.clone());
+                // A Choices holds several at once, and a Text can be anything.
+                let choice = self.named(field).filter(|f| f.ty.base != Base::Choices);
+                let all = choice.map_or(&[][..], |f| &f.choices);
+                let all = all.iter().cloned().map(Worth::Text).collect();
+                let is = Known::Is(term, text.clone(), all);
                 if *op == Op::Eq {
                     is
                 } else {
@@ -240,9 +343,31 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The button gives the field a new value, somewhere.
+    pub(super) fn changes(&mut self, field: &str) {
+        self.steps.changed.insert(field.to_string());
+    }
+
+    /// Whether the conditions around can never all hold, because of what they say about one field. Only what is
+    /// certain counts: whatever is not followed can be true.
+    pub(super) fn impossible(&self) -> bool {
+        let changed = &self.steps.changed;
+        let known = &self.steps.known;
+        let never = |known: &Known| known.judge(&|_| None) == Some(false);
+        let mut found = BTreeMap::new();
+        known.iter().for_each(|k| k.worth(&mut found));
+        found.retain(|term, _| !term.1.iter().any(|f| changed.contains(f)));
+        let fits = |term: &owners::Term, value: &Worth| {
+            known.iter().all(|k| k.fits(term, value) != Some(false))
+        };
+        let mut each = found.iter();
+        known.iter().any(never) || each.any(|(term, all)| !all.iter().any(|v| fits(term, v)))
+    }
+
     /// A new button. Nothing has been changed yet.
     pub(super) fn untaken(&mut self) {
         self.steps.taken.clear();
+        self.steps.changed.clear();
         self.steps.stepped.clear();
     }
 
