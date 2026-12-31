@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
+import { isIP } from "node:net";
 import { extname } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -2570,12 +2571,17 @@ function giveWay(among, max, newcomer) {
 // A home has a whole IPv6 network, so only its first half counts.
 function placeOf(request) {
   const seen = cloudflare ? String(request.headers["cf-connecting-ip"] ?? "") : cert ? (request.socket.seen ?? "") : "";
+  const ip = seen.trim().replace(/%.*$/, "");
+  if (isIP(ip) !== 6) return isIP(ip) ? ip : "";
+  // The same address can be written in several ways, and this gives one of them: small letters, no zeros in front.
+  const [head, tail] = new URL(`http://[${ip}]`).hostname.slice(1, -1).split("::").map((part) => (part ? part.split(":") : []));
+  const zeros = tail ? Array(8 - head.length - tail.length).fill("0") : [];
+  const all = [...head, ...zeros, ...(tail ?? [])];
   // An IPv4 address can be written as an IPv6 one, where the first half is the same for all of them.
-  const ip = seen.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, "");
-  if (!ip.includes(":")) return ip;
-  const [head, tail] = ip.split("::").map((part) => (part ? part.split(":") : []));
-  const zeros = tail ? Array(Math.max(0, 8 - head.length - tail.length)).fill("0") : [];
-  return [...head, ...zeros, ...(tail ?? [])].slice(0, 4).join(":");
+  if (all.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {
+    return all.slice(6).flatMap((part) => [parseInt(part, 16) >> 8, parseInt(part, 16) & 255]).join(".");
+  }
+  return all.slice(0, 4).join(":");
 }
 
 const PROTECT = address
@@ -2870,7 +2876,7 @@ async function handle(request, response) {
   const hosts = address ? [new URL(address).host] : [`localhost:${port}`, `127.0.0.1:${port}`];
   const place = placeOf(request);
   // Every limit for one place rests on knowing it.
-  if (cert && !place && request.method === "POST") throw new UserError(403, "Wrong address.");
+  if ((cert || cloudflare) && !place && request.method === "POST") throw new UserError(403, "Wrong address.");
   // Stops other websites from reaching the app through the browser.
   if (!hosts.includes(request.headers.host)) throw new UserError(403, "Wrong address.");
   if (address && !cert && request.headers["x-forwarded-proto"] !== "https") {

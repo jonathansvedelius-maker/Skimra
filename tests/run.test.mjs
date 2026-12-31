@@ -157,8 +157,17 @@ test("an app behind Cloudflare only answers to its own address", () =>
     for (let i = 0; i < 5; i++) assert.equal((await stranger.post("/login", { name: "anna", password: "wrong" })).status, 401);
     assert.equal((await stranger.post("/login", { name: "anna", password: PASSWORD })).status, 429);
     assert.equal((await visitor(port, "2001:db8:1:2:ffff::1").post("/login", { name: "anna", password: PASSWORD })).status, 429);
+    // The same network, written in another way.
+    for (const ip of ["2001:0DB8:0001:0002::1", "2001:db8:1:2:3:4:5:6"]) assert.equal((await visitor(port, ip).post("/login", { name: "anna", password: PASSWORD })).status, 429, ip);
+    // Without knowing where somebody is, no limit for a place could hold.
+    for (const ip of ["", "unknown", "203.0.113.5, 198.51.100.7"]) assert.equal((await visitor(port, ip).post("/login", { name: "anna", password: PASSWORD })).status, 403, ip);
     const login = await anna.post("/login", { name: "anna", password: PASSWORD });
     assert.equal(login.status, 204);
+    // An IPv4 address that is written as an IPv6 one is still one place, and not the same as every other.
+    const mapped = visitor(port, "::ffff:198.51.100.7");
+    for (let i = 0; i < 5; i++) assert.equal((await mapped.post("/login", { name: "anna", password: "wrong" })).status, 401);
+    for (const ip of ["198.51.100.7", "::ffff:c633:6407"]) assert.equal((await visitor(port, ip).post("/login", { name: "anna", password: PASSWORD })).status, 429, ip);
+    assert.equal((await visitor(port, "::ffff:c633:6408").post("/login", { name: "anna", password: PASSWORD })).status, 204);
 
     // What Anna saves reaches the visitor's open page.
     const inside = visitor(port, "203.0.113.5", cookieOf(login));
