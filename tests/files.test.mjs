@@ -261,3 +261,32 @@ test("a PDF is not an Image", () => {
   assert.deepEqual(inspect(pdf, false), ["application/pdf", pdf]);
   assert.throws(() => inspect(pdf, true));
 });
+
+test("a file address does not draw the page each time, and is still tested when something has changed", () =>
+  running(`app Lamps
+roles Staff
+data Lamp { title: public Text photo: public optional Image shown: Bool = true }
+screen All who anyone { list Lamp where shown { text title image photo } }
+screen Edit who Staff { form Lamp list Lamp by title { text title button "Hide" { shown = false } } }`, async (at) => {
+    await at.add("anna", "Staff");
+    assert.equal((await upload(at, "anna", "/create", { data: "Lamp", values: { title: "First" } }, { photo: png })).status, 204);
+    const db = new DatabaseSync(at.file.replace(/skim$/, "db"), { timeout: 5000 });
+    db.exec("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4000) INSERT INTO data_Lamp (title, photo, shown) SELECT 'Lamp ' || i, '', 1 FROM n");
+    const { ref } = db.prepare("SELECT ref FROM _files").get();
+    db.close();
+    const get = (path) => fetch(at.url() + path).then(async (r) => (await r.arrayBuffer(), r.status));
+    const time = async (path, status) => {
+      const from = performance.now();
+      for (let i = 0; i < 60; i++) assert.equal(await get(path), status);
+      return performance.now() - from;
+    };
+    // There is no screen 99, so nothing is drawn for it.
+    const nothing = await time(`/files/99/${ref}`, 404);
+    const unknown = await time(`/files/0/${"0".repeat(48)}`, 404);
+    const known = await time(`/files/0/${ref}`, 200);
+    assert.ok(unknown < nothing * 4 + 100, `${unknown} ms for what is not there, ${nothing} ms for no screen`);
+    assert.ok(known < nothing * 4 + 400, `${known} ms for one file, ${nothing} ms for no screen`);
+    const hide = (await at.list("anna", "Edit")).find((row) => row.nodes[0].value === "First").nodes.find((n) => n.value === "Hide");
+    assert.equal(await at.post("anna", "/act", { action: hide.action, id: hide.id, values: {} }), "");
+    assert.equal(await get(`/files/0/${ref}`), 404);
+  }));

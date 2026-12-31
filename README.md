@@ -78,7 +78,7 @@ target/release/skimra dev examples/helpdesk.skim
 target/release/skimra user examples/helpdesk.skim add anna Staff
 ```
 
-Run the second command in another terminal and open the link. It works once, for 24 hours. A login lasts 12 hours. Five wrong passwords pause the account for a minute, which also means that someone can keep another person out by guessing.
+Run the second command in another terminal and open the link. It works once, for 24 hours. A login lasts 12 hours. Five wrong passwords pause the account for a minute, which also means that someone can keep another person out by guessing. Wrong passwords from the same address are also counted together, whichever accounts they were for. A right one does not clear them, but one is forgotten each minute.
 
 The server checks the role for every screen, form and button. A removed user or a changed role takes effect on open pages within a few seconds.
 
@@ -187,7 +187,7 @@ node tests/bench-people.mjs
 - A search, filter or sorting by a protected field opens it in every record the first time after a start. With 100,000 records that takes a few seconds, and then no longer.
 - A crash or the time something takes could in theory reveal something about a protected value.
 - The checker is tested, not proven. The search in `tests/leaks.mjs` covers roles, `me`, owners, receipts, screens and apis, those for anyone too, and spaces, but not tokens, a page served with `--site`, `me` on a screen with a purpose, `to log`, terms, the front page, codes and passwords, the server's own limits or how long something takes. In an app that does not say whose a record is, everyone with the same role sees the same records.
-- When a form or button is refused, for example by a rule, the refusal can depend on a protected value. Only people who may use the value see it, but nothing is saved then, and others can notice that.
+- When a form or button is refused, for example by a rule or because too much is waiting to be sent, the refusal can depend on a protected value. Only people who may use the value see it, but nothing is saved then, and others can notice that.
 - A page of your own (`--site`) can reach everything that the person who is signed in may reach, not only the `api` it was built for. A bad package in it can still send away what it sees: through a call between browsers (WebRTC), or by taking the person to another address. Only serve a build that you trust. Skimra's own screens have no packages.
 - Login through somebody else has been tested against an issuer of our own in the tests, not yet against Microsoft or Google. It needs RS256. Whoever loses their group there keeps an open session for up to 12 hours.
 - Whoever invites somebody has their link until it is used, and could use it first. The search in `tests/leaks.mjs` covers neither login nor invitations.

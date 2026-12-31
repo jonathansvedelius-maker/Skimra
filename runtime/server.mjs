@@ -1471,6 +1471,7 @@ function turn() {
 function broadcast(space) {
   // What was drawn before is old.
   together = freshDrawn();
+  filesSeen = new Map();
   for (const [response, client] of clients) {
     if (!client.once && (space === undefined || client.space === space)) queue(response, client);
   }
@@ -2741,7 +2742,25 @@ function stream(request, response, { token, place, space, show: least, api, plai
   queue(response, client);
 }
 
-// Re-run the same drawing with today's session, owners, filters, and conditions.
+// Which files somebody sees on a screen. A page with many pictures asks for all of them at once, and to draw it
+// again for each would let anybody keep the server busy. It is old as soon as anything is stored, when the
+// clock that conditions look at moves on, and after a second.
+const FRESH = 1000;
+const MAX_SEEN = 50;
+let filesSeen = new Map();
+function filesOn(screen, user, space) {
+  const key = JSON.stringify([space, app.screens.indexOf(screen), user, moment()]);
+  const known = filesSeen.get(key);
+  if (known && known.until > performance.now()) return known.files;
+  const files = new Map();
+  draw(app, [screen], MAX_SHOW, user, space ? DRAW_SPACE : DRAW, null, null, space, (field, id, ref, image) => files.set(ref, [field, id, ref, image]));
+  filesSeen.delete(key);
+  filesSeen.set(key, { files, until: performance.now() + FRESH });
+  if (filesSeen.size > MAX_SEEN) filesSeen.delete(filesSeen.keys().next().value);
+  return files;
+}
+
+// Run the same drawing with today's session, owners, filters, and conditions.
 // A reference alone never grants access. Receipt codes stay in POST bodies.
 function serveFile(response, match, token, space, place, input) {
   use(main);
@@ -2762,11 +2781,9 @@ function serveFile(response, match, token, space, place, input) {
     }
   } else if (!input) {
     const screen = app.screens[Number(page)];
-    if (screen && allowed(app, screen, user)) {
-      draw(app, [screen], MAX_SHOW, user, space ? DRAW_SPACE : DRAW, null, null, space,
-        (field, id, value, image) => {
-          if (value === ref) found = [field, id, ref, image];
-        });
+    // An address that leads to no file costs no drawing.
+    if (screen && allowed(app, screen, user) && statement("SELECT 1 FROM _files WHERE ref = ?").get(ref)) {
+      found = filesOn(screen, user, space).get(ref);
     }
   }
   if (!found || !files.serve(statement, vault, response, ...found, place)) missing();

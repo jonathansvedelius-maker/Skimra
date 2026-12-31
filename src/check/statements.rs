@@ -221,7 +221,7 @@ impl<'a> Checker<'a> {
         }
         let name = data.name.text.clone();
         let lowered = if let Some(body) = body {
-            self.will_move(body);
+            self.will_move(&name, body);
             self.decided |= protected;
             let keep = self.vars.len();
             let (body, _) = self.block(body, keep);

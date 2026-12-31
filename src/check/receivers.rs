@@ -72,18 +72,16 @@ impl<'a> Checker<'a> {
         self.contract.sent.insert(name.text.clone());
         self.unique(values.iter().map(|(n, _)| n));
         let mut protected = self.raised || self.gone.is_some() || !self.owners.heard.is_empty();
+        // Too many can be waiting, so whether something is sent at all can stop the button too.
+        self.may_stop(false);
+        let mut personal = false;
         let mut fields = vec![];
         for (n, e) in values {
             let Some((value, ty)) = self.expr(e) else {
                 continue;
             };
             protected |= ty.personal || !self.owners.heard.is_empty();
-            // A message that is too large is not sent, and stops the button.
-            let short = matches!(e.kind, ExprKind::Text(_))
-                || self.named(e).is_some_and(|f| !f.choices.is_empty());
-            if ty.base == Base::Text && !short {
-                self.may_stop(ty.personal);
-            }
+            personal |= ty.personal;
             if let Some((_, base)) = r.fields.iter().find(|(f, _)| f.text == n.text) {
                 self.same(base, &ty.base, e.span);
                 let value = match base {
@@ -102,6 +100,9 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+        // A message that is too large is not sent, and stops the button. Every value counts, since false is longer
+        // than true, and what stands around it in the message can be long.
+        self.may_stop(personal);
         for (n, _) in &r.fields {
             if !values.iter().any(|(f, _)| f.text == n.text) {
                 self.error(

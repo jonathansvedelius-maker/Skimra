@@ -29,18 +29,24 @@ type Need = (String, String, Option<Term>);
 pub(super) struct Heard {
     data: String,
     field: String,
-    roles: Vec<String>,
-    /// Each person by all the names there are for them.
-    people: Vec<BTreeSet<Term>>,
+    record: Option<Term>,
+    audience: ir::Audience,
+    /// What was sure when it was read.
+    sure: Facts,
 }
 
-/// A value on its way into a record, and who will see it there. None is everybody.
+/// A value on its way into a record, and who will see it there. None is everybody. Who that is can only be told
+/// when the whole button is read, since it can give the record to somebody else before or after.
 struct Gift {
     span: Span,
     target: String,
     /// Whoever has a receipt for the record reads it too.
     receipt: bool,
-    to: Option<(Vec<String>, Vec<BTreeSet<Term>>)>,
+    to: Option<ir::Audience>,
+    record: Option<Term>,
+    /// What a new record is made of, which stays true whatever else the button moves.
+    given: Facts,
+    sure: Facts,
 }
 
 #[derive(Default)]
@@ -86,6 +92,33 @@ impl Heard {
             "" => format!("Which {} there are", self.data),
             field => format!("{}.{field}", self.data),
         }
+    }
+}
+
+/// All names for some terms that hold when the button is done. What was said about a field that it moves is old.
+fn later(terms: &BTreeSet<Term>, sure: &Facts, old: impl Fn(&Term) -> bool) -> BTreeSet<Term> {
+    let still = sure.iter().filter(|(a, b)| !old(a) && !old(b));
+    let still = still.cloned().collect();
+    let terms = terms.iter().filter(|t| !old(t));
+    terms.flat_map(|t| names(t.clone(), &still)).collect()
+}
+
+impl Heard {
+    fn paths(&self) -> impl Iterator<Item = Term> {
+        let record = self.record.iter();
+        record.flat_map(|r| self.audience.people.iter().map(|p| longer(r, p)))
+    }
+
+    /// The people who may see it, before the button and after it.
+    fn readers(&self, old: impl Fn(&Term) -> bool + Copy) -> BTreeSet<Term> {
+        let own = self.paths();
+        own.flat_map(|t| later(&BTreeSet::from([t]), &self.sure, old))
+            .collect()
+    }
+
+    /// Whether one of these is whoever may see this very record, also when somebody else may from now on.
+    fn sees_still(&self, terms: &BTreeSet<Term>, old: impl Fn(&Term) -> bool) -> bool {
+        self.record.as_ref().is_some_and(|r| !old(r)) && self.paths().any(|t| terms.contains(&t))
     }
 }
 
@@ -611,17 +644,14 @@ impl<'a> Checker<'a> {
         let Some(seen) = self.owners.seen.get(&data) else {
             return;
         };
+        let audience = seen.clone();
         let sure = self.sure();
-        let people = record
-            .iter()
-            .flat_map(|r| seen.people.iter().map(|p| longer(r, p)));
-        let people = people.map(|p| names(p, &sure)).collect();
-        let roles = seen.roles.clone();
         self.owners.heard.push(Heard {
             data,
             field,
-            roles,
-            people,
+            record,
+            audience,
+            sure,
         });
     }
 
@@ -678,20 +708,21 @@ impl<'a> Checker<'a> {
     }
 
     /// A change runs once for each record, so what it moves last can matter when it starts again.
-    pub(super) fn will_move(&mut self, body: &[Stmt]) {
+    pub(super) fn will_move(&mut self, data: &str, body: &[Stmt]) {
         for stmt in body {
             match stmt {
                 Stmt::Assign(name, _) => {
-                    let mut fields = self.tree.data.iter().flat_map(|d| &d.fields);
+                    let changed = self.tree.data.iter().filter(|d| d.name.text == data);
+                    let mut fields = changed.flat_map(|d| &d.fields);
                     let leads = |f: &&Field| matches!(f.ty.base, Base::Record(_) | Base::Person);
                     if fields.any(|f| leads(&f) && f.name.text == name.text) {
                         self.owners.moved.insert(name.text.clone());
                     }
                 }
-                Stmt::Change(_, body) => self.will_move(body),
+                Stmt::Change(many, body) => self.will_move(&many.data.text, body),
                 Stmt::If(branch) => {
-                    self.will_move(&branch.then);
-                    self.will_move(branch.other.as_deref().unwrap_or_default());
+                    self.will_move(data, &branch.then);
+                    self.will_move(data, branch.other.as_deref().unwrap_or_default());
                 }
                 _ => {}
             }
@@ -736,32 +767,30 @@ impl<'a> Checker<'a> {
         span: Span,
     ) {
         let seen = self.owners.seen.get(&data.name.text);
-        let to = seen.filter(|_| !open).map(|seen| {
-            let mut facts = self.sure();
-            if let Some(record) = &record {
-                let given = given.iter();
-                facts.extend(
-                    given.map(|(f, t)| (longer(record, std::slice::from_ref(f)), t.clone())),
-                );
-            }
-            let people = record
-                .iter()
-                .flat_map(|r| seen.people.iter().map(|p| longer(r, p)));
-            let people = people.map(|p| names(p, &facts)).collect();
-            (seen.roles.clone(), people)
+        let to = seen.filter(|_| !open).cloned();
+        // A link that has been moved already leads to somebody else than the one who sees the values.
+        let old = |t: &Term| t.1.iter().any(|f| self.owners.moved.contains(f));
+        let made = record.iter().flat_map(|r| {
+            let given = given.iter().filter(|(_, t)| !old(t));
+            given.map(move |(f, t)| (longer(r, std::slice::from_ref(f)), t.clone()))
         });
+        let given = made.collect();
+        let sure = self.sure();
         self.owners.gifts.push(Gift {
             span,
             target,
             receipt,
             to,
+            record,
+            given,
+            sure,
         });
     }
 
     /// Stops a value from reaching more people through a record that they may see. Like `moves` it counts
     /// everything the button reads, which can stop too much but never too little.
     pub(super) fn shared(&mut self) {
-        self.owners.moved.clear();
+        let moved = std::mem::take(&mut self.owners.moved);
         let tree = self.tree;
         let strangers = tree.screens.iter().any(|s| s.anyone.is_some());
         let me = (ME, vec![]);
@@ -772,12 +801,27 @@ impl<'a> Checker<'a> {
                 continue;
             }
             let told = self.owners.heard.iter().find(|heard| match &gift.to {
-                None => strangers || tree.roles.iter().any(|r| !heard.roles.contains(&r.text)),
-                Some((roles, people)) => {
-                    let known = |names: &BTreeSet<Term>| {
-                        names.contains(&me) || heard.people.iter().any(|p| !p.is_disjoint(names))
+                None => {
+                    strangers
+                        || tree
+                            .roles
+                            .iter()
+                            .any(|r| !heard.audience.roles.contains(&r.text))
+                }
+                Some(to) => {
+                    let old = |t: &Term| t.1.iter().any(|f| moved.contains(f));
+                    let known = |path: &Vec<String>| {
+                        let Some(record) = &gift.record else {
+                            return false;
+                        };
+                        let exact = names(longer(record, path), &gift.given);
+                        exact.contains(&me)
+                            || heard.sees_still(&exact, old)
+                            || !later(&exact, &gift.sure, old).is_disjoint(&heard.readers(old))
+                            || later(&exact, &gift.sure, old).contains(&me)
                     };
-                    roles.iter().any(|r| !heard.roles.contains(r)) || !people.iter().all(known)
+                    let mut roles = to.roles.iter();
+                    roles.any(|r| !heard.audience.roles.contains(r)) || !to.people.iter().all(known)
                 }
             });
             if let Some(what) = told.map(Heard::what) {
