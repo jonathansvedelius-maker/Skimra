@@ -208,7 +208,7 @@ node tests/bench-people.mjs
 - Run an app with `space` on a domain where you trust the other subdomains. One of them can set a cookie that keeps people from staying signed in.
 - `today` and `now` follow the clock and the time zone of the computer that runs the app. Set it to where the app is used.
 - When an event is damaged and a copy is restored, the folder from before is kept beside the new one until you delete it.
-- The server waits while a copy is made. With many or large events, it does not answer for that time.
+- The server waits while the copy at its start is made. With many or large events, it does not answer for that time. The daily copy is made beside the app, which goes on answering.
 - A form on a screen for anyone can be filled in by a machine. It takes 20 an hour from one place and 100 an hour for the app or event (`--forms-per-hour` raises the second), stops when there are 500 records of that kind, and allows 1,000 characters in a text. Without `--cloudflare` or `--cert` there is no limit for one place.
 - A screen for anyone can be read by everyone who reaches the server. The compiler stops protected fields there, but not a name that someone types into a field marked `public`.
 - A rule is tested when its own record is saved, not when another record that it reads changes.

@@ -8,7 +8,7 @@ import { extname } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { AccountError, openAccounts } from "./accounts.mjs";
-import { age, copy, folderFor, prune } from "./backup.mjs";
+import { age, copy, copyAside, folderFor, prune } from "./backup.mjs";
 import { deleteRemoved, removedFromApp, sweep } from "./keep.mjs";
 import { counted, firstTurn, lineUp, LONG, longest, MADE, nextTurn, ranked } from "./line.mjs";
 import { mayChange, maySee, ownView, sees, seesAll } from "./owners.mjs";
@@ -1892,7 +1892,7 @@ function discard(groups) {
 let sweeping = null;
 // Removes what is over: when the server starts and every hour. Not a change that keeps a space alive.
 function removeOver() {
-  sweeping ??= removeInAll().finally(() => (sweeping = null));
+  sweeping ??= (copying ? copying.then(removeInAll) : removeInAll()).finally(() => (sweeping = null));
   return sweeping;
 }
 
@@ -2977,6 +2977,21 @@ function backup(than) {
   tidy();
 }
 
+// The daily copy. What is over is not removed meanwhile, or it could stay in the log that the copy is read from.
+let copying = null;
+function backupAside() {
+  const folder = backups || folderFor(databasePath);
+  if (copying) return;
+  if (age(databasePath, folder) < DAILY) return tidy();
+  copying = Promise.resolve(sweeping)
+    .then(() => copyAside(databasePath, folder))
+    .catch((error) => console.error(`No backup was made: ${error.message}`))
+    .finally(() => {
+      copying = null;
+      tidy();
+    });
+}
+
 function tidy() {
   try {
     prune(databasePath, backups || folderFor(databasePath));
@@ -3014,7 +3029,7 @@ setInterval(() => {
 
 if (address) {
   tidy();
-  setInterval(() => backup(DAILY), HOURLY);
+  setInterval(backupAside, HOURLY);
 }
 if (cert) {
   // A renewed certificate is used without a restart.

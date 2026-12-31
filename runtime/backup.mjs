@@ -3,6 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { Worker, workerData } from "node:worker_threads";
 import { fits, keyFileOf } from "./secret.mjs";
 import { folderOf, ID } from "./spaces.mjs";
 
@@ -96,7 +97,8 @@ export function copy(db, database, folder, mark = "", missed = []) {
       const listed = new Set(db.prepare("SELECT id FROM _spaces").all().map((row) => row.id));
       for (const file of readdirSync(spaces)) {
         const id = spaceOf(file);
-        if (!listed.has(id)) continue;
+        // Opening one that was removed just now would make it again, with nothing in it.
+        if (!listed.has(id) || !existsSync(join(spaces, file))) continue;
         try {
           saveSpace(join(spaces, file), join(half, file));
         } catch (error) {
@@ -115,6 +117,24 @@ export function copy(db, database, folder, mark = "", missed = []) {
   return path;
 }
 
+// The same in a thread of its own, so that the app answers meanwhile. It opens the database for itself.
+export const copyAside = (database, folder) =>
+  new Promise((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { copies: { database, folder } } });
+    worker.once("error", reject);
+    worker.once("exit", (code) => (code ? reject(new Error("It was stopped.")) : resolve()));
+  });
+
+if (workerData?.copies) {
+  const { database, folder } = workerData.copies;
+  const db = new DatabaseSync(database, { timeout: 5000 });
+  try {
+    copy(db, database, folder);
+  } finally {
+    db.close();
+  }
+}
+
 function saveSpace(from, to) {
   const space = new DatabaseSync(from, { timeout: 5000 });
   try {
@@ -124,12 +144,14 @@ function saveSpace(from, to) {
   }
 }
 
-// Only removes what `copy` made without a mark.
+// Only removes what `copy` made without a mark, and what is left of one that was stopped halfway.
 export function prune(database, folder) {
   if (!existsSync(folder)) return;
   const start = `${nameOf(database)}-`;
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
     if (!entry.name.startsWith(start)) continue;
+    const half = entry.name.slice(start.length).match(/^(\d{4}-\d\d-\d\d)T\d{6}\S*\.half(-journal)?$/);
+    if (half && Date.now() - Date.parse(half[1]) > 2 * DAY) gone(join(folder, entry.name));
     const found = entry.name.slice(start.length).match(/^(\d{4}-\d\d-\d\d)T\d{6}(\.db)?$/);
     if (!found || Date.now() - Date.parse(found[1]) <= KEEP * DAY) continue;
     const path = join(folder, entry.name);
