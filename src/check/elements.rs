@@ -746,7 +746,7 @@ impl<'a> Checker<'a> {
                 self.see_asked(data, field, name.span);
                 self.may_change(data, self.here(), name.span, "change");
                 self.give(data, field, self.here(), &[], name.span);
-                self.moved(field);
+                self.moved(data, field);
             }
             if found.is_some_and(|f| f.ty.personal) {
                 self.touch(&data.name.text, &name.text, name.span);

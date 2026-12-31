@@ -176,6 +176,9 @@ struct Checker<'a> {
     listed: HashSet<String>,
     /// Data whose records some button or receipt removes, and fields that a button can give another value.
     removable: HashSet<String>,
+    /// The same when the conditions around it can never hold, and when it does not have to be whoever the record names.
+    blocked: HashSet<String>,
+    handled: HashSet<String>,
     reassigned: HashSet<FieldId>,
     owners: owners::Owners,
     steps: steps::Steps,
@@ -335,6 +338,8 @@ fn pass(tree: &Tree, (thinned, all_changed): Found) -> (ir::Program, Vec<Diag>, 
         shown_watch: HashMap::new(),
         listed: HashSet::new(),
         removable: HashSet::new(),
+        blocked: HashSet::new(),
+        handled: HashSet::new(),
         reassigned: HashSet::new(),
         owners: owners::Owners::new(tree.funcs.len()),
         steps: steps::Steps::default(),

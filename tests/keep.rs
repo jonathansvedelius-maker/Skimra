@@ -621,3 +621,98 @@ screen T who Host { list Hall { text venue } }"#;
     );
     assert!(told.iter().any(|n| n.1.contains("3650 days")), "{told:?}");
 }
+
+/// A remove that can never be reached is no way out. What is not followed counts as possible.
+#[test]
+fn a_remove_whose_conditions_can_never_hold_does_not_count() {
+    let app = |list: &str| {
+        let source = format!(
+            r#"app A
+data Item {{ name: Text size: public Int left: public Int old: public Bool title: public Text
+  kind: public Choice("a", "b", "c") {STAYS} }}
+purpose P {{ reason "Know what there is here" uses Item.name }}
+screen S for P {{ form Item list Item {{ text name text size text left text old text title text kind }}
+  {list} }}"#
+        );
+        let found = compile(&source).err().unwrap_or_default();
+        found
+            .iter()
+            .map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+    };
+    let gone = r#"button "Go" { remove }"#;
+    for list in [
+        format!("list Item where size > 5 {{ if size < 6 {{ {gone} }} }}"),
+        format!("list Item where size == 1 and 2 == size {{ {gone} }}"),
+        format!("list Item where size > 5 {{ if 5 > size or size == 0 {{ {gone} }} }}"),
+        format!("list Item where left == 1 {{ if left != 1 {{ {gone} }} }}"),
+        format!("list Item where old {{ if not old {{ {gone} }} }}"),
+        format!("list Item where old {{ if old {{ text title }} else {{ {gone} }} }}"),
+        format!("list Item where kind == \"a\" {{ if kind == \"b\" {{ {gone} }} }}"),
+        format!(
+            "list Item where kind != \"a\" and kind != \"b\" {{ if kind != \"c\" {{ {gone} }} }}"
+        ),
+        format!("list Item where false {{ {gone} }}"),
+        "list Item where size == 1 { button \"Go\" { if size == 2 { remove } } }".into(),
+        "button \"All\" { remove Item where size < 1 and size > 1 }".into(),
+    ] {
+        let found = app(&list);
+        assert!(
+            found
+                .iter()
+                .any(|d| d.starts_with("E212") && d.contains("never all be true")),
+            "{list}: {found:?}"
+        );
+    }
+    for list in [
+        format!("list Item where size > 5 {{ if size < 7 {{ {gone} }} }}"),
+        format!("list Item where size >= 5 {{ if size <= 5 {{ {gone} }} }}"),
+        format!("list Item where size == 1 or size == 2 {{ if size != 1 {{ {gone} }} }}"),
+        format!("list Item where size > -2 {{ if size < 0 {{ {gone} }} }}"),
+        format!("list Item where kind != \"a\" and kind != \"b\" {{ {gone} }}"),
+        // Another record, and a text, are not followed.
+        format!("list Item as a where size == 1 {{ list Item as b where size == 2 {{ {gone} }} }}"),
+        format!("list Item where title == \"x\" {{ if title == \"X\" {{ {gone} }} }}"),
+        format!("list Item where size == 1 and left == 2 {{ {gone} }}"),
+        // The button has changed it since.
+        "list Item where size == 1 { button \"Go\" { size = 2 if size == 2 { remove } } }".into(),
+        "list Item where size == 1 { button \"Go\" asks size { if size == 2 { remove } } }".into(),
+        "list Item where size == 1 { button \"Go\" { change Item { size = 2 } if size == 2 { remove } } }".into(),
+        // Another button changed it, and this one can be reached too.
+        format!("list Item where size == 1 {{ button \"Up\" {{ size = 2 }} if size == 2 {{ {gone} }} {gone} }}"),
+        "button \"All\" { remove Item where size < 2 and size > 0 }".into(),
+    ] {
+        let found = app(&list);
+        assert!(!found.iter().any(|d| d.starts_with('E')), "{list}: {found:?}");
+    }
+}
+
+/// When only the owner can remove a record, nobody can once their account is gone.
+#[test]
+fn what_only_its_owner_can_remove_needs_another_way_out() {
+    let app = |keep: &str, more: &str| {
+        format!(
+            r#"app A roles Member, Board
+data Note {{ text: Text owner: Person = me seen by owner, Board changed by owner, Board {keep} }}
+purpose P {{ reason "Keep notes for the members" uses Note.text, Note.owner who Member, Board }}
+purpose Q {{ reason "Look after all the notes" uses Note.text, Note.owner who Board }}
+screen S for P {{ form Note list Note where owner == me {{ text text button "Remove" {{ remove }} }} }}
+screen T for Q {{ list Note {{ text text text owner {more} }} }}"#
+        )
+    };
+    let found = compile(&app(STAYS, "")).unwrap_err();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].code == "E212" && found[0].message.contains("account"),
+        "{}",
+        found[0].message
+    );
+    assert_eq!(codes(&app("keep 90 days", "")), [""; 0]);
+    assert_eq!(codes(&app(STAYS, LEFT)), [""; 0]);
+    // Or somebody else can get it.
+    assert_eq!(codes(&app(STAYS, r#"button "Give" asks owner"#)), [""; 0]);
+    let mine = app(STAYS, &format!("if owner == me {{ {LEFT} }}"));
+    assert_eq!(codes(&mine), ["E212"]);
+    let others = app(STAYS, &format!("if owner != me {{ {LEFT} }}"));
+    assert!(!codes(&others).contains(&"E212"));
+}

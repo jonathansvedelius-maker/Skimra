@@ -205,8 +205,12 @@ data of a space, which has its own keep (E213).
 removes the record. It needs at least ten characters of why, with some
 letters in them (E024), and a `remove` for the records, which nothing that
 stays for ever may point to (E212). A receipt that may cancel is not enough,
-since its code can be lost. Whether the conditions around a `remove` can ever
-be true is not checked. In an app with space nothing is kept until it is removed,
+since its code can be lost. A `remove` does not count when the conditions around
+it contradict each other about one Int, Bool or Choice field, such as `size > 5`
+and `size < 6`. Everything else counts as possible, also what two fields say
+together. Nor is it enough that only the person named in the record can remove
+it, since it stays when that account is gone: somebody else has to be able to
+remove it, or to give it to another person. In an app with space nothing is kept until it is removed,
 since all of it goes with the space (E213).
 
 Data with a protected field must say one or the other (P050), and so must
@@ -257,6 +261,7 @@ screen S for Reach {
 
 ```reject
 P050 | keep until removed "They are a member until they leave" => DELETE
+E212 | button "Has left" { remove } => if false { button "Has left" { remove } }
 E024 | "They are a member until they leave" => "Members"
 E212 | button "Has left" { remove } => DELETE
 ```

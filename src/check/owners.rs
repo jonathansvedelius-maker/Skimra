@@ -700,8 +700,33 @@ impl<'a> Checker<'a> {
         self.forget_to(before);
     }
 
-    /// A field that leads on has a new value.
-    pub(super) fn moved(&mut self, field: &Field) {
+    /// Whether the conditions around only let people at records that name themselves.
+    fn alone(&self, data: &Data) -> bool {
+        let people = data.fields.iter().filter(|f| f.ty.base == Base::Person);
+        let paths: Vec<_> = people.map(|f| vec![f.name.text.clone()]).collect();
+        self.own(self.here().as_ref(), &paths)
+    }
+
+    /// A button removes the record here. Counts only when its conditions can hold.
+    pub(super) fn can_go(&mut self, data: &Data) {
+        let name = &data.name.text;
+        if self.impossible() {
+            self.blocked.insert(name.clone());
+            return;
+        }
+        self.removable.insert(name.clone());
+        if !self.alone(data) {
+            self.handled.insert(name.clone());
+        }
+    }
+
+    /// A field has a new value, which matters most when it leads on.
+    pub(super) fn moved(&mut self, data: &Data, field: &Field) {
+        self.changes(&field.name.text);
+        // Whoever gets the record can remove it instead of somebody who is gone.
+        if field.ty.base == Base::Person && !self.alone(data) && !self.impossible() {
+            self.handled.insert(data.name.text.clone());
+        }
         if matches!(field.ty.base, Base::Record(_) | Base::Person) {
             self.owners.moved.insert(field.name.text.clone());
         }
@@ -712,6 +737,7 @@ impl<'a> Checker<'a> {
         for stmt in body {
             match stmt {
                 Stmt::Assign(name, _) => {
+                    self.changes(&name.text);
                     let changed = self.tree.data.iter().filter(|d| d.name.text == data);
                     let mut fields = changed.flat_map(|d| &d.fields);
                     let leads = |f: &&Field| matches!(f.ty.base, Base::Record(_) | Base::Person);
