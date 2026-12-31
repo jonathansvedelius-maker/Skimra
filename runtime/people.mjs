@@ -32,7 +32,7 @@ function change(accounts, roles, user, input, beforeAdding) {
   if (input.do === "add") {
     if (!roles.includes(input.role)) throw refused;
     beforeAdding();
-    return accounts.add(input.name, input.role);
+    return accounts.add(input.name, input.role, user.name);
   }
   const name = cleanName(input.name);
   // An account that they may not see gets the same answer as one that does not exist.
@@ -41,11 +41,11 @@ function change(accounts, roles, user, input, beforeAdding) {
   if (input.do === "link") {
     // Otherwise they could get in as somebody and see what is only that person's.
     if (account.used) throw new AccountError(403, "They have already been in. Only whoever runs the app can give them a new link.");
-    return accounts.reset(name);
+    return accounts.reset(name, user.name);
   }
-  if (input.do === "remove") return void accounts.remove(name);
+  if (input.do === "remove") return void accounts.remove(name, user.name);
   if (input.do !== "role" || !roles.includes(input.role)) throw refused;
-  accounts.setRole(name, input.role);
+  accounts.setRole(name, input.role, user.name);
   // A link that was not used would now lead to the new role, in the hands of whoever kept it.
   accounts.signOut(name);
 }

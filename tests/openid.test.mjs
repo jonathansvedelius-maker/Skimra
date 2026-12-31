@@ -178,6 +178,9 @@ test("H2: a recycled name never grants access, a new role replaces the old one a
   const second = cookie(await (await begin()).finish());
   assert.equal((await view(second)).user.role, "Admin");
   assert.equal((await view(session)).user, null);
+  const log = execFileSync(binary, ["user", file, "log"], { encoding: "utf8" });
+  assert.match(log, /anna was added as Staff, by the login service/);
+  assert.match(log, /anna went from Staff to Admin, by the login service/);
   claims = { groups: [] };
   denied(await (await begin()).finish());
   assert.equal((await view(second)).user, null);

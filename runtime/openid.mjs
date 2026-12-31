@@ -178,6 +178,9 @@ export function openLogin(file, site, live) {
     return { claims, code };
   }
 
+  // What the log of permissions says when a group at the other service decided.
+  const SERVICE = "the login service";
+
   // Inside the same write transaction as checking the link. A refusal after losing a
   // group must commit the sign-out, so it returns null instead of throwing.
   function admit(db, accounts, roles, { claims, code }) {
@@ -203,7 +206,7 @@ export function openLogin(file, site, live) {
       const raw = claims.preferred_username ?? claims.email ?? claims.sub;
       requireThat(text(raw));
       name = cleanName(raw);
-      accounts.add(name, role);
+      accounts.add(name, role, SERVICE);
     }
     const user = db.prepare("SELECT id, role FROM _people JOIN _users USING(name) WHERE name = ?").get(name);
     requireThat(user && roles.includes(role ?? user.role));
@@ -214,7 +217,7 @@ export function openLogin(file, site, live) {
     }
     if (role && role !== user.role) {
       accounts.forget(name);
-      accounts.setRole(name, role);
+      accounts.setRole(name, role, SERVICE);
     }
     return accounts.session(name);
   }

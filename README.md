@@ -46,7 +46,7 @@ The app stores its data in a `.db` file next to the `.skim` file. Protected valu
 | `skimra check <file> [--json]` | Checks without running |
 | `skimra contract <file>` | Shows why data is used, who can do what with it, and where it goes |
 | `skimra contract <file> --from <old file>` | Says in plain words who can see or do more than before. `--from git` compares with the last commit. It ends with an error until a person has read it and given `--accept` with the number it shows |
-| `skimra user <file> add <name> <role>` | Adds a user and prints a link for choosing a password. Also `list`, `role`, `reset` and `remove` |
+| `skimra user <file> add <name> <role>` | Adds a user and prints a link for choosing a password. Also `list`, `role`, `reset`, `remove`, and `log` for who was given what |
 | `skimra spaces <file> list` | Shows what has been started in an app with `space`. Also `code`, `remove` and `restore` |
 | `skimra new <file>` | Makes a small first app to change |
 | `skimra fmt <file>` | Puts the code in one form, without changing what it does. `--check` only says whether it is |
@@ -100,7 +100,7 @@ Your page is at `/`, and Skimra's screens at `/skimra`. The address has to be th
 
 ## Accounts
 
-Whoever runs the app adds people with `skimra user`. With `roles Member, Board invites Member, Board` in the app, Board can also do it on a page called People.
+Whoever runs the app adds people with `skimra user`. With `roles Member, Board invites Member, Board` in the app, Board can also do it on a page called People. `skimra user app.skim log` shows who was added, changed role, got a new link or was removed in the last 90 days, when, and by whom. It is kept by itself, only whoever runs the app can read it, and it goes by itself.
 
 People can log in with an account that they already have, at Microsoft, Google or anybody else with OpenID Connect: `skimra run app.skim --login login.json`. [docs/complete.md](docs/complete.md#1-logging-in-with-an-account-that-people-already-have) shows the file and [docs/api.md](docs/api.md#signing-in-through-an-issuer) the details. The address to register there is your own followed by `/openid/callback`.
 
@@ -172,7 +172,7 @@ node tests/bench-people.mjs
 - Skimra checks that the code follows the stated purposes. It cannot tell whether a purpose is lawful. The language knows no law.
 - Everything typed in is protected until someone writes `public`. The protection is no better than those decisions. Read the "open" line in `skimra contract`.
 - In free text, email addresses and Swedish identity and phone numbers are found before they are logged. Names in free text are not found.
-- The comparison of rights is about the code. It does not see that somebody gets another role with `skimra user`, or a code from someone else. Who gave the approval is not recorded. A condition that is written in another way is reported although it means the same.
+- The comparison of rights is about the code. It does not see that somebody gets another role, which `skimra user <file> log` shows, or a code from someone else, which nothing records. Who approved a change to the app is not recorded either. A condition that is written in another way is reported although it means the same.
 - `skimra dev` can only be reached from the same computer. Use `skimra run` for others.
 - `skimra run` starts the server again if it stops, but not after the computer has restarted. A new version of the code needs a restart by hand.
 - What is removed in the app is still in the backups: up to 14 days in the daily ones, and until you delete them in the others.

@@ -188,6 +188,8 @@ function write(database, raw, schema) {
     signedInUntil: waiting("_sessions"),
     setupLinksUntil: waiting("_codes"),
   };
+  const permissions = db.prepare("SELECT at, name, what, role, was, by FROM _given WHERE person = ? OR giver = ? ORDER BY at, rowid").all(id, id)
+    .map((row) => ({ ...row, at: new Date(row.at).toISOString(), by: row.by ?? "whoever runs the app" }));
   const queued = tables.some((table) => table.name === "_outbox") ? db.prepare("SELECT COUNT(*) AS n FROM _outbox").get().n : 0;
   db.exec("COMMIT");
   db.close();
@@ -198,9 +200,10 @@ function write(database, raw, schema) {
   const path = join(dirname(database), `${basename(database, ".db")}.person-${id}-${stamp}.json`);
   const count = (mark) => records.filter((record) => record[mark]).length;
   const report = {
-    note: "Everything stored about this account, as of now. Records listed with namesOthers also name other people, and texts can mention them. Read it before you give it to anybody. Records with foundByName have a text that is exactly the name of the account, and can be about somebody else with that name. Records with foundThrough are there because the person may see them through what they point to, and can be about somebody else, as when a leader sees what others wrote. linksToTheirs lists records that point to one of these without being in the file: look at them in the app, because they can be about the person too. What is in a record with notSeenInTheApp is kept from them in the app, so somebody else may have written it in confidence: decide what of it they may have. Texts that others wrote can say things about others too, without a mark. signsInElsewhere means that the account is tied to one at another service, by a mark that cannot be read back. Messages that wait to be sent to other systems are not looked in. Copies of the database are not looked in.",
+    note: "Everything stored about this account, as of now. Records listed with namesOthers also name other people, and texts can mention them. Read it before you give it to anybody. Records with foundByName have a text that is exactly the name of the account, and can be about somebody else with that name. Records with foundThrough are there because the person may see them through what they point to, and can be about somebody else, as when a leader sees what others wrote. linksToTheirs lists records that point to one of these without being in the file: look at them in the app, because they can be about the person too. What is in a record with notSeenInTheApp is kept from them in the app, so somebody else may have written it in confidence: decide what of it they may have. Texts that others wrote can say things about others too, without a mark. signsInElsewhere means that the account is tied to one at another service, by a mark that cannot be read back. permissions is what they were given, and gave to others, in the last 90 days, and names others too. Messages that wait to be sent to other systems are not looked in. Copies of the database are not looked in.",
     written: now.toISOString(),
     account,
+    permissions,
     records,
     linksToTheirs,
     stepsTaken,

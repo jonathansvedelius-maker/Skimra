@@ -1497,6 +1497,7 @@ function expire() {
   }
 }
 if (!importing) setInterval(expire, HOURLY);
+if (!importing) setInterval(() => accounts?.forgetOld(), HOURLY);
 
 // A session can expire, and an account can change from the command line.
 // What is on a screen can depend on the day, and in some apps on the minute.

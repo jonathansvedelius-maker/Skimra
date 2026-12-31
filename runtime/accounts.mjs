@@ -11,6 +11,8 @@ const MAX_FAILURES = 5;
 // From one place, whatever names they try.
 const MAX_FAILURES_EACH = 30;
 const PAUSE = 60 * 1000;
+// How long it is kept who was given what.
+const GIVEN = 90 * 24 * HOUR;
 const MAX_WAITING = 8;
 
 export class AccountError extends Error {
@@ -56,6 +58,7 @@ export function openAccounts(db) {
     CREATE TABLE IF NOT EXISTS _codes (code BLOB PRIMARY KEY, name TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS _settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS _people (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
+    CREATE TABLE IF NOT EXISTS _given (at INTEGER NOT NULL, person INTEGER NOT NULL, name TEXT NOT NULL, what TEXT NOT NULL, role TEXT, was TEXT, giver INTEGER, by TEXT);
     DELETE FROM _people WHERE name NOT IN (SELECT name FROM _users);
     INSERT OR IGNORE INTO _people (name) SELECT name FROM _users ORDER BY name;
   `);
@@ -79,6 +82,17 @@ export function openAccounts(db) {
     const user = find(cleanName(raw));
     if (!user) throw new AccountError(404, "There is no such user.");
     return user;
+  }
+
+  const idOf = (name) => db.prepare("SELECT id FROM _people WHERE name = ?").get(name)?.id ?? null;
+  const forgetOld = () => void db.prepare("DELETE FROM _given WHERE at <= ?").run(Date.now() - GIVEN);
+  forgetOld();
+
+  // Remembers who was given what, for whoever runs the app. `by` is an account, or a name with a space in it that no
+  // account can have, or nothing for the command line. It holds no codes and nothing from the app's own data.
+  function given(what, name, { role = null, was = null, by = null }) {
+    forgetOld();
+    db.prepare("INSERT INTO _given VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(Date.now(), idOf(name), name, what, role, was, by && idOf(by), by);
   }
 
   function forget(name) {
@@ -128,7 +142,8 @@ export function openAccounts(db) {
   }
 
   return {
-    session, forget,
+    session, forget, forgetOld,
+    given: () => db.prepare("SELECT at, name, what, role, was, by FROM _given ORDER BY at, rowid").all(),
     invited: (value) => db.prepare("SELECT name FROM _codes WHERE code = ? AND expires > ?").get(digest(value), Date.now())?.name,
     // Where people reach the app, for the links that `skimra user` prints.
     address: () => db.prepare("SELECT value FROM _settings WHERE name = 'address'").get()?.value ?? null,
@@ -142,35 +157,40 @@ export function openAccounts(db) {
     list: () =>
       db.prepare("SELECT name, role, hash IS NOT NULL OR identity IS NOT NULL AS ready, used FROM _users JOIN _people USING(name) LEFT JOIN _openid ON person = id ORDER BY name").all(),
 
-    add(raw, role) {
+    add(raw, role, by) {
       const name = cleanName(raw);
       if (find(name)) throw new AccountError(409, "The user already exists.");
       db.prepare("INSERT INTO _users (name, role) VALUES (?, ?)").run(name, role);
       db.prepare("INSERT INTO _people (name) VALUES (?)").run(name);
+      given("added", name, { role, by });
       return code(name);
     },
 
     nameOf: (id) => nameById.get(id)?.name ?? null,
     people: () => db.prepare("SELECT p.id, p.name, u.role FROM _people p JOIN _users u ON u.name = p.name ORDER BY p.name").all(),
 
-    setRole(raw, role) {
-      db.prepare("UPDATE _users SET role = ? WHERE name = ?").run(role, existing(raw).name);
+    setRole(raw, role, by) {
+      const { name, role: was } = existing(raw);
+      db.prepare("UPDATE _users SET role = ? WHERE name = ?").run(role, name);
+      if (role !== was) given("role", name, { role, was, by });
     },
 
     // Ends every session, and every link that has not been used.
     signOut: (raw) => forget(existing(raw).name),
 
     // The old password and all sessions stop working at once.
-    reset(raw) {
-      const { name } = existing(raw);
+    reset(raw, by) {
+      const { name, role } = existing(raw);
       forget(name);
       db.prepare("DELETE FROM _openid WHERE person = (SELECT id FROM _people WHERE name = ?)").run(name);
       db.prepare("UPDATE _users SET salt = NULL, hash = NULL WHERE name = ?").run(name);
+      given("link", name, { role, by });
       return code(name);
     },
 
-    remove(raw) {
-      const { name } = existing(raw);
+    remove(raw, by) {
+      const { name, role: was } = existing(raw);
+      given("removed", name, { was, by });
       forget(name);
       db.prepare("DELETE FROM _openid WHERE person = (SELECT id FROM _people WHERE name = ?)").run(name);
       db.prepare("DELETE FROM _people WHERE name = ?").run(name);
