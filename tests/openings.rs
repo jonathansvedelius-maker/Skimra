@@ -1,5 +1,5 @@
 //! Purposes that somebody has to open: what is accepted, and how a change to it is told.
-use skimra::{api, codegen, compile, contract, format, report};
+use skimra::{api, codegen, compile, contract, format, report, rights::facts};
 
 const APP: &str = r#"app Clinic
 
@@ -48,7 +48,9 @@ fn codes(source: &str) -> Vec<&'static str> {
 
 fn notes(before: &str, after: &str) -> Vec<(&'static str, String)> {
     let [old, new] = [before, after].map(|s| compile(s).unwrap_or_else(|d| panic!("{d:?}\n{s}")));
-    let found = report::notes(&old, &new).into_iter();
+    let found = report::review(&old, &new, &facts(&old).unwrap(), &facts(&new).unwrap())
+        .1
+        .into_iter();
     found
         .filter(|n| n.text.contains("open") || n.text.contains("öppna"))
         .map(|n| (n.kind, n.text))
@@ -128,12 +130,10 @@ fn a_comparison_says_when_less_has_to_be_opened() {
     let found = notes(APP, &never);
     let said = "What is shown on \"Earlier\": always there, without opening. Before: opened for 2 hours at a time.";
     assert_eq!(found[0], ("MORE", said.to_string()));
-    // The field that is nowhere else is named too, for those who see it.
-    assert_eq!(found.len(), 2, "{found:?}");
-    assert!(found[1].1.contains("for Manager and Nurse"), "{found:?}");
+    assert_eq!(found.len(), 1, "{found:?}");
     let found = notes(APP, &longer);
-    assert_eq!(found.len(), 2);
-    assert!(found.iter().all(|n| n.0 == "MORE"));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, "MORE");
     for (before, after) in [(never.as_str(), APP), (APP, shorter.as_str())] {
         let found = notes(before, after);
         assert!(!found.is_empty() && found.iter().all(|n| n.0 == "LESS"));
@@ -163,4 +163,65 @@ fn a_way_around_what_has_to_be_opened_is_told() {
     let end = moved.find("screen Desk").unwrap();
     let moved = format!("{}{}", &moved[..start], &moved[end..]);
     assert_eq!(notes(APP, &moved)[0].0, "MORE");
+}
+
+/// From the review: the always open purpose has the same fields for something else, and the screen is renamed.
+#[test]
+fn a_renamed_screen_or_one_more_way_is_told_when_the_field_is_also_used_elsewhere() {
+    let app = include_str!("../apps/school-nurse.skim");
+    let more = |after: &str| {
+        let found = notes(app, after);
+        assert!(!found.is_empty(), "{after}");
+        assert!(found.iter().all(|n| n.0 == "MORE"), "{found:?}");
+        found[0].1.clone()
+    };
+    let renamed = app.replace("screen Earlier", "screen Past");
+    assert_eq!(notes(app, &renamed), []);
+    let said = more(&renamed.replace("open for 1 hours", "open for 12 hours"));
+    assert!(
+        said.contains("Nurse") && said.contains("12 hours"),
+        "{said}"
+    );
+    more(&renamed.replace("  open for 1 hours\n", ""));
+    let start = app.find("purpose Records").unwrap();
+    let end = app.find("purpose Whereabouts").unwrap();
+    let without = format!("{}{}", &app[..start], &app[end..]);
+    more(&without.replace(
+        "screen Earlier \"Earlier visits\" for Records",
+        "screen Past for Treat",
+    ));
+    let second =
+        "screen Quick for Treat { list Visit where outcome != \"Resting\" { text complaint } }";
+    let said = more(&format!("{app}\n{second}"));
+    assert!(said.contains("always there"), "{said}");
+    // Only a few of them, which is not told as more in any other way.
+    more(&format!(
+        "{app}\n{}",
+        second.replace("!= \"Resting\"", "!= \"Resting\" and day == today")
+    ));
+}
+
+/// Each field could be seen all the time, but not whose it was.
+#[test]
+fn what_stood_together_only_when_it_was_open_is_told() {
+    let app = |desk: &str| {
+        format!(
+            "app A roles Nurse data Visit {{ patient: Text note: Text extra: Text keep 9 days }}
+            purpose Treat {{ reason \"Needed for testing\" uses Visit.patient, Visit.note, Visit.extra who Nurse }}
+            purpose Look {{ reason \"Needed for testing\" uses Visit.patient, Visit.note who Nurse open for 1 hours }}
+            screen Desk for Treat {{ form Visit {desk} }}
+            screen Earlier for Look {{ list Visit {{ text patient text note }} }}"
+        )
+    };
+    let apart =
+        app("list Visit { text patient } list Visit { text note } list Visit { text extra }");
+    let joined = app("list Visit { text patient text note text extra }");
+    let found = notes(&apart, &joined);
+    assert!(
+        found
+            .iter()
+            .any(|n| n.0 == "MORE" && n.1.contains("together with")),
+        "{found:?}"
+    );
+    assert_eq!(notes(&apart, &apart), []);
 }

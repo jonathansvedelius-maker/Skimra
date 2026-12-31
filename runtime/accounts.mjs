@@ -71,7 +71,7 @@ export function openAccounts(db) {
     db.exec("ALTER TABLE _users ADD COLUMN used INTEGER NOT NULL DEFAULT 0; UPDATE _users SET used = 1");
   }
   // A role can have an end, and what it is `after` that: the role from before, or nothing.
-  for (const [table, column, type] of [["_users", "ends", "INTEGER"], ["_users", "after", "TEXT"], ["_given", "ends", "INTEGER"], ["_given", "purpose", "TEXT"]]) {
+  for (const [table, column, type] of [["_users", "ends", "INTEGER"], ["_users", "after", "TEXT"], ["_given", "ends", "INTEGER"], ["_given", "purpose", "TEXT"], ["_users", "turn", "INTEGER NOT NULL DEFAULT 0"]]) {
     if (db.prepare(`PRAGMA table_info(${table})`).all().some((known) => known.name === column)) continue;
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
@@ -86,18 +86,20 @@ export function openAccounts(db) {
   const nameById = db.prepare("SELECT name FROM _people WHERE id = ?");
   const anyUser = db.prepare("SELECT 1 FROM _users LIMIT 1");
   const whoStmt = db.prepare(
-    `SELECT p.id, u.name, ${ROLE} FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?`,
+    `SELECT p.id, u.name, turn, ${ROLE} FROM _sessions s JOIN _users u ON u.name = s.name JOIN _people p ON p.name = u.name WHERE s.token = ? AND s.expires > ?`,
   );
   // What each session has opened, and until when: a token to purposes. Only in memory, so that a restart, a new
   // version and an old copy of the database all start with everything closed.
   const openings = new Map();
-  // What is open for this session now. It was opened in a role, and is not carried over to another.
-  function openNow(key, role) {
+  // What is open for this session now. It was opened in a role, and is not carried over to another, nor there when
+  // somebody gets the role back. `turn` counts the changes, also those that another process has made.
+  function openNow(key, { turn, role }) {
     const all = openings.get(key);
-    for (const [purpose, one] of all ?? []) if (one.until <= Date.now() || one.role !== role) all.delete(purpose);
+    for (const [purpose, one] of all ?? []) if (one.until <= Date.now() || one.turn !== turn || one.role !== role) all.delete(purpose);
     if (all && !all.size) openings.delete(key);
     return all ?? new Map();
   }
+  const turnStmt = db.prepare("SELECT turn FROM _users WHERE name = ?");
   const failures = new Map();
   const decoy = randomBytes(16);
   const find = (name) => db.prepare(`SELECT name, ${ROLE}, salt, hash FROM _users WHERE name = ?`).get(name);
@@ -126,7 +128,7 @@ export function openAccounts(db) {
       db.exec("SAVEPOINT settled");
       try {
         // Another process can have done it first, or given the account a new role.
-        const done = db.prepare("UPDATE _users SET role = coalesce(after, ''), ends = NULL, after = NULL WHERE name = ? AND ends = ?").run(name, ends);
+        const done = db.prepare("UPDATE _users SET turn = turn + 1, role = coalesce(after, ''), ends = NULL, after = NULL WHERE name = ? AND ends = ?").run(name, ends);
         if (done.changes) given("ended", name, { role: after, was: role, by: "the time that was set", at: ends });
         // Nobody comes in with an old session or link when the account gets a role again.
         if (done.changes && after === null) forget(name);
@@ -231,7 +233,7 @@ export function openAccounts(db) {
       const { name, role: was, ends: before, after } = existing(raw);
       const ends = keep ? before : until(days);
       const back = ends === null ? null : keep ? after : before === null ? was || null : after;
-      db.prepare("UPDATE _users SET role = ?, ends = ?, after = ? WHERE name = ?").run(role, ends, back, name);
+      db.prepare("UPDATE _users SET turn = turn + (role <> ?), role = ?, ends = ?, after = ? WHERE name = ?").run(role, role, ends, back, name);
       if (role !== was || ends !== before) given("role", name, { role, was, by, ends });
       return back;
     },
@@ -264,21 +266,25 @@ export function openAccounts(db) {
       const key = digest(token);
       const user = whoStmt.get(key, Date.now());
       if (!user?.role) return null;
-      const open = openings.size ? Object.fromEntries([...openNow(key.toString("hex"), user.role)].map(([purpose, { until }]) => [purpose, until])) : {};
+      const open = openings.size ? Object.fromEntries([...openNow(key.toString("hex"), user)].map(([purpose, { until }]) => [purpose, until])) : {};
       return { id: user.id, name: user.name, role: user.role, ends: user.ends, open };
     },
 
-    // Opens a purpose for this session. One that is open already stays as it is, so that nothing is open for
-    // longer than what the log says.
-    open(token, purpose, hours) {
+    // Writes down that somebody opens a purpose for this session, and gives what opens it. Call that when it is
+    // stored, or something could be open that the log does not say. `may` is asked about the role as it is now.
+    // One that is open already stays as it is, so that nothing is open for longer than what the log says.
+    open(token, purpose, hours, may) {
       const user = this.who(token);
-      if (!user || Object.hasOwn(user.open, purpose)) return;
-      for (const [key, all] of openings) if (![...all.values()].some(({ until }) => until > Date.now())) openings.delete(key);
+      if (!user || !may(user)) return null;
+      if (Object.hasOwn(user.open, purpose)) return () => {};
       const until = Date.now() + hours * HOUR;
-      // Said in the log first. If that cannot be done, nothing is opened.
       given("opened", user.name, { role: user.role, by: user.name, ends: until, purpose });
-      const key = digest(token).toString("hex");
-      openings.set(key, (openings.get(key) ?? new Map()).set(purpose, { until, role: user.role }));
+      const { turn } = turnStmt.get(user.name);
+      return () => {
+        for (const [key, all] of openings) if (![...all.values()].some(({ until }) => until > Date.now())) openings.delete(key);
+        const key = digest(token).toString("hex");
+        openings.set(key, (openings.get(key) ?? new Map()).set(purpose, { until, turn, role: user.role }));
+      };
     },
     closeAll: () => openings.clear(),
 

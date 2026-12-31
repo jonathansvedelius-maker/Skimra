@@ -38,6 +38,8 @@ screen Earlier "Earlier visits" for Look {
   export Visit { note }
   list Visit search note { text note image scan button "Remove" { remove } }
 }
+purpose Alone { reason "Read what is only on a screen" uses Visit.note who Nurse open for 1 hours }
+screen Single for Alone { list Visit { text note } }
 screen Sizes for Count { list Visit { text length(note) } }
 api Visits for Look {
   all: list Visit { note away: button { remove } }
@@ -83,7 +85,7 @@ test("nothing is read or done before it is opened, and only whoever opened it ge
 
     const closed = await at.view("anna");
     assert.deepEqual(names(closed), ["Desk"]);
-    assert.deepEqual(closed.closed, [{ at: 1, name: "Earlier", label: "Earlier visits", purpose: "Look", reason: "Read an earlier visit when it matters", hours: 1 }]);
+    assert.deepEqual(closed.closed.filter((one) => one.purpose === "Look"), [{ at: 1, name: "Earlier", label: "Earlier visits", purpose: "Look", reason: "Read an earlier visit when it matters", hours: 1 }]);
     assert.deepEqual(closed.open, []);
     // Who is let in by nothing is not told that there is something to open.
     assert.deepEqual((await at.view("per")).closed, []);
@@ -93,7 +95,7 @@ test("nothing is read or done before it is opened, and only whoever opened it ge
     assert.equal((await upload("anna", { data: "Visit", values: { note: "Migraine again" } }, { scan: png })).status, 204);
     const opened = await at.view("anna");
     assert.deepEqual(names(opened), ["Desk", "Earlier"]);
-    assert.deepEqual(opened.closed, []);
+    assert.deepEqual(opened.closed.map((one) => one.purpose), ["Alone"]);
     assert.equal(opened.open.length, 1);
     const nodes = opened.screens[1].nodes;
     const row = nodes.find((n) => n.kind === "list").items[0];
@@ -155,6 +157,8 @@ test("only somebody with the role opens it, in the version that they have read",
     const me = (await get("anna", "/api/me")).json();
     assert.deepEqual(me.closed.map(({ name, purpose, hours }) => ({ name, purpose, hours })), [{ name: "Visits", purpose: "Look", hours: 1 }]);
     assert.equal((await post("anna", "/open", { purpose: "Look", contract: "other" })).status, 409);
+    // The contract says nothing about a purpose that only a screen has.
+    assert.equal((await post("anna", "/open", { purpose: "Alone", contract: me.contract })).status, 403);
     assert.equal((await post("anna", "/open", { purpose: "Look", contract: me.contract })).status, 204);
     assert.equal((await get("anna", "/api?of=Visits")).status, 200);
     const then = (await get("anna", "/api/me")).json();
@@ -180,7 +184,11 @@ test("it closes at logout, with another role, in another login and when the serv
 
     at.user("role", "anna", "Doctor");
     assert.equal((await get("anna", "/api?of=Visits")).status, 403);
-    // Back in the first role it is still closed, since it was asked for in between.
+    at.user("role", "anna", "Nurse");
+    assert.equal((await get("anna", "/api?of=Visits")).status, 403);
+    // Also when nobody has asked for anything in between.
+    assert.equal(await open(at, "anna"), "");
+    at.user("role", "anna", "Doctor");
     at.user("role", "anna", "Nurse");
     assert.equal((await get("anna", "/api?of=Visits")).status, 403);
 
@@ -231,3 +239,21 @@ test("it closes when the time is over, also on pages that are open, and the log 
     const about = JSON.parse(readFileSync(said.stdout.match(/Written to (.*)/)[1].trim(), "utf8"));
     assert.deepEqual(about.permissions.filter((one) => one.what === "opened").map((one) => one.purpose), ["Look", "Count"]);
   }));
+
+test("nothing is opened when it cannot be written down, or when the role is another by then", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { openAccounts } = await import("../runtime/accounts.mjs");
+  const db = new DatabaseSync(":memory:");
+  const accounts = openAccounts(db);
+  accounts.add("anna", "Nurse");
+  const token = accounts.session("anna");
+  // What opens it is only used once the transaction is stored.
+  assert.equal(typeof accounts.open(token, "Look", 1, () => true), "function");
+  assert.deepEqual(accounts.who(token).open, {});
+  accounts.setRole("anna", "Porter");
+  assert.equal(accounts.open(token, "Look", 1, (user) => user.role === "Nurse"), null);
+  assert.equal(accounts.given().filter((one) => one.what === "opened").length, 1);
+  accounts.open(token, "Look", 1, () => true)();
+  assert.deepEqual(Object.keys(accounts.who(token).open), ["Look"]);
+  db.close();
+});

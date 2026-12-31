@@ -1265,12 +1265,17 @@ function openable(user, api) {
 
 // Somebody opens a purpose for themselves, after having read why. A page of its own says which contract it was made for.
 function openUp(input, token, user) {
-  if (input.version !== undefined) changeable(input);
+  // The contract is about the apis alone, so it says nothing about a purpose that only a screen has.
+  const own = input.version === undefined;
+  if (!own) changeable(input);
   else if (!app?.contract || input.contract !== app.contract) throw new UserError(409, "The app has been updated. Try again.");
   const purpose = app.purposes.find((p) => p.name === input.purpose);
+  const may = (who) => app.screens.some((screen) => screen.opens === purpose.name && (screen.api || !own) && meant(app, screen, who));
   // The same answer for one that does not exist.
-  if (!purpose || !app.screens.some((screen) => screen.opens === purpose.name && meant(app, screen, user))) refused(user);
-  transaction(() => accounts.open(token, purpose.name, purpose.hours));
+  if (!purpose) refused(user);
+  const opens = transaction(() => accounts.open(token, purpose.name, purpose.hours, may));
+  if (!opens) refused(user);
+  opens();
   for (const [page, client] of clients) if (client.token === token) queue(page, client);
 }
 
