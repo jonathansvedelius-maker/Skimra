@@ -365,8 +365,69 @@ screen S for P {{ form Item list Item {{ text title text secret text kind
     let long = r#""{secret}{secret}{secret}""#;
     rejects(&send("", long), "P003");
     compile(&send(" to log", long)).unwrap();
-    compile(&send("", "kind")).unwrap();
+    // What stands around a short value can be long.
+    rejects(&send("", "kind"), "P003");
+    // Beside a long text it can be what makes the message too large.
+    let beside = |uses: &str| {
+        let two = send(uses, "title k: kind");
+        two.replace("{ t: Text }", "{ t: Text k: Text }")
+    };
+    rejects(&beside(""), "P003");
+    compile(&beside(" to log")).unwrap();
+    // Too many can be waiting, so that it is sent at all can stop the button.
+    let inside = |uses: &str| {
+        let sent = send(uses, "\"fixed\"");
+        sent.replace(
+            "send Out { t: \"fixed\" }",
+            "if kind == \"a\" { send Out { t: \"fixed\" } }",
+        )
+    };
+    rejects(&inside(""), "P003");
+    compile(&inside(" to log")).unwrap();
     for text in ["\"fixed\"", "title"] {
         compile(&send("", text).replace(" to Out", "")).unwrap();
     }
+}
+
+/// From the review: what else tells that a button with a message stopped.
+#[test]
+fn a_message_that_stops_a_button_shows_in_what_else_it_sends() {
+    let app = |to: &str, step: &str| {
+        format!(
+            r#"app A receiver Out "Other Co" {{ t: Text k: Bool }} receiver Two "Third Co" {{ t: Text }}
+roles Staff
+data Item {{ title: public Text secret: Text flag: personal Bool n: personal Int done: Bool = false keep 90 days }}
+purpose P {{ reason "Send it to the other company" uses Item.secret, Item.flag, Item.n who Staff {to} }}
+screen Open who anyone {{ list Item {{ text title if done {{ text "Done" }} }} }}
+screen S for P {{ form Item list Item {{ text title text secret text flag text n
+  button "Go" {{ {step} }} button "Done" {{ done = true send Two {{ t: "x" }} }} }} }}"#
+        )
+    };
+    // A long text that is written in the code, beside a value: false is longer than true.
+    let long = format!(
+        "log(\"ok\") send Out {{ t: \"{}\" k: flag }}",
+        "x".repeat(65_520)
+    );
+    rejects(&app("to Out", &long), "P003");
+    compile(&app("to Out to log", &long)).unwrap();
+    // The first company may not know anything protected, and gets nothing when the second message fails.
+    let two = r#"send Two { t: "x" } if flag { send Out { t: "x" k: true } }"#;
+    rejects(&app("to Out", two), "P040");
+    compile(&app("to Out to Two", two)).unwrap();
+
+    // The same for what only some people may see, though nobody typed it in.
+    let owned = |to: &str| {
+        format!(
+            r#"app A receiver Out "Other Co" {{ t: Text }} receiver Two "Third Co" {{ t: Text }}
+roles Staff, Board
+data Item {{ title: public Text secret: Text status: Text = "new" seen by Board changed by Board keep 90 days }}
+purpose P {{ reason "Send it to the other company" uses Item.secret who Board to Out{to} }}
+screen S for P {{ form Item list Item {{ text title text secret text status
+  button "Go" {{ log("ok") send Two {{ t: "x" }} if status == "new" {{ send Out {{ t: "x" }} }} }}
+  button "Next" {{ status = "old" }} }} }}
+screen T who Staff {{ text "Hello" }}"#
+        )
+    };
+    rejects(&owned(""), "P040");
+    compile(&owned(" to Two")).unwrap();
 }

@@ -1127,7 +1127,10 @@ destination. Permission to log never grants permission to send. Unused
 destinations are errors. Apps with spaces cannot declare receivers yet.
 
 The button stores the outgoing message in its own transaction. A rollback
-discards it. Delivery happens later. The response never enters the app.
+discards it. Sending can itself make the button fail: too many messages can be
+waiting, and one can be too large. So a protected value in a message, or one that
+decides whether it is sent, also decides what the button logs (P003) and what it
+sends to others (P040). Delivery happens later. The response never enters the app.
 See [operating receivers](receivers.md) for the limits, duplicate handling
 and what happens after a restore.
 

@@ -100,15 +100,31 @@ export function openAccounts(db) {
   }
 
   // Counted before the check, so parallel attempts cannot slip past the limit.
-  function count(key, limit) {
+  // For a place, one is forgotten each minute, so that many people behind one address are not held back for ever.
+  function count(key, limit, forgets = false) {
     const now = Date.now();
-    const failed = failures.get(key) ?? { count: 0, until: 0 };
+    const failed = failures.get(key) ?? { count: 0, until: 0, at: now };
     if (failed.until > now) throw new AccountError(429, "Too many attempts. Wait a minute and try again.");
+    if (forgets) {
+      const minutes = Math.floor((now - failed.at) / PAUSE);
+      failed.count = Math.max(0, failed.count - minutes);
+      failed.at += minutes * PAUSE;
+    }
     failed.count += 1;
     if (failed.count >= limit) failed.until = now + PAUSE;
     failures.delete(key);
     failures.set(key, failed);
     if (failures.size > 10_000) failures.delete(failures.keys().next().value);
+  }
+
+  // A login that was right, or never tested, is not counted. The wrong ones before it are, or anybody with an account of their own
+  // could log in now and then and go on guessing the passwords of others.
+  function right(key, limit) {
+    const failed = failures.get(key);
+    if (!failed?.count) return;
+    failed.count -= 1;
+    if (failed.count < limit) failed.until = 0;
+    if (!failed.count) failures.delete(key);
   }
 
   return {
@@ -181,17 +197,26 @@ export function openAccounts(db) {
         throw wrong;
       }
       const attempt = `${place} ${name}`;
-      if (place) count(place, MAX_FAILURES_EACH);
+      if (place) count(place, MAX_FAILURES_EACH, true);
       count(attempt, MAX_FAILURES);
 
       const user = find(name);
       // Unknown names take as long as known ones, so the time does not reveal who has an account.
-      const key = await hash(password, user?.salt ?? decoy);
+      let tested;
+      try {
+        tested = hash(password, user?.salt ?? decoy);
+      } catch (error) {
+        // Too many are waiting, so nobody has learned whether it was right.
+        right(attempt, MAX_FAILURES);
+        if (place) right(place, MAX_FAILURES_EACH);
+        throw error;
+      }
+      const key = await tested;
       if (!user?.hash || !timingSafeEqual(key, user.hash)) throw wrong;
       const current = find(name);
       if (!current?.hash || !timingSafeEqual(current.hash, user.hash)) throw wrong;
       failures.delete(attempt);
-      if (place) failures.delete(place);
+      if (place) right(place, MAX_FAILURES_EACH);
       return session(name, bearer);
     },
 

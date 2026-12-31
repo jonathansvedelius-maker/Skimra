@@ -132,6 +132,7 @@ impl<'a> Checker<'a> {
     /// Something is computed that can fail. When it depends on something protected, so does the whole button.
     pub(super) fn may_stop(&mut self, personal: bool) {
         let can = personal || self.raised;
+        self.unsure |= self.place == Place::Action && !self.owners.heard.is_empty();
         match self.place {
             _ if !can => {}
             Place::Action => self.stopped = true,
@@ -145,12 +146,13 @@ impl<'a> Checker<'a> {
     pub(super) fn tells(&mut self) {
         let told = std::mem::take(&mut self.told);
         let stopped = std::mem::take(&mut self.stopped);
-        if !stopped {
-            return;
-        }
+        let unsure = std::mem::take(&mut self.unsure);
         for (span, what) in told {
             match what {
-                Told::Send(name) => self.sends(&name, span),
+                Told::Send(name) if stopped || unsure => self.sends(&name, span),
+                // What only `seen by` keeps from others may be told in the log, which is for the operator.
+                Told::Log(_) if !stopped => {}
+                Told::Send(_) => {}
                 Told::Log(_) if self.may_log() => self.logged(span),
                 Told::Log(what) => self.error(
                     "P003",

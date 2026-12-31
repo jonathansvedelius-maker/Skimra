@@ -131,6 +131,8 @@ struct Checker<'a> {
     /// Whether something protected can make the button fail: a rule, a link to what it removes, or a value that
     /// becomes too large or too long.
     stopped: bool,
+    /// Whether something that only some people may see can make it fail.
+    unsure: bool,
     /// The same for the value or condition that is read on the screen or in a rule. It is worked out again when a button is pressed.
     shaky: bool,
     /// What the button tells others when it succeeds, without anything protected around it.
@@ -307,6 +309,7 @@ fn pass(tree: &Tree, (thinned, all_changed): Found) -> (ir::Program, Vec<Diag>, 
         choice_sources: HashMap::new(),
         button_reads: BTreeSet::new(),
         stopped: false,
+        unsure: false,
         shaky: false,
         told: vec![],
         condition_reads: vec![],

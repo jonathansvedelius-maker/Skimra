@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { openAccounts } from "../runtime/accounts.mjs";
 import { HASHED } from "../runtime/site.mjs";
 import { openLogin } from "../runtime/openid.mjs";
 import { outbox } from "../runtime/outbox.mjs";
@@ -273,4 +274,27 @@ test("a page can reach home, and the browser blocks requests elsewhere", async (
   await browser.page.send("Page.navigate", { url: browser.url + "/skimra" });
   await browser.page.until(browser.has("There are no users yet."));
   assert.deepEqual(received, []);
+});
+
+test("whoever has an account cannot log in between wrong passwords to go on guessing", async () => {
+  const db = new DatabaseSync(":memory:");
+  const accounts = openAccounts(db);
+  for (const name of ["mallory", ...Array.from({ length: 10 }, (_, i) => `board${i}`)]) {
+    await accounts.setup({ code: accounts.add(name, "Member"), password });
+  }
+  const status = (name, tried, place) => accounts.login({ name, password: tried }, place).then(() => 200, (error) => error.status);
+  let wrong = 0;
+  for (let i = 0; i < 40; i++) {
+    if (i % 10 === 9) await status("mallory", password, "203.0.113.5");
+    if ((await status(`board${i % 10}`, `guess ${i}`, "203.0.113.5")) === 401) wrong++;
+  }
+  assert.equal(wrong, 30);
+  assert.equal(await status("mallory", password, "203.0.113.5"), 429);
+  // More at once than there is room for is not counted as wrong passwords.
+  const many = await Promise.all(Array.from({ length: 28 }, (_, i) => status(`board${i % 10}`, password, "203.0.113.7")));
+  assert.deepEqual([many.filter((s) => s === 200).length, many.filter((s) => s === 429).length], [8, 20]);
+  for (let i = 0; i < 29; i++) assert.equal(await status(`board${i % 10}`, `guess ${i}`, "203.0.113.7"), 401);
+  // Many people behind one address who all know their password are not held back.
+  for (let i = 0; i < 40; i++) assert.equal(await status(`board${i % 10}`, password, "203.0.113.6"), 200);
+  db.close();
 });

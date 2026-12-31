@@ -85,7 +85,8 @@ nor a `Person`, and the code is sent with each request instead of letting them i
 - When a record is seen through a link, whoever fills in the form decides who sees it by choosing. Give the link a
   `where owner == me` if it should be one's own.
 - A value may not move to a record that more people see (P018). The check is coarse: from one person's record to
-  another's is always stopped for a protected value, also when it would have been fine.
+  another's is always stopped for a protected value, also when it would have been fine. A button that also gives the
+  record away is judged by who owns it when the button is done, whatever comes first in it.
 - Whoever runs the server can read everything. This is about people who use the app.
 - Turning `name: Text` into a `Person` finds the account with that name. Records without one are nobody's own, and the
   terminal says how many. The old names stay in a column `_was_<field>` until the record is removed.

@@ -550,3 +550,81 @@ screen In for W {{ form Sign list Sign {{ text name text note button "Note" {{ n
         ["P003"]
     );
 }
+
+/// A button can give a record away and write in it at the same time. Who sees it then is who gets it.
+#[test]
+fn a_record_that_is_given_away_does_not_take_somebody_elses_value_along() {
+    let app = |step: &str| {
+        format!(
+            r#"app A roles Member, Board
+data Team {{ name: public Text leader: Person seen by leader, Board changed by leader, Board keep until removed "A team stays until the board ends it" }}
+data Secret {{ note: Text owner: Person = me seen by owner, Board changed by owner, Board keep 30 days }}
+data Box {{ label: public Text copy: personal Text = "" own: personal Text = "" owner: Person = me next: Person
+  seen by owner, Board changed by owner, Board keep 30 days }}
+data Shelf {{ label: public Text copy: personal Text = "" team: Team seen by team.leader, Board changed by team.leader, Board keep 30 days }}
+purpose P {{ reason "Needed for testing" uses Team.leader, Secret.note, Secret.owner, Box.copy, Box.own, Box.owner, Box.next, Shelf.copy, Shelf.team who Board }}
+screen S for P {{
+  form Team form Secret form Box form Shelf
+  list Team {{ text name button "Remove" {{ remove }} }}
+  list Shelf {{ text label text copy }} list Box {{ text label text copy text own text next button "Own" asks own }}
+  list Secret as s {{ list Box as b where owner == s.owner {{ button "B" {step} }}
+    list Shelf as h where team.leader == s.owner {{ text label button "C" {{ copy = s.note }} }} }}
+}}"#
+        )
+    };
+    // Without a new owner it is the same person who sees both.
+    assert_eq!(codes(&app("{ copy = s.note }")), Vec::<&str>::new());
+    // What was in the same record goes with it anyway.
+    let alone = |step: &str| {
+        let list = format!("list Box as b {{ button \"D\" {step} }} list Secret as s");
+        app("{ copy = s.note }").replace("list Secret as s", &list)
+    };
+    for step in [
+        "asks owner { copy = own }",
+        "{ owner = next copy = own }",
+        "{ copy = own owner = next }",
+    ] {
+        assert_eq!(codes(&alone(step)), Vec::<&str>::new(), "{step}");
+    }
+    for step in [
+        "asks owner { copy = s.note }",
+        "{ owner = next copy = s.note }",
+        "{ copy = s.note owner = next }",
+        "{ if s.note == \"x\" { copy = \"y\" } owner = next }",
+        "{ copy = s.note change Box where it == b { owner = b.next } }",
+    ] {
+        assert!(codes(&app(step)).contains(&"P018"), "{step}");
+    }
+    // The same through a link that leads to the owner.
+    let linked = app("{ copy = s.note }").replace(
+        "button \"C\" { copy = s.note }",
+        "button \"C\" asks team { copy = s.note }",
+    );
+    assert!(codes(&linked).contains(&"P018"));
+}
+
+/// From the review: a record that is made while another one belongs to somebody else for a moment.
+#[test]
+fn a_new_record_belongs_to_who_the_owner_is_right_then() {
+    let app = |step: &str| {
+        format!(
+            r#"app A roles Member, Board
+data Secret {{ note: Text owner: Person = me next: Person = me seen by owner, Board changed by owner, Board keep 30 days }}
+data Box {{ copy: personal Text owner: Person seen by owner, Board changed by owner, Board keep 30 days }}
+data Audit {{ name: public Text owner: personal Text = "" seen by Board changed by Board keep 30 days }}
+purpose P {{ reason "Needed for testing" uses Secret.note, Secret.owner, Secret.next, Box.copy, Box.owner, Audit.owner who Board }}
+purpose Q {{ reason "Needed for testing" uses Box.copy, Box.owner, Secret.note, Secret.owner, Secret.next who Member }}
+screen Own for Q {{ form Secret list Box where owner == me {{ text copy }} }}
+screen S for P {{ form Audit list Audit {{ text owner }}
+  list Secret {{ text note button "Go" {{ {step} }} }} }}"#
+        )
+    };
+    let same = "add Box { copy = note owner = owner }";
+    let there_and_back = format!("let first = owner owner = next {same} owner = first");
+    assert_eq!(codes(&app(same)), Vec::<&str>::new());
+    // Both the text and who owned it end up with the next one.
+    assert_eq!(codes(&app(&there_and_back)), ["P018", "P018"]);
+    // A field of other data that has the same name gives nothing away.
+    let audit = format!("change Audit {{ owner = \"done\" }} {same}");
+    assert_eq!(codes(&app(&audit)), Vec::<&str>::new());
+}
