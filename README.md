@@ -12,6 +12,10 @@
 
 A small language for apps where people leave information about themselves: registrations, bookings, clubs and small organisations.
 
+https://github.com/user-attachments/assets/22fe50f5-9ede-45fb-a1a0-ad2b9b5f6928
+
+The film is 79 seconds long. All names and numbers in it are made up. The errors and the report come from the compiler, and the report is shortened.
+
 - **Everything that people type in is protected** until someone writes `public`. The compiler stops an app that uses it without a stated purpose, or lets it reach someone who has no right to it.
 - **One file is the whole app**: data, rules, roles and screens. Login, encryption, live updates and backups are built in. Save the file and the screen changes.
 - **Made to be written by an AI and read by a person.** The [whole language](skills/skimra/SKILL.md) is one document, code that is not needed is an error, and `skimra contract` shows why data is used and where it goes.
