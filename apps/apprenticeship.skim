@@ -12,6 +12,7 @@ data Placement {
   finish "Planned end": Date
   unique person "This apprentice already has a placement."
   check finish > start "The end must be after the start."
+  keep 1095 days
 }
 
 data Week as week {
@@ -25,6 +26,7 @@ data Week as week {
   check number >= 1 and number <= 53 "Enter a week between 1 and 53."
   check hours >= 1 and hours <= 48 "Enter between 1 and 48 hours."
   check count(Placement where person == week.apprentice) == 1 "Ask your supervisor to add your placement first."
+  keep 1095 days
 }
 
 purpose Diary {

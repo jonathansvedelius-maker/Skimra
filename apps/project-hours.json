@@ -7,5 +7,8 @@
   ["see", "Timesheets", "3 hours left", "Entered by alex"],
   ["press", "Timesheets", "Jo", "Correct hours", {"hours": "6"}],
   ["add", "Entry", {"project": "Park", "worker": "Lee", "worked": "2025-03-02", "hours": "4"}],
-  ["see", "Timesheets", "0 hours left", "Lee"]
+  ["see", "Timesheets", "0 hours left", "Lee"],
+  ["add", "Project", {"code": "Quay", "budget": "5"}],
+  ["press", "Timesheets", "Quay", "Remove project"],
+  ["not", "Timesheets", "Quay"]
 ]

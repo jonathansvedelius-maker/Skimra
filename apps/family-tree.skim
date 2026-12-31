@@ -10,6 +10,7 @@ data Person {
   notes: optional Text
   unique full_name, born "That person is already recorded in the tree."
   check not (died < born) "Date of death cannot be before date of birth."
+  keep until removed "A family tree is meant to last"
 }
 
 data Relation {
@@ -19,6 +20,7 @@ data Relation {
   since: optional Date
   unique person, kind, relative "That relationship is already recorded."
   check person != relative "A person cannot be linked to themselves."
+  keep until removed "A family tree is meant to last"
 }
 
 purpose Genealogy {

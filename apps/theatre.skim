@@ -18,6 +18,7 @@ data Booking {
   show: public Text
   tickets: public Int
   collected: Bool = false
+  keep 365 days
 }
 
 purpose Pickup {

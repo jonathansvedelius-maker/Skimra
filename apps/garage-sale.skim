@@ -20,6 +20,7 @@ data HoldRequest {
   buyerPhone: Text
   deposit: public Int
   pickedUp: Bool = false
+  keep 30 days
 }
 
 purpose PickupHold {

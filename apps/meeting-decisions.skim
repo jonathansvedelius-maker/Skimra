@@ -6,6 +6,7 @@ data Motion {
   number: public Int
   proposal: Text
   result: Text = "Open"
+  keep 1825 days
 }
 
 data FollowUp {
@@ -13,6 +14,7 @@ data FollowUp {
   assignment: Text
   owner: Text
   done: Bool = false
+  keep 1825 days
 }
 
 purpose Minutes {

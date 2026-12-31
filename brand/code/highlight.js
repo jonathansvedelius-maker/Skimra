@@ -4,7 +4,7 @@
 (() => {
   const set = (words) => new Set(words.split(" "));
   const WORDS = set(
-    "app language theme roles space front terms receiver purpose data fn screen api and or not has if else return let list form button change remove add heading text warning phone email map open print export search check unique shown reason basis uses who to for where by down empty asks as keep days create question receipt may see cancel color font density design history with places each steps seen changed invites send file image after",
+    "app language theme roles space front terms receiver purpose data fn screen api and or not has if else return let list form button change remove add heading text warning phone email map open print export search check unique shown reason basis uses who to for where by down empty asks as keep days until removed create question receipt may see cancel color font density design history with places each steps seen changed invites send file image after",
   );
   // `public` is what whoever reads the file has to look for, so it does not look like the other words.
   const VALUES = set("public personal optional true false none today now me it anyone");

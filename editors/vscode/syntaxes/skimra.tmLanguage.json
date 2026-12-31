@@ -93,7 +93,7 @@
     },
     "keywords": {
       "name": "keyword.control.skimra",
-      "match": "\\b(if|else|return|let|list|form|button|change|remove|add|heading|text|warning|phone|email|map|open|print|export|search|check|unique|shown|reason|basis|uses|who|to|for|where|by|down|empty|asks|as|keep|days|create|question|receipt|may|see|cancel|color|font|density|design|history|with|places|each|steps|seen|changed|invites|send|file|image|after)\\b"
+      "match": "\\b(if|else|return|let|list|form|button|change|remove|add|heading|text|warning|phone|email|map|open|print|export|search|check|unique|shown|reason|basis|uses|who|to|for|where|by|down|empty|asks|as|keep|days|until|removed|create|question|receipt|may|see|cancel|color|font|density|design|history|with|places|each|steps|seen|changed|invites|send|file|image|after)\\b"
     },
     "builtins": {
       "name": "support.function.builtin.skimra",

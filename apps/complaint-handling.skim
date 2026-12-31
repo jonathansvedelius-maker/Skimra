@@ -8,6 +8,7 @@ data Complaint {
   account: Text
   escalated: Bool = false
   answered: Bool = false
+  keep 730 days
 }
 
 purpose Reply {

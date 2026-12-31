@@ -9,5 +9,8 @@
   ["see", "Lab", "-6 microns"],
   ["add", "Reading", {"gauge": "G1", "taken": "2024-06-03", "error": "4"}],
   ["see", "Lab", "Within tolerance"],
-  ["not", "Lab", "Quarantine", "Awaiting inspection"]
+  ["not", "Lab", "Quarantine", "Awaiting inspection"],
+  ["add", "Gauge", {"serial": "H2", "tolerance": "1"}],
+  ["press", "Lab", "H2", "Remove gauge"],
+  ["not", "Lab", "H2"]
 ]

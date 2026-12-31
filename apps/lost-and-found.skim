@@ -6,11 +6,13 @@ data Find {
   tag: public Int
   description: Text
   proof: Text
+  keep 180 days
 }
 
 data Enquiry {
   missing: Text
   contact: Text
+  keep 180 days
 }
 
 purpose Match {

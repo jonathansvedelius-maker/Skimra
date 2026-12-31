@@ -10,6 +10,7 @@ data Order {
   due: Date
   unique reference "Order line already recorded."
   check ordered > 0 "Order at least one unit."
+  keep 2555 days
 }
 
 data Receipt as shipment {
@@ -19,6 +20,7 @@ data Receipt as shipment {
   unique order, slip "Slip already received for this order."
   check units > 0 "Receive at least one unit."
   check sum(Receipt.units where order == shipment.order) <= order.ordered "Delivery exceeds outstanding balance."
+  keep 2555 days
 }
 
 purpose StockReceiptsWork {

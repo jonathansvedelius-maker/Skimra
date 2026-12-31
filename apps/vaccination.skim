@@ -26,6 +26,7 @@ data Appointment as booked {
   check consent "Consent is needed before a time can be booked."
   check born < today "Enter a date of birth in the past."
   check count(Appointment where session == booked.session) <= booked.session.places "The session is full."
+  keep 3650 days
 }
 
 purpose Booking {

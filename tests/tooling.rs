@@ -112,7 +112,7 @@ screen Open for Contact {
 
 #[test]
 fn fmt_keeps_why_comments_swedish_letters_windows_newlines_and_long_lines() {
-    let input = "\u{feff}app   Day  \"Sammandrag\"\r\n\r\n\r\ndata Lag {\r\n  // why: håll namn öppet för spelschemat\r\n  namn \"Lagnamn\": public Text\r\n  ledare \"Lagledarens förnamn\": Text\r\n  antal: Int = 0\r\n}\r\n\r\npurpose Kontakt {\r\n  reason \"Nå lagledaren under dagen på plats\"\r\n  uses Lag.ledare\r\n}\r\n\r\nscreen Översikt for Kontakt {\r\n  heading \"Alla lag med å, ä och ö\"\r\n  form Lag \"Lägg till\"\r\n  list Lag {\r\n    text \"{namn} ({antal})\" // why: visar både namn och antal\r\n    text ledare\r\n    if antal > 0 { warning \"Det här är en väldigt lång varningstext på svenska med å, ä och ö som överskrider gränsen för ett kort block på en enda rad.\" }\r\n    button \"Öka\" { antal = antal + 1 }\r\n  }\r\n}\r\n";
+    let input = "\u{feff}app   Day  \"Sammandrag\"\r\n\r\n\r\ndata Lag {\r\n  // why: håll namn öppet för spelschemat\r\n  namn \"Lagnamn\": public Text\r\n  ledare \"Lagledarens förnamn\": Text\r\n  antal: Int = 0\r\n  keep 90 days\r\n}\r\n\r\npurpose Kontakt {\r\n  reason \"Nå lagledaren under dagen på plats\"\r\n  uses Lag.ledare\r\n}\r\n\r\nscreen Översikt for Kontakt {\r\n  heading \"Alla lag med å, ä och ö\"\r\n  form Lag \"Lägg till\"\r\n  list Lag {\r\n    text \"{namn} ({antal})\" // why: visar både namn och antal\r\n    text ledare\r\n    if antal > 0 { warning \"Det här är en väldigt lång varningstext på svenska med å, ä och ö som överskrider gränsen för ett kort block på en enda rad.\" }\r\n    button \"Öka\" { antal = antal + 1 }\r\n  }\r\n}\r\n";
 
     let formatted = format::format(input).expect("format");
     assert!(!formatted.contains('\r'), "CRLF must normalize to LF");

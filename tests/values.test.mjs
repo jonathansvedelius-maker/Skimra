@@ -226,6 +226,7 @@ data Signup {
   when: optional Date
   at: optional Time
   receipt may change fee, days and cancel
+  keep 90 days
 }
 purpose Reg {
   reason "Handle event signups with fees and days"

@@ -4,6 +4,7 @@ data Fault {
   title: Text
   photo: optional Image
   receipt: optional File
+  keep 365 days
 }
 
 purpose Repair {

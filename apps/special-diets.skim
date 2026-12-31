@@ -8,6 +8,7 @@ data Pupil {
   name: Text
   form_group "Class": Text
   unique name, form_group "This pupil is already registered."
+  keep until removed "They eat here for as long as they go to the school"
 }
 
 data Diet {
@@ -19,6 +20,7 @@ data Diet {
   last_served: personal Date = 2000-01-01
   unique pupil, food "This diet is already registered for the pupil."
   check review > today "Choose a review date after today."
+  keep until removed "An allergy must never disappear by itself"
 }
 
 purpose Health {
@@ -40,6 +42,7 @@ screen Register for Health {
   form Pupil "Add pupil"
   list Pupil by name empty "No pupils registered." {
     text "{name}, class {form_group}"
+    button "Remove pupil" { remove }
   }
   form Diet "Add diet"
   list Diet by review empty "No diets registered." {

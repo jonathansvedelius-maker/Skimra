@@ -7,6 +7,7 @@ data Project {
   budget "Funded hours": Int
   unique code "Project code already in use."
   check budget > 0 "Fund at least one hour."
+  keep until removed "Hours are counted for as long as the project goes on"
 }
 
 data Entry as sheet {
@@ -20,6 +21,7 @@ data Entry as sheet {
   check hours >= 1 and hours <= 24 "Enter 1 to 24 hours."
   check sum(Entry.hours where project == sheet.project) <= project.budget "Project budget exceeded."
   check sum(Entry.hours where worked == sheet.worked and worker == sheet.worker) <= 24 "More than 24 hours across projects."
+  keep 1095 days after worked
 }
 
 purpose ProjectHoursWork {
@@ -33,6 +35,7 @@ screen Timesheets for ProjectHoursWork {
   form Project "Open project"
   list Project as job {
     text "{code}: {budget - sum(Entry.hours where project == job)} hours left"
+    button "Remove project" { remove }
   }
   form Entry "Post daily hours"
   list Entry by worked down {

@@ -25,6 +25,7 @@ data Signup as mine {
   receipt may change day, phone and cancel
   check phone != "0" "Write a real number."
   check count(Signup where day == mine.day) <= 2 "That day is full."
+  keep 90 days
 }
 purpose P { reason "Needed for testing" uses Signup.name, Signup.phone, Signup.note who Board }
 screen Out for P who anyone { form Signup list Signup { text day } }
@@ -348,6 +349,7 @@ data Signup {
   name: Text
   receipt may change day, name and cancel
   places 1 for each day
+  keep 90 days
 }
 purpose P { reason "Needed for testing" uses Signup.name who Board }
 screen Out for P who anyone { form Signup }

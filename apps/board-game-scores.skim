@@ -7,6 +7,7 @@ data Player {
   score: Int = 0
   wins: Int = 0
   active: Bool = true
+  keep until removed "Points are counted for as long as somebody plays"
 }
 
 data Game {

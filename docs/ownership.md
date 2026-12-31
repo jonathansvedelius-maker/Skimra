@@ -11,6 +11,7 @@ data Task {
   owner: Person = me
   seen by owner, team.leader, Board
   changed by owner, Board
+  keep 365 days after day
 }
 ```
 

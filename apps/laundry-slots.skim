@@ -10,6 +10,7 @@ data Booking as slot {
   unique machine, day, period "Machine already booked for this period."
   check day >= today "Pick today or a later date."
   check count(Booking where resident == slot.resident and day == slot.day) <= 2 "Limit of two bookings per day."
+  keep 30 days after day
 }
 
 purpose LaundrySlotsWork {

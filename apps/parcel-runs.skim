@@ -6,6 +6,7 @@ data Run {
   code "Run ID": Text
   driver: Text
   unique code "Choose a new run ID."
+  keep 90 days
 }
 
 data Stop {
@@ -15,6 +16,7 @@ data Stop {
   outcome: personal Choice("Pending", "Delivered", "Returned") = "Pending"
   unique run, position "Stop number taken on this run."
   check position > 0 "Start at stop 1."
+  keep 90 days
 }
 
 purpose ParcelRunsWork {

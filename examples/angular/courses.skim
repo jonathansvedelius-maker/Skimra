@@ -18,6 +18,7 @@ data Course "Kurser" {
   seen by Participant, Leader, Office
   changed by Office
   check seats > 0 "Kursen behöver minst en plats."
+  keep 730 days after starts
 }
 
 data Entry "Anmälningar" {
@@ -32,6 +33,7 @@ data Entry "Anmälningar" {
   changed by owner, course.leader, Office
   places course.seats for each course
   unique course, owner "Du har redan en anmälan till kursen. Du hittar den under Mina kurser."
+  keep 730 days
 }
 
 purpose Enrol {

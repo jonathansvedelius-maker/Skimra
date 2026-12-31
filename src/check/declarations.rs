@@ -198,6 +198,7 @@ impl<'a> Checker<'a> {
             rules: vec![],
             places: None,
             keep: self.keep(data),
+            stays: self.stays(data),
         }
     }
 

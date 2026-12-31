@@ -22,15 +22,16 @@ data Task {
   state: Choice("New", "Done") = "New" steps { "New" to "Done" }
   seen by by, helper, Staff
   changed by by, Staff
+  keep 90 days
 }
-data Client { title: public Text owner: Person = me seen by owner changed by owner }
-data Visit { client: Client where owner == me summary: Text seen by client.owner changed by client.owner }
-data Journal { client: Client note: Text seen by Boss changed by Boss }
-data Report { about: Text details: Text seen by Boss changed by Boss }
-data Memo { owner: Text = me body: Text seen by Staff changed by Staff }
+data Client { title: public Text owner: Person = me seen by owner, Boss changed by owner, Boss keep until removed "The boss decides when a client is over" }
+data Visit { client: Client where owner == me summary: Text seen by client.owner, Boss changed by client.owner keep 90 days }
+data Journal { client: Client note: Text seen by Boss changed by Boss keep 90 days }
+data Report { about: Text details: Text seen by Boss changed by Boss keep 90 days }
+data Memo { owner: Text = me body: Text seen by Staff changed by Staff keep 90 days }
 purpose P { reason "Needed for testing" uses Task.what, Task.by, Task.helper, Memo.owner, Memo.body who Staff }
 purpose Q { reason "Needed for testing" uses Client.owner, Visit.client, Visit.summary who Staff }
-purpose R { reason "Needed for testing" uses Report.about, Report.details, Journal.client, Journal.note who Boss }
+purpose R { reason "Needed for testing" uses Report.about, Report.details, Journal.client, Journal.note, Client.owner, Visit.client who Boss }
 screen Mine for Q {
   form Client
   list Client where owner == me { text title }
@@ -49,7 +50,8 @@ screen S for P {
     if team != none { text team.title }
     button "Done" { state = "Done" }
   }
-}`;
+}
+screen Over for R { list Client { text title text owner button "Remove" { remove } } }`;
 
 const skimra = (...words) => {
   const { status, stdout, stderr } = spawnSync(binary, words, { encoding: "utf8" });
@@ -139,7 +141,10 @@ test("skimra person writes what is stored about one person, and nothing of other
     const memo = told.records.find((record) => record.data === "Memo");
     assert.deepEqual([memo.values.Body, memo.foundByName], ["Annmemo", ["owner"]]);
     const [own, helped] = told.records.filter((record) => record.data === "Task");
-    assert.deepEqual(own.values, {
+    // The day that the time it is kept counts from.
+    const { "Made on": counted, ...values } = own.values;
+    assert.match(counted, /^\d{4}-\d\d-\d\d$/);
+    assert.deepEqual(values, {
       "What to do": "Annsecret", By: "ann", Helper: "bo", Team: { data: "Team", record: 1 }, "What to do (cost)": "-0.05", Days: ["Mon", "Tue"], State: "Done",
     });
     assert.deepEqual(own.namesOthers, ["Helper", "History"]);

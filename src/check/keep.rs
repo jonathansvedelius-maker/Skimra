@@ -6,7 +6,98 @@ use super::*;
 /// Ten years, as for a space.
 const MAX_DAYS: i64 = 3650;
 
+/// Protected data has to say how long it is kept, and so does a history with who took each step. This is asked when the rest is right, because the answer
+/// depends on which fields are protected in the end. The data of a space goes with the space.
+pub fn unsaid(tree: &Tree) -> Vec<Diag> {
+    if tree.space.is_some() {
+        return vec![];
+    }
+    let silent = |d: &&Data| d.keep.is_none() && d.stays.is_none();
+    let open = tree.data.iter().filter(silent);
+    open.filter_map(|data| {
+        let mut fields = data.fields.iter().filter(|f| !f.made);
+        let protected = fields.clone().find(|f| f.ty.personal);
+        // Without roles nobody has an account, so the history has no names.
+        let named = |f: &&Field| !tree.roles.is_empty() && f.steps.is_some();
+        let what = match protected {
+            Some(field) => field.name.text.clone(),
+            None => format!("{}.person", fields.find(named)?.name.text),
+        };
+        let name = &data.name.text;
+        Some(Diag::new(
+            "P050",
+            data.name.span,
+            format!(
+                "Nothing says how long {name} is kept, and {what} is protected."
+            ),
+            "Ask how long it is needed. Add keep 90 days, or keep 90 days after a Date in it, and it goes by itself. What is already over goes at the next start. Only if somebody has to decide each time: keep until removed \"why\".",
+        ))
+    })
+    .collect()
+}
+
 impl<'a> Checker<'a> {
+    pub(super) fn stays(&mut self, data: &'a Data) -> Option<String> {
+        let stays = data.stays.as_ref()?;
+        let name = &data.name.text;
+        if self.tree.space.is_some() {
+            self.error(
+                "E213",
+                stays.span,
+                format!("{name} goes with the space, so it is not kept until somebody removes it."),
+                "Remove this keep. The days after space say how long.",
+            );
+        }
+        let letters = stays.why.chars().filter(|c| c.is_alphabetic()).count();
+        if stays.why.trim().chars().count() < 10 || letters < 5 {
+            self.error(
+                "E024",
+                stays.span,
+                format!("Nothing says why {name} is kept until somebody removes it."),
+                "Say why no time can be set, in at least ten characters, or write keep and a number of days.",
+            );
+        }
+        Some(stays.why.clone())
+    }
+
+    /// Runs when every screen has been checked, like `removed_in_time`.
+    pub(super) fn removed_by_hand(&mut self) {
+        let tree = self.tree;
+        let free = self.free();
+        for data in &tree.data {
+            let Some(stays) = &data.stays else {
+                continue;
+            };
+            let name = &data.name.text;
+            if tree.space.is_some() {
+                continue;
+            }
+            // A receipt is not enough: the code can be lost, and what a role adds has none.
+            let button = self.removable.contains(name);
+            if button && free.contains(name.as_str()) {
+                continue;
+            }
+            let (message, hint) = if button {
+                let holder = &self.holder(&free, data).name.text;
+                (
+                    format!(
+                        "A {name} can never be removed while a {holder} points to it, and nothing removes a {holder}."
+                    ),
+                    format!("Give {holder} its own keep or a button that removes it."),
+                )
+            } else {
+                (
+                    match data.receipt.as_ref().is_some_and(|r| r.cancel) {
+                        true => format!("Only whoever still has the receipt can remove a {name}."),
+                        false => format!("Nothing ever removes a {name}."),
+                    },
+                    "Add a button with remove, or write keep and a number of days so that it goes by itself.".into(),
+                )
+            };
+            self.error("E212", stays.span, message, hint);
+        }
+    }
+
     pub(super) fn keep(&mut self, data: &'a Data) -> Option<ir::Keep> {
         let keep = data.keep.as_ref()?;
         let name = &data.name.text;
@@ -79,6 +170,19 @@ impl<'a> Checker<'a> {
                             field.name.text
                         ),
                         "Let a form or a button set it, or count from when the record was made.",
+                    );
+                }
+                // Left empty in the form, it stays empty when nothing sets it later.
+                let empty = field.optional && field.default.is_none();
+                if empty && !self.reassigned.contains(&id) && !self.removable.contains(name) {
+                    self.error(
+                        "E212",
+                        keep.span,
+                        format!(
+                            "A {name} where {} is left empty is never removed, because nothing sets it later.",
+                            field.name.text
+                        ),
+                        "Let a button set it or remove the record, make the date required, or count from when the record was made.",
                     );
                 }
                 self.read.insert(id.clone());

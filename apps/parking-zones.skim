@@ -7,6 +7,7 @@ data Zone {
   quota "Permit limit": Int
   unique code "Zone already listed."
   check quota > 0 "Set a positive quota."
+  keep until removed "Permits are given for as long as the zone exists"
 }
 
 data Pass as permit {
@@ -17,6 +18,7 @@ data Pass as permit {
   check revoked or expires >= today "Expiry cannot be in the past."
   check count(Pass where zone == permit.zone and not revoked and expires >= today) <= zone.quota "Zone quota reached."
   check revoked or count(Pass where plate == permit.plate and not revoked and expires >= today) <= 1 "Vehicle already has a permit."
+  keep 90 days after expires
 }
 
 purpose ParkingZonesWork {
@@ -30,6 +32,7 @@ screen Permits for ParkingZonesWork {
   form Zone "Set up zone"
   list Zone as area {
     text "{code} · {quota - count(Pass where zone == area and not revoked and expires >= today)} permits available"
+    button "Remove zone" { remove }
   }
   form Pass "Issue permit"
   list Pass where not revoked and expires >= today by plate empty "No valid permits." {

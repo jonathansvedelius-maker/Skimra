@@ -18,6 +18,7 @@ data Signup {
   persons: public Int
   diet: Text
   seated: Bool = false
+  keep 365 days
 }
 
 purpose Welcome {

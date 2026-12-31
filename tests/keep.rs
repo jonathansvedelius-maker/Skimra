@@ -245,8 +245,8 @@ fn a_place_that_becomes_free_does_not_tell_why() {
             r#"app Camp
 roles Staff, Reader
 data Course {{ title: public Text shown "Course {{title}}" }}
-data Entry {{ tag: public Text course: public Course ill: Bool late: public Bool places 1 for each course }}
-data Ticket {{ entry: public Entry no: public Int }}
+data Entry {{ tag: public Text course: public Course ill: Bool late: public Bool places 1 for each course keep 90 days }}
+data Ticket {{ entry: public Entry no: public Int keep 90 days }}
 purpose Care {{ reason "Remove those who are ill" uses Entry.ill who Staff }}
 screen Work for Care {{
   form Course form Entry form Ticket
@@ -354,4 +354,270 @@ screen S {
     );
     let kept = source.replace("= none }", "= none keep 90 days }");
     assert!(!codes(&kept).contains(&"E212"));
+}
+
+/// Data with something protected has to say how long it is kept.
+fn member(keep: &str, button: &str) -> String {
+    format!(
+        r#"app A
+data Member {{ name: Text {keep} }}
+purpose Reach {{ reason "Reach those who are members" uses Member.name }}
+screen S for Reach {{ form Member list Member {{ text name {button} }} }}"#
+    )
+}
+
+const LEFT: &str = r#"button "Left" { remove }"#;
+const STAYS: &str = r#"keep until removed "They are a member until they leave""#;
+
+#[test]
+fn protected_data_has_to_say_how_long_it_is_kept() {
+    let found = compile(&member("", LEFT)).unwrap_err();
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].code, found[0].span.line), ("P050", 2));
+    assert!(found[0].message.contains("Member") && found[0].message.contains("name"));
+    assert!(found[0].hint.contains("already over"));
+    assert_eq!(codes(&member("keep 90 days", "")), [""; 0]);
+    assert_eq!(codes(&member(STAYS, LEFT)), [""; 0]);
+    // Nothing in it is protected.
+    let open =
+        "app A\ndata Note { text: public Text }\nscreen S { form Note list Note { text text } }";
+    assert_eq!(codes(open), [""; 0]);
+    // A space ends by itself, with all that is in it.
+    let space = r#"app A
+roles Host
+space Hall who anyone as Host keep 30 days
+data Hall { venue: public Text }
+data Guest { name: Text }
+purpose P { reason "Know who is coming here" uses Guest.name who Host }
+screen S for P { form Guest list Guest { text name } }
+screen T who Host { list Hall { text venue } }"#;
+    assert_eq!(codes(space), [""; 0]);
+    let stays = space.replace("name: Text }", &format!("name: Text {STAYS} }}"));
+    assert!(codes(&stays).contains(&"E213"));
+    // Other errors come first, since they can change what is protected.
+    let wrong = codes(&member("", LEFT).replace("text name", "text nam"));
+    assert!(!wrong.is_empty() && !wrong.contains(&"P050"), "{wrong:?}");
+}
+
+#[test]
+fn until_removed_needs_a_reason_and_a_way_out() {
+    let of = |keep: &str| codes(&member(keep, LEFT));
+    assert_eq!(of(r#"keep until removed "Members""#), ["E024"]);
+    assert_eq!(of(r#"keep until removed "         a""#), ["E024"]);
+    assert_eq!(of("keep until removed"), ["E010"]);
+    assert_eq!(of(r#"keep until later "They are a member""#), ["E010"]);
+    assert_eq!(of(&format!("{STAYS} keep 90 days")), ["E010"]);
+    assert_eq!(codes(&member(STAYS, "")), ["E212"]);
+    // The button is there, but what points to the record never goes.
+    let held = format!(
+        "{}\ndata Fee {{ of: public Member sum: public Int }}\nscreen F {{ form Fee list Fee {{ text sum }} }}",
+        member(STAYS, LEFT).replace("name: Text", "nick: public Text name: Text")
+    );
+    let found = compile(&held).unwrap_err();
+    let told = found.iter().find(|d| d.code == "E212").unwrap();
+    assert!(told.message.contains("Fee"), "{}", told.message);
+}
+
+#[test]
+fn whoever_approves_reads_why_no_time_is_set() {
+    let days = member("keep 90 days", LEFT);
+    let stays = member(STAYS, LEFT);
+    assert_eq!(
+        notes(&days, &stays),
+        [(
+            "MORE",
+            "How long Member is kept: until somebody removes it, because \"They are a member until they leave\". Before: 90 days after it is made.".into()
+        )]
+    );
+    assert_eq!(notes(&stays, &days)[0].0, "CHANGED");
+    let other = stays.replace("until they leave", "for as long as they pay");
+    assert_eq!(notes(&stays, &other)[0].0, "CHANGED");
+    let swedish = |source: &str| source.replace("app A", "app A\nlanguage \"sv\"");
+    let told = &notes(&swedish(&days), &swedish(&stays))[0].1;
+    let said = "Så länge sparas Member: tills någon tar bort det, eftersom \"They are";
+    assert!(told.starts_with(said), "{told}");
+    // Also when the data is new.
+    let note = "data Note { text: public Text }\nscreen N { form Note list Note { text text } }";
+    let told = notes(&format!("app A\n{note}"), &format!("{stays}\n{note}"));
+    assert!(
+        told.iter()
+            .any(|n| n.1.contains("until somebody removes it")),
+        "{told:?}"
+    );
+    let said = contract::render(&compile(&stays).unwrap());
+    let line = "    Member until somebody removes it: They are a member until they leave\n";
+    assert!(said.contains(line), "{said}");
+}
+
+#[test]
+fn an_empty_date_is_said_to_keep_the_record() {
+    let home = SHOWN.replace("text left", r#"text left button "Home" asks left"#);
+    let source = app(&STAY.replace("public Date", "public optional Date"), &home);
+    let said = contract::render(&compile(&source).unwrap());
+    let line = "    Stay 30 days after left, and for as long as that is empty\n";
+    assert!(said.contains(line), "{said}");
+    let told = notes(&source, &source.replace("30 days", "60 days"));
+    assert!(told[0].1.contains("and for as long as that is empty"));
+}
+
+#[test]
+fn the_formatter_and_the_names_of_fields_take_the_new_words() {
+    let source = r#"app A
+
+data Stay {
+  removed: public Bool
+  until: public Date
+  keep until removed "They stay until they go home"
+}
+
+screen S {
+  form Stay
+  list Stay {
+    text until
+    if removed { button "Gone" { remove } }
+  }
+}
+"#;
+    assert_eq!(codes(source), [""; 0]);
+    assert_eq!(format::format(source).unwrap(), source);
+}
+
+#[test]
+fn a_history_with_names_needs_an_end_too() {
+    let source = r#"app A
+roles Staff
+data Job { title: public Text state: Choice("New", "Done") = "New" steps { "New" to "Done" } }
+screen S who Staff { form Job list Job { text title if state == "New" { button "Done" { state = "Done" } } } }"#;
+    let found = compile(source).unwrap_err();
+    assert_eq!(found[0].code, "P050");
+    assert!(
+        found[0].message.contains("state.person"),
+        "{}",
+        found[0].message
+    );
+    assert_eq!(
+        codes(&source.replace("\"Done\" } }\nscreen", "\"Done\" } keep 90 days }\nscreen")),
+        [""; 0]
+    );
+    // Without roles nobody has an account, so there is no name in it.
+    let nobody = source
+        .replace("roles Staff\n", "")
+        .replace("who Staff ", "");
+    assert_eq!(codes(&nobody), [""; 0]);
+}
+
+#[test]
+fn a_receipt_alone_is_no_way_out() {
+    let source = format!(
+        r#"app A
+roles Staff
+data Entry {{ name: Text receipt may cancel {STAYS} }}
+purpose P {{ reason "Know who is coming to it" uses Entry.name who Staff }}
+screen Open for P who anyone {{ form Entry }}
+screen S for P {{ form Entry list Entry {{ text name }} }}"#
+    );
+    let found = compile(&source).unwrap_err();
+    assert_eq!(found[0].code, "E212");
+    assert!(found[0].message.contains("receipt"), "{}", found[0].message);
+    assert_eq!(
+        codes(&source.replace("{ text name }", &format!("{{ text name {LEFT} }}"))),
+        [""; 0]
+    );
+}
+
+#[test]
+fn a_date_left_empty_has_to_be_set_some_time() {
+    let data = STAY.replace("public Date", "public optional Date");
+    let shown = |more: &str| codes(&app(&data, &SHOWN.replace("text left", more)));
+    assert_eq!(shown("text left"), ["E212"]);
+    assert_eq!(shown(r#"text left button "Home" asks left"#), [""; 0]);
+    assert_eq!(
+        shown(r#"text left button "Home" { left = today }"#),
+        [""; 0]
+    );
+    assert_eq!(shown(&format!("text left {LEFT}")), [""; 0]);
+}
+
+#[test]
+fn a_reason_cannot_look_like_more_lines_and_needs_words() {
+    let forged = STAYS.replace("until they leave", "\\n    Visit 1 days after it is made");
+    let said = contract::render(&compile(&member(&forged, LEFT)).unwrap());
+    assert!(!said.contains("\n    Visit 1 days"), "{said}");
+    assert_eq!(
+        codes(&member(r#"keep until removed ". . . . . . . .""#, LEFT)),
+        ["E024"]
+    );
+}
+
+#[test]
+fn a_wrong_keep_is_told_which_forms_there_are() {
+    for (keep, said) in [
+        (format!("keep 30 days {STAYS}"), "already says how long"),
+        ("keep 30 days keep 60 days".into(), "already says how long"),
+        ("keep forever".into(), "does not say how long"),
+    ] {
+        let found = compile(&member(&keep, LEFT)).unwrap_err();
+        assert_eq!(found[0].code, "E010");
+        assert!(
+            found[0].message.contains(said) && found[0].hint.contains("until removed"),
+            "{keep}: {} {}",
+            found[0].message,
+            found[0].hint
+        );
+    }
+}
+
+#[test]
+fn an_earlier_version_without_an_end_can_still_be_compared() {
+    let old = skimra::compile_earlier(&member("", LEFT)).unwrap();
+    let new = compile(&member("keep 90 days", LEFT)).unwrap();
+    let told = report::notes(&old, &new);
+    assert_eq!(told.len(), 1);
+    assert_eq!(
+        told[0].text,
+        "How long Member is kept: 90 days after it is made. Before: no limit."
+    );
+    // Everything else is still asked of it.
+    assert!(skimra::compile_earlier(&member("", "text nam")).is_err());
+}
+
+#[test]
+fn the_time_of_a_space_and_of_new_data_is_told() {
+    let space = r#"app A
+roles Host
+space Hall who anyone as Host keep 30 days
+data Hall { venue: public Text }
+data Guest { name: Text }
+purpose P { reason "Know who is coming here" uses Guest.name who Host }
+screen S for P { form Guest list Guest { text name } }
+screen T who Host { list Hall { text venue } }"#;
+    let longer = notes(space, &space.replace("30 days", "60 days"));
+    assert_eq!((longer.len(), longer[0].0), (1, "MORE"));
+    assert_eq!(
+        notes(&space.replace("30 days", "60 days"), space)[0].0,
+        "CHANGED"
+    );
+    let own = space.replace("name: Text }", "name: Text keep 7 days }");
+    let told = notes(&own, space);
+    assert_eq!(told[0].0, "MORE");
+    assert!(told[0].1.contains("as long as the space"), "{told:?}");
+    // An empty date that now can keep the record.
+    let dated = |date: &str| {
+        app(
+            &STAY.replace("public Date", date),
+            &SHOWN.replace("text left", &format!("text left {LEFT}")),
+        )
+    };
+    let told = notes(&dated("public Date"), &dated("public optional Date"));
+    assert!(
+        told.iter()
+            .any(|n| n.0 == "MORE" && n.1.starts_with("How long")),
+        "{told:?}"
+    );
+    let note = "data Note { text: public Text }\nscreen N { form Note list Note { text text } }";
+    let told = notes(
+        &format!("app A\n{note}"),
+        &format!("{}\n{note}", member("keep 3650 days", LEFT)),
+    );
+    assert!(told.iter().any(|n| n.1.contains("3650 days")), "{told:?}");
 }

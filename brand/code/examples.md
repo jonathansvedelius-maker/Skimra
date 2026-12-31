@@ -12,6 +12,7 @@ roles Organiser, Driver
 data Guest {
   name: public Text
   number: Text
+  keep 90 days
 }
 
 purpose Contact {

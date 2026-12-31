@@ -10,6 +10,7 @@ data Repair as ticketRow {
   unique ticket "Ticket already open or archived."
   check limit > 0 "Enter a positive limit."
   check limit >= sum(Charge.dollars where repair == ticketRow) "Charges already exceed that limit."
+  keep 730 days
 }
 
 data Charge as line {
@@ -18,6 +19,7 @@ data Charge as line {
   dollars: Int
   check dollars > 0 "Enter a positive charge."
   check sum(Charge.dollars where repair == line.repair) <= repair.limit "Get approval for a higher limit first."
+  keep 730 days
 }
 
 purpose RepairBenchWork {

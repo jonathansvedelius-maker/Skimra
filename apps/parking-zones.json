@@ -7,5 +7,8 @@
   ["see", "Permits", "Blue through 2099-08-01", "0 permits available"],
   ["press", "Permits", "BBC8", "Revoke"],
   ["see", "Permits", "1 permits available", "No valid permits."],
-  ["add", "Pass", {"zone": "Blue", "plate": "R8", "expires": "2099-07-01"}]
+  ["add", "Pass", {"zone": "Blue", "plate": "R8", "expires": "2099-07-01"}],
+  ["add", "Zone", {"code": "Green", "quota": "2"}],
+  ["press", "Permits", "Green", "Remove zone"],
+  ["not", "Permits", "Green"]
 ]

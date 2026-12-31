@@ -8,6 +8,7 @@ data Decision {
   deadline "Last day to appeal": Date
   unique reference "Decision already registered."
   check deadline >= notified "Deadline precedes service."
+  keep 1825 days after notified
 }
 
 data Appeal {
@@ -18,6 +19,7 @@ data Appeal {
   referred: personal Bool = false
   unique decision, appellant "Appeal already filed for this party."
   check received >= decision.notified and received <= today "Check receipt against service and today."
+  keep 1825 days after received
 }
 
 purpose AppealDeadlinesWork {

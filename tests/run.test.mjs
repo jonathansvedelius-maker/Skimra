@@ -303,3 +303,22 @@ test("a version that lets somebody do more does not start until a person has app
     await (await run()).stop();
     assert.equal(readFileSync(join(folder, "app.approved"), "utf8"), wide);
   }));
+
+test("the version before an app said how long things are kept can still be compared", () =>
+  place(async ({ folder, file, start }) => {
+    const old = `app A
+roles Staff, Boss
+data Member { name: Text }
+purpose P { reason "Reach those who are members" uses Member.name who Staff }
+screen S for P { form Member list Member { text name } }
+screen Info who Boss { text "Ask Staff" }`;
+    writeFileSync(join(folder, "app.approved"), old);
+    writeFileSync(file, old.replace("name: Text", "name: Text keep 90 days").replace("who Staff", "who Staff, Boss"));
+    const said = await start("--address", ADDRESS).then(() => "It started", (e) => e.message);
+    assert.match(said, /was not started/);
+    assert.match(said, /How long Member is kept: 90 days after it is made\. Before: no limit\./);
+    assert.match(said, /MORE Boss on "S"/);
+    assert.ok(!said.includes("cannot be compared"), said);
+    const [, hash] = said.match(/--accept ([0-9a-f]{64})/);
+    await (await start("--address", ADDRESS, "--accept", hash)).stop();
+  }));

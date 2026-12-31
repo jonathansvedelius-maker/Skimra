@@ -6,6 +6,7 @@ data Ticket {
   title: public Text
   name: Text
   done: Bool = false
+  keep 365 days
 }
 
 purpose Contact {

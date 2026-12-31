@@ -9,6 +9,7 @@ data Slot {
   day: public Date
   teacher: Text = me
   unique label "This time is already offered."
+  keep 60 days after day
 }
 
 data Meeting as meeting {
@@ -20,6 +21,7 @@ data Meeting as meeting {
   unique slot "That time was just taken."
   check meeting.slot.day > today "That day has passed."
   check count(Meeting where child == meeting.child and slot.teacher == meeting.slot.teacher) <= 1 "Your child already has a time with this teacher."
+  keep 180 days
 }
 
 purpose Offer {

@@ -9,6 +9,7 @@ data Sailing {
   closed: personal Bool = false
   unique departure "Sailing already listed."
   check metres > 0 and seats > 0 "Enter positive capacities."
+  keep 90 days
 }
 
 data Vehicle as party {
@@ -20,6 +21,7 @@ data Vehicle as party {
   check length > 0 and people > 0 "Include the vehicle and driver."
   check sum(Vehicle.length where sailing == party.sailing) <= sailing.metres "Vehicle deck full."
   check sum(Vehicle.people where sailing == party.sailing) <= sailing.seats "Passenger limit exceeded."
+  keep 90 days
 }
 
 purpose FerryManifestWork {

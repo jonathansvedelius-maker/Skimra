@@ -8,6 +8,7 @@ data Product {
   high "Maximum °C": Int
   unique label "Product already listed."
   check low <= high "Minimum exceeds maximum."
+  keep until removed "The limits are needed for as long as it is sold"
 }
 
 data Batch {
@@ -16,6 +17,7 @@ data Batch {
   temperature "Arrival temperature °C": Int
   outcome: personal Choice("Pending", "Stored", "Rejected") = "Pending"
   unique lot "Lot already inspected."
+  keep 730 days
 }
 
 purpose ColdChainWork {
@@ -29,6 +31,7 @@ screen Intake for ColdChainWork {
   form Product "Set range"
   list Product {
     text "{label}: {low} to {high} °C"
+    button "Remove product" { remove }
   }
   form Batch "Log arrival"
   list Batch where outcome == "Pending" empty "No lots waiting." {

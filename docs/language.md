@@ -130,7 +130,7 @@ field = NAME STR? ':' ('public' | 'personal')? 'optional'? (base | choice) filte
 steps = 'steps' '{' (STR 'to' STR (',' STR)*)+ '}'
 places = 'places' expr ('for' 'each' names)? filter?
 receipt = 'receipt' 'may' ('see' | 'cancel' | 'change' names ('and' 'cancel')?)
-keep = 'keep' INT 'days' ('after' NAME)?
+keep = 'keep' (INT 'days' ('after' NAME)? | 'until' 'removed' STR)
 base = ID | 'Decimal' '(' INT ')'
 choice = ('Choice' | 'Choices') '(' STR (',' STR)* ')'
 filter = 'where' expr
@@ -157,6 +157,7 @@ data Booking as b {
   changed by Staff
   unique room, kind where kind == "Tour" "Already booked."
   check b.note != "-" "Leave the note empty instead."
+  keep 365 days
 }
 purpose Book {
   reason "Arrange visits to rooms" basis "Request"
@@ -180,6 +181,7 @@ E092 | seen by owner => seen by room.title
 E027 | who Staff => who Missing
 E024 | "Arrange visits to rooms" => "Book"
 P006 | Booking.note, => DELETE
+P050 | keep 365 days => DELETE
 ```
 
 A colon or STR after check or unique starts a field. Otherwise read a
@@ -194,9 +196,26 @@ days after field` from the Date in that field. It goes when more than N
 days have passed since then, by the date of the server. An empty date keeps
 it. N is 1–3,650 (E210) and the field a Date (E211). A record that others
 link to waits until they are gone, and records that only link to each other
-go together. It is an error when nothing can ever set the date, or when the
+go together. It is an error when nothing can ever set the date, when it can
+be left empty and nothing sets it or removes the record later, or when the
 records that link to it can never be removed or changed (E212), and on the
 data of a space, which has its own keep (E213).
+
+`keep until removed "why"` says that no time can be set and that somebody
+removes the record. It needs at least ten characters of why, with some
+letters in them (E024), and a `remove` for the records, which nothing that
+stays for ever may point to (E212). A receipt that may cancel is not enough,
+since its code can be lost. Whether the conditions around a `remove` can ever
+be true is not checked. In an app with space nothing is kept until it is removed,
+since all of it goes with the space (E213).
+
+Data with a protected field must say one or the other (P050), and so must
+data with `steps` in an app with roles, since the history keeps who took each
+step. An app with space is the exception. An earlier version that is compared
+with a new one may lack it. This is asked when the program has no other errors, because
+it depends on which fields are protected in the end. Data where every field
+is open needs no `keep`. From a number of days to `until removed` is MORE in
+the comparison, and the reason is shown to whoever approves.
 
 ```skimra
 app Stays
@@ -221,6 +240,25 @@ E053 | after left => after gone
 E211 | after left => after guest
 E212 | button "Left" { left = today } => text left
 E212 | keep 30 days after left => DELETE
+```
+
+```skimra
+app Members
+data Member {
+  name: Text
+  keep until removed "They are a member until they leave"
+}
+purpose Reach { reason "Reach those who are members" uses Member.name }
+screen S for Reach {
+  form Member
+  list Member { text name button "Has left" { remove } }
+}
+```
+
+```reject
+P050 | keep until removed "They are a member until they leave" => DELETE
+E024 | "They are a member until they leave" => "Members"
+E212 | button "Has left" { remove } => DELETE
 ```
 
 The server removes what is over when it starts and every hour, in small
@@ -360,6 +398,7 @@ data Seat {
   owner: Person = me
   seen by owner, Leader
   changed by owner, Leader
+  keep 365 days
 }
 purpose Mine {
   reason "Let people handle their seats"
@@ -647,7 +686,7 @@ receipt and what it may see. A masked value never provides a file link.
 
 ```skimra
 app Evidence
-data Fault { photo: optional Image receipt: File }
+data Fault { photo: optional Image receipt: File keep 365 days }
 purpose Repair { reason "Keep evidence of repairs" uses Fault.photo, Fault.receipt }
 screen Work for Repair { form Fault list Fault { image photo file receipt } }
 api Records for Repair { faults: list Fault { picture: image photo bill: file receipt } }
@@ -954,7 +993,7 @@ program and an independent rejected change in the group that follows it.
 
 ```skimra
 app Labels
-data Tag { value: Text code: public Text note: Text = "" }
+data Tag { value: Text code: public Text note: Text = "" keep 90 days }
 purpose Label { reason "Print the requested labels" uses Tag.value, Tag.note }
 screen Desk for Label {
   form Tag
@@ -1034,7 +1073,7 @@ etnicitet religion facktillhorighet diagnosis`.
 
 ```skimra
 app Desk
-data Entry { note: Text }
+data Entry { note: Text keep 90 days }
 purpose Read { reason "Review submitted notes" uses Entry.note }
 fn copy(s: personal Text) -> personal Text { return s }
 screen Inbox for Read {
@@ -1061,7 +1100,7 @@ S014 | mask(note) => mask("fixed")
 ```skimra
 app Reports
 receiver Payroll "Payroll Services" { person: Text hours: Int }
-data Hours { person: Text amount: Int }
+data Hours { person: Text amount: Int keep 90 days }
 purpose Pay { reason "Pay for hours worked" uses Hours.person, Hours.amount to Payroll }
 screen Month for Pay {
   form Hours
@@ -1109,7 +1148,7 @@ and what happens after a restore.
 
 ```skimra
 app Notes
-data Note { draft: Text final: Text }
+data Note { draft: Text final: Text keep 90 days }
 purpose Edit { reason "Prepare both versions" uses Note.draft, Note.final }
 purpose Read { reason "Read the final version" uses Note.final }
 screen Write for Edit {
@@ -1149,7 +1188,7 @@ P007 | final = "" => final = draft
 
 ```skimra
 app Queue
-data Request { note: Text }
+data Request { note: Text keep 90 days }
 purpose Review { reason "Review and clear requests" uses Request.note }
 screen Work for Review {
   form Request
@@ -1180,7 +1219,7 @@ P001 | mask(count(Request)) => count(Request)
 ```skimra
 app Requests
 roles Staff
-data Request { question: Text }
+data Request { question: Text keep 90 days }
 purpose Answer { reason "Respond to questions" uses Request.question who Staff }
 screen Ask for Answer who anyone { form Request }
 screen Desk for Answer { list Request { text question } }
@@ -1215,7 +1254,7 @@ E028 | Desk for Answer => Desk for Answer who Staff
 ```skimra
 app Cases
 roles Member, Board
-data Case { subject: Text owner: Person = me seen by owner, Board changed by owner }
+data Case { subject: Text owner: Person = me seen by owner, Board changed by owner keep 90 days }
 purpose Handle { reason "Read cases and correct them" uses Case.subject, Case.owner who Member, Board }
 screen Mine for Handle {
   form Case
@@ -1237,7 +1276,7 @@ checker accepts absence both in the initializer and in the comparison.
 ```skimra
 app Assignment
 roles Staff
-data Task { worker: optional Person = none seen by Staff changed by Staff }
+data Task { worker: optional Person = none seen by Staff changed by Staff keep 90 days }
 purpose Assign { reason "Assign work to staff" uses Task.worker who Staff }
 screen Jobs for Assign {
   button "New" { add Task {} }
@@ -1284,8 +1323,8 @@ E096 | list Task { => list Task by worker {
 ```skimra
 app House
 roles Member, Board
-data Fault { title: Text place: public Text owner: Person = me seen by owner, Board }
-data Notice { body: Text seen by Member, Board }
+data Fault { title: Text place: public Text owner: Person = me seen by owner, Board keep 90 days }
+data Notice { body: Text seen by Member, Board keep 90 days }
 purpose Work { reason "Read reports and post notices" uses Fault.title, Fault.owner, Notice.body who Member, Board }
 screen Wall for Work {
   form Fault
@@ -1347,6 +1386,7 @@ data Seat {
   }
   places 2 for each day
   receipt may change day and cancel
+  keep 90 days
 }
 purpose Plan { reason "Know who comes along" uses Seat.guest, Seat.state, Seat.state.person who Office }
 screen Join for Plan who anyone { form Seat list Trip { text name text seats } }
@@ -1520,7 +1560,7 @@ Ordinary server input refusals have messages, not individual R codes.
 | E210 | Time to keep is not from 1 to 3650 days. |
 | E211 | Keep counts from a field that is not a Date. |
 | E212 | Keep can never happen. |
-| E213 | Keep on the data of a space. |
+| E213 | Keep on the data of a space, or until removed in an app with space. |
 | P001 | Protected value logged without permission. |
 | P002 | Protected value stored in an open field. |
 | P003 | Protected decision controls a forbidden effect. |
@@ -1538,6 +1578,7 @@ Ordinary server input refusals have messages, not individual R codes.
 | P031 | Protected value decides a field that the holder of a receipt sees. |
 | P032 | Protected value decides whether a record with a receipt is removed. |
 | P040 | Protected value or decision sent without permission for this receiver. |
+| P050 | Nothing says how long data with a protected field is kept. |
 | R001 | Server failed to draw or prepare the app. |
 | R002 | Latest app error hidden from the viewer. |
 | S001 | Comment lacks a why reason. |

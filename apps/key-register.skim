@@ -7,6 +7,7 @@ data Issue {
   holder: Text
   area: Text
   missing: Bool = false
+  keep until removed "The key is out until somebody returns it"
 }
 
 purpose Custody {

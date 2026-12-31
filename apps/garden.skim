@@ -16,12 +16,14 @@ data Tenancy {
   phone: Text
   plot: public Int
   paid: Bool = false
+  keep until removed "The grower has the plot until somebody ends it"
 }
 
 data Wish {
   applicant: Text
   contact: Text
   area: public Int
+  keep 1095 days
 }
 
 purpose Lease {

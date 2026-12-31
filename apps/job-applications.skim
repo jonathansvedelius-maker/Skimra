@@ -8,6 +8,7 @@ data Candidate {
   email: Text
   portfolio: Text
   stage: Text = "Screening"
+  keep 730 days
 }
 
 purpose Coordinate {

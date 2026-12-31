@@ -9,6 +9,7 @@ data Member {
   phone: Text
   voice: public Text
   away: Bool = false
+  keep until removed "They are reached for as long as they sing here"
 }
 
 data Rehearsal {

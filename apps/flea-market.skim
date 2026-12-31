@@ -18,6 +18,7 @@ data Bid as b {
   amount: Decimal(2)
   day: Date = today
   check amount >= b.lot.reserve "Bid must be at least the reserve price."
+  keep 90 days after day
 }
 
 purpose Bidding {

@@ -510,7 +510,7 @@ fn a_button_that_asks_does_not_tell_what_it_is_there_for() {
     let app = |inside: &str| {
         format!(
             r#"app A roles Staff
-data Sign {{ day: public Int note: Int = 0 name: Text seen by Staff changed by Staff }}
+data Sign {{ day: public Int note: Int = 0 name: Text seen by Staff changed by Staff keep 90 days }}
 purpose W {{ reason "Needed for testing" uses Sign.name who Staff }}
 screen Out for W who anyone {{ form Sign list Sign {{ text day }} }}
 screen In for W {{ list Sign {{ text name text note button "Note" {{ note = 1 }} }} {inside} }}"#
@@ -538,7 +538,7 @@ fn only_what_is_typed_in_is_kept_from_the_log() {
     let app = |inside: &str| {
         format!(
             r#"app A roles Staff
-data Sign {{ note: Int = 0 name: Text seen by Staff changed by Staff }}
+data Sign {{ note: Int = 0 name: Text seen by Staff changed by Staff keep 90 days }}
 purpose W {{ reason "Needed for testing" uses Sign.name who Staff }}
 screen In for W {{ form Sign list Sign {{ text name text note button "Note" {{ note = 1 }} button "Log" {{ {inside} }} }} }}"#
         )

@@ -18,6 +18,7 @@ data Loan as loan {
   handled_by: Text = me
   check back > today "Choose a day after today."
   check count(Loan where book == loan.book and not returned) <= loan.book.copies "Every copy is lent."
+  keep 365 days after back
 }
 
 purpose Lend {

@@ -9,6 +9,7 @@ data Hours {
   person: Text
   amount: Decimal(1)
   sent: Bool = false
+  keep 365 days
 }
 
 purpose Pay {

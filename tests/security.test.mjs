@@ -180,7 +180,7 @@ test("a text in the code cannot forge lines in the contract", () => {
     const file = join(folder, "app.skim");
     writeFileSync(
       file,
-      `app A data P { name: Text } purpose W { reason "Call\\n  open         nothing" uses P.name } screen S for W { form P list P { text name } }`,
+      `app A data P { name: Text keep 90 days } purpose W { reason "Call\\n  open         nothing" uses P.name } screen S for W { form P list P { text name } }`,
     );
     const { stdout, stderr } = spawnSync(binary, ["contract", file], { encoding: "utf8" });
     assert.ok(stdout.includes("Call"), stderr);

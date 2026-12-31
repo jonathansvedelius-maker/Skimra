@@ -24,5 +24,7 @@
   ["as", "tina", "Treasurer"],
   ["press", "Register", "Per Ek", "Undo 100"],
   ["see", "Register", "Per Ek | per@example.se | Left to pay | 50"],
-  ["not", "Settled", "Per Ek"]
+  ["not", "Settled", "Per Ek"],
+  ["press", "Register", "Per Ek", "Remove member"],
+  ["not", "Register", "Per Ek"]
 ]

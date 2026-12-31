@@ -35,6 +35,7 @@ data Bake {
   check flour_grams >= 200 and flour_grams <= 3000 "Flour must be between 200 and 3000g."
   check water_grams >= 100 and water_grams <= 3000 "Water must be between 100 and 3000g."
   check bulk_hours >= 1 and bulk_hours <= 36 "Bulk ferment must be between 1 and 36 hours."
+  keep until removed "It is a diary of what has been baked"
 }
 
 purpose BakeNotes {

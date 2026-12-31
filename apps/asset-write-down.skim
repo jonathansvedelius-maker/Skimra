@@ -10,6 +10,7 @@ data Asset {
   unique tag "Asset already on the ledger."
   check residual >= 0 and cost > residual "Cost must exceed a non-negative residual value."
   check years >= 0 and years <= 5 "Use zero to five completed years."
+  keep until removed "The asset is written down for as long as the company has it"
 }
 
 purpose AssetWriteDownWork {
@@ -29,5 +30,6 @@ screen Ledger for AssetWriteDownWork {
     }
     if years == 5 { text "Fully depreciated" }
     button "Correct years posted" asks years
+    button "Remove asset" { remove }
   }
 }

@@ -569,6 +569,7 @@ impl Parser<'_> {
             changed: None,
             receipt: None,
             keep: None,
+            stays: None,
         };
         self.sym("{")?;
         while !self.eat("}") {
@@ -597,10 +598,28 @@ impl Parser<'_> {
                     data.changed = paths;
                 }
             } else if data.keep.is_none()
+                && data.stays.is_none()
                 && self.is_word("keep")
                 && matches!(next, Some(Tok::Int(_)))
             {
                 data.keep = Some(self.keep()?);
+            } else if data.keep.is_none()
+                && data.stays.is_none()
+                && self.is_word("keep")
+                && matches!(next, Some(Tok::Ident(until)) if until == "until")
+            {
+                data.stays = Some(self.stays()?);
+            } else if self.is_word("keep") && matches!(next, Some(Tok::Int(_) | Tok::Ident(_))) {
+                let twice = data.keep.is_some() || data.stays.is_some();
+                return Err(Diag::new(
+                    "E010",
+                    self.span(),
+                    match twice {
+                        true => format!("{} already says how long it is kept.", data.name.text),
+                        false => "This does not say how long it is kept.".into(),
+                    },
+                    "Write one of keep 90 days, keep 90 days after a Date in it, or keep until removed \"why\".",
+                ));
             } else if data.receipt.is_none()
                 && self.is_word("receipt")
                 && matches!(next, Some(Tok::Ident(may)) if may == "may")
@@ -611,6 +630,14 @@ impl Parser<'_> {
             }
         }
         Ok(data)
+    }
+
+    fn stays(&mut self) -> Res<Stays> {
+        let span = self.span();
+        self.pos += 2;
+        self.word("removed")?;
+        let why = self.text()?;
+        Ok(Stays { span, why })
     }
 
     fn keep(&mut self) -> Res<Keep> {

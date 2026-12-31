@@ -21,5 +21,10 @@
   ["press", "Cases", "Two payments", "Delete finding"],
   ["see", "Cases", "No findings."],
   ["as", "emil", "Employee"],
-  ["see", "Speak", "Closed", "Money recovered"]
+  ["see", "Speak", "Closed", "Money recovered"],
+  ["as", "hans", "Handler"],
+  ["press", "Cases", "Invoices", "Erase report"],
+  ["not", "Cases", "Invoices"],
+  ["as", "emil", "Employee"],
+  ["see", "Speak", "You have not sent a report."]
 ]

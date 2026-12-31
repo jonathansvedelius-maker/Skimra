@@ -14,6 +14,7 @@ data Application as entry {
   unique title "Another application has this title."
   check amount >= 1 and amount <= 50000 "Apply for 1 to 50000."
   check decision == "Open" or count(Review where application == entry) >= 2 "Two reviews are needed before a decision."
+  keep 1095 days
 }
 
 data Review {
@@ -23,6 +24,7 @@ data Review {
   reviewer: Text = me
   unique application, reviewer "You have already reviewed this application."
   check score >= 1 and score <= 5 "Give a score from 1 to 5."
+  keep 1095 days
 }
 
 purpose Administer {

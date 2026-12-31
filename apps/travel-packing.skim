@@ -15,6 +15,7 @@ data Traveler {
   name: Text
   passportNo: Text
   checkedIn: Bool = false
+  keep until removed "The same people often travel again"
 }
 
 purpose TripCheckIn {

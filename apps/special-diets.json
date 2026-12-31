@@ -16,5 +16,8 @@
   ["as", "sara", "SchoolNurse"],
   ["absent", "Kitchen"],
   ["press", "Register", "Fish free", "End diet"],
-  ["not", "Register", "Fish free:"]
+  ["not", "Register", "Fish free:"],
+  ["add", "Pupil", { "name": "Ida Berg", "form_group": "5A" }],
+  ["press", "Register", "Ida Berg", "Remove pupil"],
+  ["not", "Register", "Ida Berg"]
 ]

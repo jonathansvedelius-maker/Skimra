@@ -7,6 +7,7 @@ data Room {
   beds: Int
   unique number "Room already listed."
   check beds > 0 "Provide at least one bed."
+  keep until removed "The room is let for as long as the hotel has it"
 }
 
 data Stay as request {
@@ -20,6 +21,7 @@ data Stay as request {
   check departure > arrival "Departure must follow arrival."
   // why: Adding zero avoids missing SQL parameters for outer dates in the overlap test.
   check cancelled or count(Stay where room == request.room and not cancelled and arrival < (request.departure + 0) and departure > (request.arrival + 0)) <= 1 "Room occupied during this stay."
+  keep 365 days after departure
 }
 
 purpose HotelStaysWork {
@@ -33,6 +35,7 @@ screen ReceptionDesk for HotelStaysWork {
   form Room "Register room"
   list Room by number {
     text "Room {number} sleeps {beds}"
+    button "Remove room" { remove }
   }
   heading "Reservations"
   form Stay "Reserve"

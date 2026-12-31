@@ -16,7 +16,7 @@ fn codes(source: &str) -> Vec<(&'static str, usize)> {
 /// An app where `action` is in the button on line 4 and `extra` is on line 1.
 fn app(extra: &str, action: &str) -> String {
     format!(
-        "app A purpose W {{ reason \"Needed for testing\" uses P.name }} {extra}\ndata P {{ title: public Text name: personal Text count: Int = 0 done: Bool = false }}\nscreen S for W {{ form P list P where not done {{ text title text name text count\nbutton \"B\" {{ {action} }} }} }}"
+        "app A purpose W {{ reason \"Needed for testing\" uses P.name }} {extra}\ndata P {{ title: public Text name: personal Text count: Int = 0 done: Bool = false keep 90 days }}\nscreen S for W {{ form P list P where not done {{ text title text name text count\nbutton \"B\" {{ {action} }} }} }}"
     )
 }
 
@@ -40,7 +40,7 @@ fn example_compiles() {
 #[test]
 fn direct_leak_points_at_the_line() {
     let source = EXAMPLE.replace("log(\"Done: \" + title)", "log(name)");
-    assert_eq!(codes(&source), vec![("P001", 22)]);
+    assert_eq!(codes(&source), vec![("P001", 23)]);
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn leaks_are_stopped() {
 
 #[test]
 fn personal_filter_taints_the_whole_list() {
-    let source = "app A data P { name: Text } purpose W { reason \"Needed for testing\" uses P.name } screen S for W { form P list P where name == \"A\" { text name button \"B\" { log(\"hit\") } } }";
+    let source = "app A data P { name: Text keep 90 days } purpose W { reason \"Needed for testing\" uses P.name } screen S for W { form P list P where name == \"A\" { text name button \"B\" { log(\"hit\") } } }";
     assert_eq!(codes(source), vec![("P003", 1)]);
 }
 
@@ -126,7 +126,7 @@ fn functions_must_declare_logging() {
 /// One protected field `x`, a purpose with `body` and a button with `action`.
 fn purpose(body: &str, action: &str) -> String {
     format!(
-        "app A data P {{ x: Text }}\npurpose W {{ {body} }}\nscreen S for W {{ form P list P {{ text x button \"B\" {{ {action} }} }} }}"
+        "app A data P {{ x: Text keep 90 days }}\npurpose W {{ {body} }}\nscreen S for W {{ form P list P {{ text x button \"B\" {{ {action} }} }} }}"
     )
 }
 
@@ -134,7 +134,7 @@ const REASON: &str = "reason \"Needed for testing\"";
 
 #[test]
 fn protected_fields_need_a_purpose_that_lists_them() {
-    let without = "app A data P { x: Text } screen S { form P list P { text x } }";
+    let without = "app A data P { x: Text keep 90 days } screen S { form P list P { text x } }";
     assert_eq!(codes(without), vec![("P006", 1)]);
     let public = "app A data P { x: public Text } screen S { form P list P { text x } }";
     assert_eq!(codes(public), vec![]);
@@ -147,11 +147,11 @@ fn protected_fields_need_a_purpose_that_lists_them() {
 
 #[test]
 fn a_form_or_a_function_cannot_go_around_the_purpose() {
-    let form = "app A data P { a: public Text b: Text } purpose W { reason \"Needed for testing\" uses P.b }\nscreen S { form P }\nscreen T for W { list P { text a text b } }";
+    let form = "app A data P { a: public Text b: Text keep 90 days } purpose W { reason \"Needed for testing\" uses P.b }\nscreen S { form P }\nscreen T for W { list P { text a text b } }";
     assert_eq!(codes(form), vec![("P006", 2)]);
-    let function = "app A data P { a: public Text b: Text } purpose W { reason \"Needed for testing\" uses P.b }\nfn g(p: P) -> personal Text { return p.b } fn f(p: P) -> personal Text { return g(p) + \"!\" }\nscreen S { list P { text a text f(it) } }\nscreen T for W { form P list P { text b } }";
+    let function = "app A data P { a: public Text b: Text keep 90 days } purpose W { reason \"Needed for testing\" uses P.b }\nfn g(p: P) -> personal Text { return p.b } fn f(p: P) -> personal Text { return g(p) + \"!\" }\nscreen S { list P { text a text f(it) } }\nscreen T for W { form P list P { text b } }";
     assert_eq!(codes(function), vec![("P006", 3)]);
-    let write = "app A data P { a: public Text b: personal Text = \"\" }\nscreen S { form P list P { text a button \"B\" { b = a } } }";
+    let write = "app A data P { a: public Text b: personal Text = \"\" keep 90 days }\nscreen S { form P list P { text a button \"B\" { b = a } } }";
     assert_eq!(codes(write), vec![("P006", 2)]);
 }
 
@@ -178,7 +178,7 @@ fn the_purpose_decides_whether_protected_values_may_be_logged() {
 fn a_purpose_may_not_allow_more_than_the_app_needs() {
     let wide = format!("{REASON} uses P.x to log");
     assert_eq!(codes(&purpose(&wide, "remove")), vec![("S016", 2)]);
-    let unused = "app A data P { a: public Text b: Text } purpose W { reason \"Needed for testing\" uses P.b } purpose V { reason \"Needed for testing\" uses P.b } screen S for W { form P list P { text a text b } }";
+    let unused = "app A data P { a: public Text b: Text keep 90 days } purpose W { reason \"Needed for testing\" uses P.b } purpose V { reason \"Needed for testing\" uses P.b } screen S for W { form P list P { text a text b } }";
     assert_eq!(codes(unused), vec![("S016", 1)]);
 }
 
@@ -276,11 +276,11 @@ fn unused_personal_field_is_stopped() {
 #[test]
 fn comments_must_give_one_line_of_reason() {
     let with = |comment: &str| codes(&EXAMPLE.replace("  form ", &format!("{comment}\n  form ")));
-    assert_eq!(with("// Shows the form"), vec![("S001", 16)]);
-    assert_eq!(with("// done = true"), vec![("S001", 16)]);
-    assert_eq!(with("// why:"), vec![("S001", 16)]);
+    assert_eq!(with("// Shows the form"), vec![("S001", 17)]);
+    assert_eq!(with("// done = true"), vec![("S001", 17)]);
+    assert_eq!(with("// why:"), vec![("S001", 17)]);
     assert_eq!(with("// why: New tickets are most common"), vec![]);
-    assert_eq!(with("// why: one\n// why: two"), vec![("S002", 17)]);
+    assert_eq!(with("// why: one\n// why: two"), vec![("S002", 18)]);
 }
 
 #[test]
@@ -390,7 +390,7 @@ fn diff_separates_small_changes_from_rewrites() {
 /// Two purposes. The button on line 4 belongs to a screen for W, which uses both fields.
 fn roles(note_reader: &str, action: &str) -> String {
     format!(
-        "app A roles X, Y data P {{ a: Text b: Text }}\npurpose W {{ {REASON} uses P.a, P.b who X }}\npurpose V {{ {REASON} uses {note_reader} who Y }}\nscreen S for W {{ form P list P {{ text a text b button \"B\" {{ {action} }} }} }}\nscreen T for V {{ list P {{ {} }} }}",
+        "app A roles X, Y data P {{ a: Text b: Text keep 90 days }}\npurpose W {{ {REASON} uses P.a, P.b who X }}\npurpose V {{ {REASON} uses {note_reader} who Y }}\nscreen S for W {{ form P list P {{ text a text b button \"B\" {{ {action} }} }} }}\nscreen T for V {{ list P {{ {} }} }}",
         note_reader.replace("P.", "text ").replace(',', "")
     )
 }
@@ -401,19 +401,19 @@ fn everything_must_say_who_when_the_app_has_roles() {
     assert_eq!(codes(HELPDESK), vec![]);
     assert_eq!(
         codes(&HELPDESK.replace(" who Admin", "")),
-        vec![("E026", 27)]
+        vec![("E026", 28)]
     );
     assert_eq!(
         codes(&HELPDESK.replace("  who Staff\n", "\n")),
-        vec![("E026", 11)]
+        vec![("E026", 12)]
     );
     assert_eq!(
         codes(&HELPDESK.replace("who Admin", "who Boss")),
-        vec![("E027", 27)]
+        vec![("E027", 28)]
     );
     assert_eq!(
         codes(&HELPDESK.replace("for Contact {", "for Contact who Admin {")),
-        vec![("E028", 17)]
+        vec![("E028", 18)]
     );
     assert_eq!(
         codes(&HELPDESK.replace("who Admin", "who Staff")),
@@ -496,7 +496,7 @@ fn a_function_cannot_call_itself() {
 fn known_ways_around_the_protection_are_stopped() {
     let app = |funcs: &str, list: &str| {
         format!(
-            "app A data P {{ a: Text o: public Text n: Int = 0 }} purpose W {{ {REASON} uses P.a }}\n{funcs}\nscreen S for W {{ form P list P {list} }}"
+            "app A data P {{ a: Text o: public Text n: Int = 0 keep 90 days }} purpose W {{ {REASON} uses P.a }}\n{funcs}\nscreen S for W {{ form P list P {list} }}"
         )
     };
     let button = |body: &str| format!("{{ text a text o text n button \"B\" {{ {body} }} }}");
@@ -680,7 +680,7 @@ fn dates_choices_and_labels_are_checked() {
 fn counting_asking_sorting_and_me_follow_the_same_protection() {
     let app = |list: &str| {
         format!(
-            "app A roles X data P {{ a: Text o: public Text owner: Text = me n: Int = 0 }}\npurpose W {{ {REASON} uses P.a, P.owner who X }}\nscreen S for W {{ form P {list} }}\nscreen T who X {{ list P {{ text o text n }} }}"
+            "app A roles X data P {{ a: Text o: public Text owner: Text = me n: Int = 0 keep 90 days }}\npurpose W {{ {REASON} uses P.a, P.owner who X }}\nscreen S for W {{ form P {list} }}\nscreen T who X {{ list P {{ text o text n }} }}"
         )
     };
     let button = |body: &str| format!("list P {{ text a text owner button \"B\" {{ {body} }} }}");
@@ -769,7 +769,7 @@ fn rules_and_links_are_checked() {
 fn a_field_that_never_changes_is_stopped() {
     let app = |fields: &str, button: &str| {
         let source = format!(
-            "app A roles X data P {{ t: public Text {fields} }} purpose W {{ {REASON} uses P.by who X }}\nscreen S for W {{ form P list P {{ text t text n text by {button} }} }}"
+            "app A roles X data P {{ t: public Text {fields} keep 90 days }} purpose W {{ {REASON} uses P.by who X }}\nscreen S for W {{ form P list P {{ text t text n text by {button} }} }}"
         );
         let diags = compile(&source).err().unwrap_or_default();
         diags.iter().map(|d| d.code).collect::<Vec<_>>()
@@ -856,8 +856,8 @@ fn rules_and_links_do_not_open_new_ways_out() {
     }
     assert_eq!(
         codes(&app(
-            "t: public Text a: Text",
-            "b: public B",
+            "t: public Text a: Text keep 90 days",
+            "b: public B keep 90 days",
             "form P list P { text o text b.t }"
         )),
         vec![]
@@ -867,7 +867,7 @@ fn rules_and_links_do_not_open_new_ways_out() {
 /// The body of a button in `list P as p`, where P.a and L.a are protected and W covers them.
 fn pressed(body: &str) -> Vec<(&'static str, usize)> {
     codes(&format!(
-        "app A data P {{ t: public Text a: Text n: Int = 0 h: personal Int = 0 }} data L {{ p: public P a: Text n: Int = 0 }}\npurpose W {{ {REASON} uses P.a, P.h, L.a }}\nscreen S for W {{ form P form L list L {{ text p.t text a text n }} list P as row {{ text t text a text n text h text row.n\nbutton \"B\" {{ {body} }} }} }}"
+        "app A data P {{ t: public Text a: Text n: Int = 0 h: personal Int = 0 keep until removed \"Somebody decides when\" }} data L {{ p: public P a: Text n: Int = 0 keep 90 days }}\npurpose W {{ {REASON} uses P.a, P.h, L.a }}\nscreen S for W {{ form P form L list L {{ text p.t text a text n }} list P as row {{ text t text a text n text h text row.n button \"Drop\" {{ remove }}\nbutton \"B\" {{ {body} }} }} }}"
     ))
 }
 
@@ -929,7 +929,7 @@ fn other_records_cannot_be_changed_around_the_purpose() {
     // T has no purpose, so nothing protected may be reached from it.
     let app = |body: &str| {
         format!(
-            "app A data B {{ t: public Text a: Text }} data L {{ b: B n: Int = 0 }}\npurpose W {{ {REASON} uses B.a, L.b }}\nscreen S for W {{ form B form L list L {{ text b.t text n }} list B {{ text a }} }}\nscreen T {{ list B as row {{ text t {body} }} }}"
+            "app A data B {{ t: public Text a: Text keep 90 days }} data L {{ b: B n: Int = 0 keep 90 days }}\npurpose W {{ {REASON} uses B.a, L.b }}\nscreen S for W {{ form B form L list L {{ text b.t text n }} list B {{ text a }} }}\nscreen T {{ list B as row {{ text t {body} }} }}"
         )
     };
     for body in [
@@ -951,7 +951,7 @@ fn other_records_cannot_be_changed_around_the_purpose() {
 fn names_on_a_screen_carry_their_protection() {
     let app = |body: &str| {
         format!(
-            "app A data P {{ t: public Text a: Text o: Int = 0 h: personal Int = 0 }}\npurpose W {{ {REASON} uses P.a, P.h }} purpose V {{ {REASON} uses P.h }}\nscreen S for W {{ form P list P {{ text t text a text o {body} }} list P {{ text h }} }} screen U for V {{ list P {{ text h }} }}"
+            "app A data P {{ t: public Text a: Text o: Int = 0 h: personal Int = 0 keep 90 days }}\npurpose W {{ {REASON} uses P.a, P.h }} purpose V {{ {REASON} uses P.h }}\nscreen S for W {{ form P list P {{ text t text a text o {body} }} list P {{ text h }} }} screen U for V {{ list P {{ text h }} }}"
         )
     };
     let press = "button \"B\" { h = 1 }";
@@ -1129,7 +1129,7 @@ fn sums_shares_and_names_of_records_are_checked() {
     // What people see in a choice, and what a unique rule is about, can be protected.
     for data in ["shown \"{t} {a}\"", "unique t where a == \"x\" \"No\""] {
         let source = format!(
-            "app A data B {{ t: public Text a: Text {data} }} data L {{ b: public B }}\npurpose W {{ {REASON} uses B.a }}\nscreen S for W {{ form B list B {{ text t text a }} }}\nscreen T {{ form L list L {{ text b.t }} list B {{ text t button \"B\" asks t }} }}"
+            "app A data B {{ t: public Text a: Text {data} keep 90 days }} data L {{ b: public B }}\npurpose W {{ {REASON} uses B.a }}\nscreen S for W {{ form B list B {{ text t text a }} }}\nscreen T {{ form L list L {{ text b.t }} list B {{ text t button \"B\" asks t }} }}"
         );
         let found = codes(&source);
         assert!(found.iter().any(|f| f.0 == "P006"), "{data}: {found:?}");
@@ -1140,7 +1140,7 @@ fn sums_shares_and_names_of_records_are_checked() {
 fn what_a_button_asks_for_is_typed_in() {
     let app = |field: &str| {
         format!(
-            "app A data P {{ title: public Text note: {field} }}\nscreen S {{ form P list P {{ text title text note button \"B\" asks note }} }}"
+            "app A data P {{ title: public Text note: {field} keep 90 days }}\nscreen S {{ form P list P {{ text title text note button \"B\" asks note }} }}"
         )
     };
     for (field, code) in [
@@ -1198,7 +1198,7 @@ fn hidden_characters_are_stopped() {
 fn a_protected_filter_does_not_show_in_open_data() {
     let app = |rest: &str, action: &str| {
         format!(
-            "app A data P {{ title: public Text name: Text state: public Text }} data E {{ day: Date = today t: Text = \"x\" }}\npurpose W {{ {REASON} uses P.name }}\nscreen S for W {{ form P list P {{ text name text title text state }} list E {{ text day text t }}\n{action} }}\n{rest}"
+            "app A data P {{ title: public Text name: Text state: public Text keep 90 days }} data E {{ day: Date = today t: Text = \"x\" }}\npurpose W {{ {REASON} uses P.name }}\nscreen S for W {{ form P list P {{ text name text title text state }} list E {{ text day text t }}\n{action} }}\n{rest}"
         )
     };
     for (rest, action, code) in [
@@ -1248,7 +1248,7 @@ fn a_protected_filter_does_not_show_in_open_data() {
 fn a_button_that_is_only_there_for_some_does_not_tell_whom() {
     let app = |uses: &str, element: &str| {
         codes(&format!(
-            "app A roles X, Y data P {{ title: public Text name: Text owner: Text = me }} data E {{ n: Int = 0 }}\npurpose W {{ {REASON} uses P.name, P.owner who X }}\npurpose V {{ {REASON} uses {uses} who Y }}\nscreen S for W {{ form P list P {{ text name text title text owner }}\n{element} }}\nscreen T for V {{ list P {{ text title text owner }} list E {{ text n button \"M\" {{ n = n + 1 }} }} }}"
+            "app A roles X, Y data P {{ title: public Text name: Text owner: Text = me keep 90 days }} data E {{ n: Int = 0 }}\npurpose W {{ {REASON} uses P.name, P.owner who X }}\npurpose V {{ {REASON} uses {uses} who Y }}\nscreen S for W {{ form P list P {{ text name text title text owner }}\n{element} }}\nscreen T for V {{ list P {{ text title text owner }} list E {{ text n button \"M\" {{ n = n + 1 }} }} }}"
         ))
     };
     let anna = "name == \"Anna\"";
@@ -1318,7 +1318,7 @@ fn a_button_that_is_only_there_for_some_does_not_tell_whom() {
         );
     }
     // Without a right to the field, it is still fine to remove your own.
-    let own = "app A roles X, Y data P { title: public Text owner: Text = me } purpose W { reason \"See what you have sent in\" uses P.owner who X } screen S for W { form P list P where owner == me { text title button \"B\" { remove } } } screen T who Y { list P { text title } }";
+    let own = "app A roles X, Y data P { title: public Text owner: Text = me keep 90 days } purpose W { reason \"See what you have sent in\" uses P.owner who X } screen S for W { form P list P where owner == me { text title button \"B\" { remove } } } screen T who Y { list P { text title } }";
     assert_eq!(codes(own), vec![]);
 }
 
@@ -1329,8 +1329,8 @@ fn what_is_left_does_not_tell_what_was_removed() {
             "app A roles X, Y data P {{ title: public Text name: Text {rest}\npurpose W {{ {REASON} uses P.name who X }}\nscreen S for W {{ form P list P {{ text name text title }} button \"B\" {{ {action} }} }}"
         )
     };
-    let list = "} screen T who Y { list P { text title } }";
-    let stat = "} data E { n: Int = 0 } screen T who Y { list E { text n } }";
+    let list = "keep 90 days } screen T who Y { list P { text title } }";
+    let stat = "keep 90 days } data E { n: Int = 0 } screen T who Y { list E { text n } }";
     let gone = "remove P where name == \"Anna\"";
     for (rest, action, code) in [
         (list, "remove P where name == \"Anna\"", Some("P007")),
@@ -1362,7 +1362,7 @@ fn what_is_left_does_not_tell_what_was_removed() {
     }
     let inner = |action: &str| {
         codes(&format!(
-            "app A roles X, Y data P {{ title: public Text name: Text }}\npurpose W {{ {REASON} uses P.name who X }}\nscreen S for W {{ form P list P {{ text name text title button \"B\" {{ {action} }} }} }} screen T who Y {{ list P {{ text title }} }}"
+            "app A roles X, Y data P {{ title: public Text name: Text keep 90 days }}\npurpose W {{ {REASON} uses P.name who X }}\nscreen S for W {{ form P list P {{ text name text title button \"B\" {{ {action} }} }} }} screen T who Y {{ list P {{ text title }} }}"
         ))
     };
     for action in [
@@ -1373,13 +1373,13 @@ fn what_is_left_does_not_tell_what_was_removed() {
     }
     // Someone who only has the form can still try which titles are taken.
     let probe = format!(
-        "app A roles X, Y data P {{ title: public Text flag: personal Bool = false unique title \"No\" }}\npurpose W {{ {REASON} uses P.flag who X }}\nscreen S for W {{ list P {{ text title text flag button \"F\" {{ flag = true }} }} button \"B\" {{ remove P where flag }} }} screen T who Y {{ form P }}"
+        "app A roles X, Y data P {{ title: public Text flag: personal Bool = false unique title \"No\" keep 90 days }}\npurpose W {{ {REASON} uses P.flag who X }}\nscreen S for W {{ list P {{ text title text flag button \"F\" {{ flag = true }} }} button \"B\" {{ remove P where flag }} }} screen T who Y {{ form P }}"
     );
     assert_eq!(codes(&probe), vec![("P007", 3)]);
     // A field that the form does not show lets nobody choose.
     let unseen = |fields: &str, action: &str| {
         codes(&format!(
-            "app A data P {{ title: public Text name: Text }} data L {{ t: public Text {fields} }}\npurpose W {{ {REASON} uses P.name, L.p }}\nscreen T {{ form L list L {{ text t button \"D\" {{ remove }} }} }}\nscreen S for W {{ form P list P {{ text title text name button \"C\" {{ remove P where name == \"a\" }} {action}"
+            "app A data P {{ title: public Text name: Text keep 90 days }} data L {{ t: public Text {fields} keep 90 days }}\npurpose W {{ {REASON} uses P.name, L.p }}\nscreen T {{ form L list L {{ text t button \"D\" {{ remove }} }} }}\nscreen S for W {{ form P list P {{ text title text name button \"C\" {{ remove P where name == \"a\" }} {action}"
         ))
     };
     let asked = "} list L { if p == none { text t } button \"L\" asks p } }";
@@ -1401,7 +1401,7 @@ fn what_is_left_does_not_tell_what_was_removed() {
 fn a_protected_value_does_not_get_out_in_two_steps() {
     let app = |inside: &str| {
         codes(&format!(
-            "app A data P {{ secret: Text }} data Mid {{ n: Int = 0 }} data Out {{ n: Int = 0 }}\npurpose W {{ {REASON} uses P.secret }}\nscreen S for W {{ form P list P {{ text secret }} if count(P where secret == \"Anna\") > 0 {{ button \"One\" {{ add Mid {{}} }} }}\nlist Mid {{ text n button \"More\" {{ n = n + 1 }} {inside} }} }}\nscreen T {{ list Out {{ text n button \"More\" {{ n = n + 1 }} }} }}"
+            "app A data P {{ secret: Text keep 90 days }} data Mid {{ n: Int = 0 }} data Out {{ n: Int = 0 }}\npurpose W {{ {REASON} uses P.secret }}\nscreen S for W {{ form P list P {{ text secret }} if count(P where secret == \"Anna\") > 0 {{ button \"One\" {{ add Mid {{}} }} }}\nlist Mid {{ text n button \"More\" {{ n = n + 1 }} {inside} }} }}\nscreen T {{ list Out {{ text n button \"More\" {{ n = n + 1 }} }} }}"
         ))
     };
     assert_eq!(app(""), vec![]);
@@ -1423,7 +1423,7 @@ fn a_protected_value_does_not_get_out_in_two_steps() {
 fn what_is_your_own_opens_nothing_else() {
     let app = |fields: &str, element: &str, more: &str| {
         codes(&format!(
-            "app A roles X, Y data P {{ title: public Text secret: Text owner: Text = me {fields} }} data Q {{ n: public Int }}\npurpose W {{ {REASON} uses P.owner, P.secret who X }}\nscreen S for W {{ form P list P {{ text title text secret text owner }} form Q\n{element} }}\nscreen T who Y {{ list P {{ text title }} list Q {{ text n }} }} {more}"
+            "app A roles X, Y data P {{ title: public Text secret: Text owner: Text = me {fields} keep 90 days }} data Q {{ n: public Int }}\npurpose W {{ {REASON} uses P.owner, P.secret who X }}\nscreen S for W {{ form P list P {{ text title text secret text owner }} form Q\n{element} }}\nscreen T who Y {{ list P {{ text title }} list Q {{ text n }} }} {more}"
         ))
     };
     let remove = "button \"B\" { remove }";
@@ -1468,7 +1468,7 @@ fn what_is_your_own_opens_nothing_else() {
 fn a_question_that_only_some_records_get_tells_which() {
     let app = |uses: &str, element: &str| {
         codes(&format!(
-            "app A roles X, Y data P {{ secret: Text note: Text owner: Text = me }}\npurpose W {{ {REASON} uses P.secret, P.note, P.owner who X }}\npurpose V {{ {REASON} uses {uses} who Y }}\nscreen S for W {{ form P list P {{ text secret text note }}\n{element} }}\nscreen T for V {{ list P {{ text note{} }} }}",
+            "app A roles X, Y data P {{ secret: Text note: Text owner: Text = me keep 90 days }}\npurpose W {{ {REASON} uses P.secret, P.note, P.owner who X }}\npurpose V {{ {REASON} uses {uses} who Y }}\nscreen S for W {{ form P list P {{ text secret text note }}\n{element} }}\nscreen T for V {{ list P {{ text note{} }} }}",
             if uses.contains("secret") {
                 " text secret"
             } else {
@@ -1493,7 +1493,7 @@ fn a_question_that_only_some_records_get_tells_which() {
 fn a_choice_tells_what_decided_it() {
     let app = |link: &str, uses: &str, see: &str| {
         codes(&format!(
-            "app A roles X, Y data P {{ title: public Text secret: Text }}\ndata Q {{ target: {link} }}\npurpose W {{ {REASON} uses P.secret{uses} who X }}\nscreen S for W {{ form P list P {{ text title text secret }} form Q list Q {{ text target.title }} }}\n{see}"
+            "app A roles X, Y data P {{ title: public Text secret: Text keep 90 days }}\ndata Q {{ target: {link} keep 90 days }}\npurpose W {{ {REASON} uses P.secret{uses} who X }}\nscreen S for W {{ form P list P {{ text title text secret }} form Q list Q {{ text target.title }} }}\n{see}"
         ))
     };
     let open = "screen T who Y { list Q { text target.title } }";
@@ -1561,8 +1561,7 @@ fn time_of_day() {
         assert_eq!(codes(&app("", body))[0].0, code, "{body}");
     }
     // Typed in, so protected like everything else.
-    let hidden =
-        "app A data D { t: public Text at: Time } screen S { form D list D { text t text at } }";
+    let hidden = "app A data D { t: public Text at: Time keep 90 days } screen S { form D list D { text t text at } }";
     assert_eq!(codes(hidden)[0].0, "P006");
 }
 
@@ -1570,7 +1569,7 @@ fn time_of_day() {
 fn a_screen_for_anyone_can_only_be_read() {
     let app = |screen: &str| {
         format!(
-            "app A \"Min app\" language \"sv\" roles Boss \"Chef\" data D {{ t: public Text secret: Text }} \
+            "app A \"Min app\" language \"sv\" roles Boss \"Chef\" data D {{ t: public Text secret: Text keep 90 days }} \
              purpose P {{ reason \"Something that is needed\" uses D.secret who Boss }} \
              screen In for P {{ form D list D {{ text t text secret }} }} {screen}"
         )
@@ -1656,7 +1655,7 @@ fn a_way_to_a_screen_is_only_shown_to_those_who_may_open_it() {
 
 #[test]
 fn a_way_to_a_screen_does_not_show_protected_data() {
-    let source = "app A roles Boss, Crew data D { t: public Text secret: Text } \
+    let source = "app A roles Boss, Crew data D { t: public Text secret: Text keep 90 days } \
          purpose P { reason \"Something that is needed\" uses D.secret who Boss } \
          screen In for P { form D list D { text t text secret } } \
          screen Open who Crew { list D { text t open Out secret } } \
@@ -1754,7 +1753,7 @@ fn a_space_says_who_gets_the_link_and_how_long_it_is_kept() {
 fn anyone_may_send_a_record_in_but_never_read_one_back() {
     let app = |data: &str, screen: &str| {
         format!(
-            "app A roles Boss data D {{ t: public Text secret: Text {data} }} data K {{ n: public Text }} \
+            "app A roles Boss data D {{ t: public Text secret: Text {data} keep 90 days }} data K {{ n: public Text }} \
              purpose P {{ reason \"Call them back\" uses D.secret who Boss }} \
              screen In for P {{ form K list K {{ text n }} list D {{ text t text secret button \"X\" {{ remove }} }} }} {screen}"
         )
@@ -1804,7 +1803,7 @@ fn anyone_may_send_a_record_in_but_never_read_one_back() {
         );
     }
     // Which records are gone would tell what was in them, also on a screen that collects them.
-    let thinned = "app A roles Boss data D { t: public Text secret: Text } \
+    let thinned = "app A roles Boss data D { t: public Text secret: Text keep 90 days } \
                    purpose P { reason \"Call them back\" uses D.secret who Boss } \
                    screen In for P { list D { text t text secret } button \"Tidy\" { remove D where secret == \"x\" } } \
                    screen Out for P who anyone { form D list D { text t } }";
@@ -1831,7 +1830,7 @@ fn a_number_an_address_and_a_place_can_be_pressed_and_a_screen_printed() {
     assert_eq!(codes(&app("print text t")), vec![]);
     assert_eq!(codes(&app("phone n text t"))[0].0, "E050");
     // A link shows the value, so it is a use of it like any text.
-    let open = "app A roles Boss data D { t: public Text secret: Text } \
+    let open = "app A roles Boss data D { t: public Text secret: Text keep 90 days } \
                 purpose P { reason \"Call them back\" uses D.secret who Boss } \
                 screen In for P { form D list D { text secret } } screen Out who anyone { list D { text t phone secret } }";
     assert!(
@@ -1875,7 +1874,7 @@ fn terms_are_declared_once_and_say_something() {
 fn the_contract_says_where_a_protected_text_goes_to_a_map() {
     let source = |mark: &str| {
         format!(
-            "app A purpose W {{ reason \"Needed for testing\" uses P.home }}\ndata P {{ home: {mark} Text place: public Text }}\nscreen S for W {{ form P list P {{\nmap home\nmap place }} }}"
+            "app A purpose W {{ reason \"Needed for testing\" uses P.home }}\ndata P {{ home: {mark} Text place: public Text keep 90 days }}\nscreen S for W {{ form P list P {{\nmap home\nmap place }} }}"
         )
     };
     let found = compile(&source("personal")).unwrap().contract.maps;
@@ -1941,7 +1940,7 @@ fn a_function_of_your_own_goes_before_a_part_of_a_date() {
 fn a_part_of_a_protected_date_is_protected() {
     let app = |action: &str| {
         codes(&format!(
-            "app A data P {{ born: Date n: Int = 0 }} purpose W {{ reason \"Needed for testing\" uses P.born }}\nscreen S for W {{ form P list P {{ text born text n button \"B\" {{ {action} }} }} }}"
+            "app A data P {{ born: Date n: Int = 0 keep 90 days }} purpose W {{ reason \"Needed for testing\" uses P.born }}\nscreen S for W {{ form P list P {{ text born text n button \"B\" {{ {action} }} }} }}"
         ))
     };
     for part in ["year", "month", "weekday"] {
@@ -1964,7 +1963,7 @@ fn a_list_can_be_sorted_by_several_fields() {
     };
     let born = |order: &str| {
         codes(&format!(
-            "app A data P {{ day: public Date born: Date }} purpose W {{ reason \"Needed for testing\" uses P.born }}\nscreen S for W {{ form P list P by {order} {{ text day }} }}"
+            "app A data P {{ day: public Date born: Date keep 90 days }} purpose W {{ reason \"Needed for testing\" uses P.born }}\nscreen S for W {{ form P list P by {order} {{ text day }} }}"
         ))
     };
     for order in [
@@ -1991,7 +1990,7 @@ fn a_list_can_be_sorted_by_several_fields() {
 /// A list of entries on line 3 with `clauses`, for a screen that is for `who`.
 fn entries(who: &str, clauses: &str) -> Vec<(&'static str, usize)> {
     codes(&format!(
-        "app A roles Staff, Board data Course {{ title: public Text }} data Entry {{ course: public Course name: Text phone: Text day: public Date n: public Int done: Bool = false }}\npurpose W {{ reason \"Needed for testing\" uses Entry.name who Staff, Board }} purpose All {{ reason \"Needed for testing\" uses Entry.name, Entry.phone who Staff }} screen Other for All {{ form Course form Entry list Entry {{ text name text phone text day text n text course.title if done {{ text \"Yes\" }} button \"Done\" {{ done = true }} }} }}\nscreen S {who} {{ {clauses} }}"
+        "app A roles Staff, Board data Course {{ title: public Text }} data Entry {{ course: public Course name: Text phone: Text day: public Date n: public Int done: Bool = false keep 90 days }}\npurpose W {{ reason \"Needed for testing\" uses Entry.name who Staff, Board }} purpose All {{ reason \"Needed for testing\" uses Entry.name, Entry.phone who Staff }} screen Other for All {{ form Course form Entry list Entry {{ text name text phone text day text n text course.title if done {{ text \"Yes\" }} button \"Done\" {{ done = true }} }} }}\nscreen S {who} {{ {clauses} }}"
     ))
 }
 
@@ -2032,7 +2031,7 @@ fn a_list_can_be_searched_in_what_the_purpose_uses() {
 
 #[test]
 fn what_a_search_reads_is_in_the_checked_form() {
-    let source = "app A data Course { title \"Course name\": public Text } data Entry { course: public Course name: Text } purpose W { reason \"Needed for testing\" uses Entry.name } screen S for W { form Course form Entry list Entry search name, course.title { text name } }";
+    let source = "app A data Course { title \"Course name\": public Text } data Entry { course: public Course name: Text keep 90 days } purpose W { reason \"Needed for testing\" uses Entry.name } screen S for W { form Course form Entry list Entry search name, course.title { text name } }";
     let program = compile(source).unwrap();
     let search = program.screens[0].body.iter().find_map(|node| match node {
         skimra::ir::Node::List { search, .. } => search.as_ref(),
@@ -2106,7 +2105,7 @@ fn a_download_reads_its_fields_and_follows_the_purpose() {
 fn a_download_shows_who_is_left() {
     let app = |other: &str| {
         codes(&format!(
-            "app A data P {{ title: public Text sick: Bool = false }} purpose W {{ reason \"Needed for testing\" uses P.sick }} data Q {{ x: personal Bool = false n: public Int }} purpose V {{ reason \"Needed for testing\" uses Q.x }}\nscreen S for V {{ form Q list Q {{ text n if x {{ text \"Yes\" }} button \"B\" {{ x = true }} button \"C\" {{ remove Q where x }} }} }}\nscreen T {{ {other} }} screen U {{ form P list P {{ text title }} }}"
+            "app A data P {{ title: public Text sick: Bool = false }} purpose W {{ reason \"Needed for testing\" uses P.sick }} data Q {{ x: personal Bool = false n: public Int keep 90 days }} purpose V {{ reason \"Needed for testing\" uses Q.x }}\nscreen S for V {{ form Q list Q {{ text n if x {{ text \"Yes\" }} button \"B\" {{ x = true }} button \"C\" {{ remove Q where x }} }} }}\nscreen T {{ {other} }} screen U {{ form P list P {{ text title }} }}"
         ))
     };
     let with = |other| {
@@ -2144,7 +2143,7 @@ fn a_download_is_in_the_checked_form() {
 fn who_pressed_a_button_cannot_show_in_what_is_left() {
     let app = |element: &str| {
         format!(
-            "app A roles Staff purpose W {{ reason \"Needed for testing\" uses P.owner who Staff }}\ndata C {{ n: public Int }}\ndata P {{ n: public Int owner: Text = me }}\nfn anna(n: Int, who: personal Text) -> personal Bool {{ return n == 1 and who == \"anna\" }}\nfn mine(n: Int) -> personal Bool {{ return n == 1 and me == \"anna\" }}\nscreen S for W {{ form C form P list P {{ text owner }} button \"One\" {{ add C {{ n = 2 }} }} if anna(1, me) {{ text \"Hello\" }} if mine(1) {{ text \"You\" }} {element} }}\nscreen T who Staff {{ list C {{ text n }} list P {{ text n }} }}"
+            "app A roles Staff purpose W {{ reason \"Needed for testing\" uses P.owner who Staff }}\ndata C {{ n: public Int }}\ndata P {{ n: public Int owner: Text = me keep 90 days }}\nfn anna(n: Int, who: personal Text) -> personal Bool {{ return n == 1 and who == \"anna\" }}\nfn mine(n: Int) -> personal Bool {{ return n == 1 and me == \"anna\" }}\nscreen S for W {{ form C form P list P {{ text owner }} button \"One\" {{ add C {{ n = 2 }} }} if anna(1, me) {{ text \"Hello\" }} if mine(1) {{ text \"You\" }} {element} }}\nscreen T who Staff {{ list C {{ text n }} list P {{ text n }} }}"
         )
     };
     let remove = "button \"B\" { remove }";
@@ -2219,7 +2218,7 @@ fn a_written_out_number_other_than_zero_can_divide() {
 fn an_open_choice_does_not_tell_who_chose() {
     let app = |link: &str, screen: &str| {
         format!(
-            "app A roles X, Y data T {{ title: public Text driver: public Text day: public Date }}\ndata S {{ trip: {link} by: Text = me }}\npurpose W {{ {REASON} uses {} who X }}\nscreen M for W {{ form T form S list S {{ text by text trip.title }} }}\nscreen O who Y {{ list T {{ text title text driver text day }} {screen} }}",
+            "app A roles X, Y data T {{ title: public Text driver: public Text day: public Date }}\ndata S {{ trip: {link} by: Text = me keep 90 days }}\npurpose W {{ {REASON} uses {} who X }}\nscreen M for W {{ form T form S list S {{ text by text trip.title }} }}\nscreen O who Y {{ list T {{ text title text driver text day }} {screen} }}",
             if link.starts_with("public") {
                 "S.by"
             } else {

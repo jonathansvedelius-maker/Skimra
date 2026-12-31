@@ -18,6 +18,7 @@ data Fault {
   hidden: personal Bool = false
   seen by owner
   changed by owner
+  keep 90 days
 }
 purpose Repair { reason "Document the repair" uses Fault.photo, Fault.receipt, Fault.owner, Fault.hidden who Resident }
 screen Mine for Repair {
@@ -167,7 +168,7 @@ test("storage binds bytes to the space, record and field and rolls back replacem
 test("a receipt opens only the file sent with it, until cancellation", () =>
   running(`app Claims
 roles Staff
-data Claim { bill: File receipt may cancel }
+data Claim { bill: File receipt may cancel keep 90 days }
 purpose Pay { reason "Check the bill" uses Claim.bill who Staff }
 screen Submit for Pay who anyone { form Claim }
 screen Office for Pay { list Claim { file bill } }`, async (at) => {
@@ -196,7 +197,7 @@ screen Office for Pay { list Claim { file bill } }`, async (at) => {
 test("a button that asks for more than the file keeps it, and removing a record takes the files of old fields too", () => {
   const app = `app Desk
 roles Staff
-data Fault { title: public Text photo: optional Image }
+data Fault { title: public Text photo: optional Image keep 90 days }
 purpose Repair { reason "Document the repair" uses Fault.photo who Staff }
 screen Work for Repair {
   form Fault

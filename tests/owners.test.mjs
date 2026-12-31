@@ -127,6 +127,7 @@ data Team {
   given: personal Bool = false
   seen by leader, Board
   changed by leader, Board
+  keep until removed "The leader decides when a team is over"
 }
 data Member {
   team: Team where leader == me
@@ -134,8 +135,9 @@ data Member {
   came: personal Int = 0
   seen by team.leader
   changed by team.leader
+  keep 90 days
 }
-data Log { team: Team day: Date = today seen by team.leader, Board }
+data Log { team: Team day: Date = today seen by team.leader, Board keep 90 days }
 purpose Setup { reason "Give each team a leader" uses Team.leader, Team.next, Team.given, Log.team who Board }
 purpose Lead { reason "Follow and reach your own team" uses Team.leader, Team.next, Team.given, Member.team, Member.phone, Member.came, Log.team who Leader }
 screen Teams for Setup {
@@ -156,6 +158,7 @@ screen Mine for Lead {
       add Log { team = it }
       given = true
     }
+    button "Remove" { remove }
   }
 }`;
 
@@ -198,7 +201,7 @@ test("the contract says who sees and changes the records, and which rules look a
 
 const FAULTS = `app Faults
 roles Resident, Board
-data Fault { title: Text place: public Text owner: Person = me seen by owner, Board changed by Board }
+data Fault { title: Text place: public Text owner: Person = me seen by owner, Board changed by Board keep 90 days }
 purpose Follow { reason "Follow the faults" uses Fault.title, Fault.owner who Resident, Board }
 screen Mine for Follow {
   form Fault
@@ -276,6 +279,7 @@ data Note {
   phone: Text
   seen by by, Boss
   changed by by, Boss
+  keep 90 days
 }
 purpose Work { reason "Call back whoever wrote it" uses Note.phone who Staff, Boss }
 screen Name who Staff, Boss { text "Hello {me}" }

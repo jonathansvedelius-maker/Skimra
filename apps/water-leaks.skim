@@ -8,12 +8,14 @@ data Outage {
   isolated: personal Bool = false
   restored: personal Bool = false
   unique main "Use the existing main or reopen it."
+  keep 365 days
 }
 
 data Callback {
   outage: Outage where not restored
   phone: Text
   unique outage, phone "Number already listed for this main."
+  keep 90 days
 }
 
 purpose WaterLeaksWork {

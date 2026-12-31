@@ -26,6 +26,7 @@ data CakeOrder as o {
   check pickup_on >= today "Pickup date must be today or later."
   check extra_fee >= 0 and extra_fee <= 2000 "Decoration fee must be between 0 and 2000."
   check count(CakeOrder where cake == o.cake and pickup_on == o.pickup_on and status != "Collected") <= o.cake.daily_limit "Daily baking limit reached for that cake on that date."
+  keep 90 days after pickup_on
 }
 
 purpose OrderCounter {

@@ -18,6 +18,7 @@ data Project {
   target_date: optional Date
   status: public Choice("Queued", "In progress", "Blocking", "Finished") = "Queued"
   unique pattern "A project with that pattern name already exists."
+  keep until removed "It is a diary of what has been made"
 }
 
 data YarnUse as u {

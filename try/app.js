@@ -9,6 +9,7 @@ roles Organiser, Driver
 
 data Guest {
   number: Text
+  keep 90 days
 }
 
 purpose Contact {
@@ -42,6 +43,7 @@ data Signup {
   name: Text
   phone: Text
   owner: Text = me
+  keep 90 days
 }
 
 purpose Mine {
@@ -103,6 +105,7 @@ data Task {
   title: public Text
   contact: Text
   done: Bool = false
+  keep 365 days
 }
 
 purpose FollowUp {

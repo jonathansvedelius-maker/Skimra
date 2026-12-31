@@ -93,6 +93,7 @@ data Entry {
   unique name "Name already exists."
   unique code "Code already exists."
   check hours >= 0 "Hours cannot be negative."
+  keep 90 days
 }
 purpose Manage {
   reason "Manage the club entries"
@@ -143,6 +144,7 @@ data Item {
   done: Bool = false
   unique secret "Secret is already taken."
   check count >= 0 "Count must be zero or more."
+  keep 90 days
 }
 purpose Use { reason "Manage imported items for testing" uses Item.secret, Item.day, Item.note }
 screen Main for Use {
@@ -433,6 +435,7 @@ data Ärende {
     "Ny" to "Godkänd"
     "Godkänd" to "Klar"
   }
+  keep 90 days
 }
 screen Lista who Handläggare {
   list Ärende {
@@ -467,6 +470,7 @@ data Ticket {
     "Ny" to "Godkänd"
     "Godkänd" to "Klar"
   }
+  keep 90 days
 }
 screen List who Staff {
   list Ticket {
@@ -725,7 +729,7 @@ test("decimals and several choices come in, and what does not fit is refused", (
   folder(async (at) => {
     at.write("app.skim", `app Prices
 data Size { width: public Decimal(1) }
-data Item { name: Text price: Decimal(2) days: public Choices("Mon", "Tue", "Tue, late") size: public optional Size }
+data Item { name: Text price: Decimal(2) days: public Choices("Mon", "Tue", "Tue, late") size: public optional Size keep 90 days }
 purpose Sell { reason "Keep track of what is sold" uses Item.name, Item.price }
 screen Items for Sell { form Size form Item list Item { text name text price text days text size.width } }`);
     const sizes = at.write("sizes.csv", "width\n1.5\n12.0\n");
@@ -771,7 +775,7 @@ screen Main { form Talk form Seat list Talk { text "{title} {seats}" } list Seat
 test("a version that nobody has approved does not change what is stored", () =>
   folder(async (at) => {
     const before = `app Notes
-data Note { title: public Text body: Text }
+data Note { title: public Text body: Text keep 90 days }
 purpose P { reason "Keep the notes we need" uses Note.body }
 screen S for P { form Note list Note { text title text body } }`;
     at.write("app.skim", before);

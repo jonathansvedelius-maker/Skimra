@@ -19,6 +19,7 @@ data Reading {
   check diastolic >= 40 and diastolic <= 160 "Diastolic must be between 40 and 160 mmHg."
   check systolic > diastolic "Systolic must be higher than diastolic."
   check pulse >= 30 and pulse <= 220 "Pulse must be between 30 and 220 bpm."
+  keep 1825 days after measured_on
 }
 
 data FollowUp {
@@ -26,6 +27,7 @@ data FollowUp {
   assessment: Choice("Normal", "Monitor closely", "Adjust medication", "Urgent visit")
   advice: Text
   clinician: Text = me
+  keep 1825 days
 }
 
 purpose PatientMonitoring {

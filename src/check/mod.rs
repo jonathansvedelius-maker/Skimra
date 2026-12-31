@@ -11,7 +11,7 @@ mod declarations;
 mod elements;
 mod expressions;
 mod flow;
-mod keep;
+pub mod keep;
 mod owners;
 mod places;
 mod receipts;
@@ -389,6 +389,7 @@ fn pass(tree: &Tree, (thinned, all_changed): Found) -> (ir::Program, Vec<Diag>, 
     c.calls_touch();
     c.choices();
     c.removed_in_time();
+    c.removed_by_hand();
     for removal in &c.removals {
         let known = found.entry(removal.data.clone()).or_default();
         known.extend(removal.sources.iter().cloned());

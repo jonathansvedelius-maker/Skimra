@@ -27,8 +27,9 @@ data Visit {
   reviewer: Person
   seen by Nurse, Boss
   changed by Nurse, Boss
+  keep 90 days
 }
-data Pair { first: public Visit second: public Visit }
+data Pair { first: public Visit second: public Visit keep 90 days }
 purpose Care {
   reason "Know how the visits went"
   uses Visit.note, Visit.due, Visit.owner, Visit.reviewer
@@ -60,7 +61,7 @@ fn small(screen: &str) -> String {
     format!(
         r#"app Clinic
 roles Nurse
-data Visit {{ note: Text owner: Person = me seen by Nurse changed by Nurse }}
+data Visit {{ note: Text owner: Person = me seen by Nurse changed by Nurse keep 90 days }}
 purpose Care {{ reason "Know how the visits went" uses Visit.note, Visit.owner who Nurse }}
 screen Desk for Care {{ form Visit {screen} }}
 "#
@@ -295,7 +296,7 @@ fn pets(more: &str, rest: &str) -> String {
     format!(
         r#"app Pets
 roles Vet, Manager
-data Pet {{ name: Text {more} owner: Person = me seen by Vet changed by Vet }}
+data Pet {{ name: Text {more} owner: Person = me seen by Vet changed by Vet keep 90 days }}
 data Gate {{ label: public Text }}
 purpose Treat {{ reason "Arrange animal care" uses Pet.name, Pet.owner who Vet }}
 screen Admin who Manager {{ form Gate }}
@@ -651,7 +652,7 @@ fn desk_of(fields: &str, screen: &str) -> String {
     let names = fields.split(' ').filter_map(|f| f.strip_suffix(':'));
     let all: String = names.map(|name| format!(" text {name}")).collect();
     format!(
-        "app A\ndata Pet {{ name: Text {fields} }}\ndata Gate {{ mark: public Text }}\npurpose Care {{ reason \"Animal care\" uses Pet.name }}\nscreen Desk for Care {{ {screen} }}\nscreen All for Care {{ form Pet form Gate list Pet {{ text name{all} }} list Gate {{ text mark }} }}\n"
+        "app A\ndata Pet {{ name: Text {fields} keep 90 days }}\ndata Gate {{ mark: public Text }}\npurpose Care {{ reason \"Animal care\" uses Pet.name }}\nscreen Desk for Care {{ {screen} }}\nscreen All for Care {{ form Pet form Gate list Pet {{ text name{all} }} list Gate {{ text mark }} }}\n"
     )
 }
 

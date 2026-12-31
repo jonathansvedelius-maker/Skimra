@@ -153,9 +153,9 @@ fn what_can_stop_a_button_decides_whether_it_sends() {
         };
         format!(
             r#"app A {receiver}
-data Thing {{ title: public Text secret: Int note: personal Text = "" }}
-data Mark {{ value: Int check value > 10 "Too small." }}
-data Tie {{ thing: Thing }}
+data Thing {{ title: public Text secret: Int note: personal Text = "" keep until removed "It is used until it breaks" }}
+data Mark {{ value: Int check value > 10 "Too small." keep 90 days }}
+data Tie {{ thing: Thing keep 90 days }}
 purpose Keep {{ reason "Keep the things we have" uses Thing.secret, Thing.note, Mark.value, Tie.thing{uses} }}
 screen S for Keep {{
   form Thing form Mark form Tie
@@ -163,7 +163,7 @@ screen S for Keep {{
   list Tie {{ text thing.title }}
   list Thing {{ text title text secret text note
     button "Go" {{ {step} }}
-    button "Note" {{ note = "x" }} }}
+    button "Note" {{ note = "x" }} button "Drop" {{ remove }} }}
 }}"#
         )
     };
@@ -200,7 +200,7 @@ fn a_log_inside_a_count_follows_what_is_counted() {
     let app = |uses: &str, value: &str| {
         format!(
             r#"app A
-data Thing {{ title: public Text secret: Int note: Int }}
+data Thing {{ title: public Text secret: Int note: Int keep 90 days }}
 fn noisy() -> Int uses log {{ log("called") return 0 }}
 purpose Keep {{ reason "Keep the things we have" uses Thing.secret, Thing.note{uses} }}
 screen S for Keep {{ form Thing list Thing {{ text title text secret text note button "Go" {{ note = {value} }} }} }}"#
@@ -227,7 +227,7 @@ fn what_can_stop_a_button_is_also_looked_for_outside_it() {
         };
         format!(
             r#"app A {receiver}
-data Item {{ title: public Text secret: Int }}
+data Item {{ title: public Text secret: Int keep 90 days }}
 purpose P {{ reason "Keep the things we have" uses Item.secret{uses} }}
 screen S for P {{ form Item list Item {{ text title text secret {around} }} }}"#
         )
@@ -260,7 +260,7 @@ screen S for P {{ form Item list Item {{ text title text secret {around} }} }}"#
 fn a_text_that_looks_like_a_name_in_the_code_brings_nothing_in() {
     let code = |text: &str| {
         let source = format!(
-            r#"app A data Item {{ secret: Int }}
+            r#"app A data Item {{ secret: Int keep 90 days }}
 purpose P {{ reason "Keep the things we have" uses Item.secret }}
 screen S for P {{ form Item list Item {{ let x = secret + secret text x button "Go" {{ log("{text}") }} }} }}"#
         );
@@ -279,8 +279,8 @@ fn a_choice_that_is_gone_and_a_rule_about_me_stop_a_button_too() {
     let pick = |drop: &str, uses: &str| {
         format!(
             r#"app A
-data Target {{ title: public Text flag: Bool }}
-data Item {{ label: public Text ref: optional Target = none }}
+data Target {{ title: public Text flag: Bool keep until removed "It is used until it breaks" }}
+data Item {{ label: public Text ref: optional Target = none keep 90 days }}
 purpose P {{ reason "Keep the things we have" uses Target.flag, Item.ref{uses} }}
 screen S for P {{ form Target form Item
   list Target {{ text title text flag {drop} }}
@@ -356,7 +356,7 @@ screen S who Staff {{ form Thing list Thing {{ text title button "Go" {{ {step} 
     let send = |uses: &str, text: &str| {
         format!(
             r#"app A receiver Out "Other Co" {{ t: Text }}
-data Item {{ title: public Text secret: Text kind: personal Choice("a", "b") }}
+data Item {{ title: public Text secret: Text kind: personal Choice("a", "b") keep 90 days }}
 purpose P {{ reason "Send it to the other company" uses Item.secret, Item.kind to Out{uses} }}
 screen S for P {{ form Item list Item {{ text title text secret text kind
   button "Go" {{ log("pressed") send Out {{ t: {text} }} }} }} }}"#

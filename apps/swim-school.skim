@@ -16,6 +16,7 @@ data Swimmer {
   guardian "Parent or guardian": Text
   phone: Text
   came: Bool = false
+  keep 365 days
 }
 
 purpose Contact {

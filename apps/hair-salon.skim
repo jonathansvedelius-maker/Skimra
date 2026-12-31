@@ -31,6 +31,7 @@ data Appointment {
   status: personal Choice("Booked", "Checked in", "Completed", "Cancelled") = "Booked"
   unique stylist, day, slot where status != "Cancelled" "That stylist is already booked for that slot."
   check day >= today "Choose today or a future date."
+  keep 365 days
 }
 
 purpose BookingDesk {

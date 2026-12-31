@@ -23,6 +23,7 @@ data Signup {
   helper: optional Person
   seen by owner, Leader
   changed by owner, Leader
+  keep 90 days
 }
 
 purpose Mine {
@@ -299,7 +300,7 @@ fn the_contract_and_the_comparison_say_where_it_goes() {
     );
 
     // The same name, the same fields and the same people: only that it is no screen of Skimra's any more.
-    let screen = "app A\nroles Boss, Clerk\ndata P { a: Text seen by Boss, Clerk changed by Boss }\npurpose W { reason \"Needed for work\" uses P.a who Boss, Clerk }\nscreen Q for W { form P \"Add\" }\nscreen S for W { list P { text a } }";
+    let screen = "app A\nroles Boss, Clerk\ndata P { a: Text seen by Boss, Clerk changed by Boss keep 90 days }\npurpose W { reason \"Needed for work\" uses P.a who Boss, Clerk }\nscreen Q for W { form P \"Add\" }\nscreen S for W { list P { text a } }";
     let given = screen.replace(
         "screen S for W { list P { text a } }",
         "api S for W { ps: list P { a } }",

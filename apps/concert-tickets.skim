@@ -25,6 +25,7 @@ data Order as order {
   check adults >= 0 and children >= 0 and adults + children >= 1 and adults + children <= 8 "Order 1 to 8 tickets."
   check sum(Order.adults where concert == order.concert) + sum(Order.children where concert == order.concert) <= order.concert.seats "Not enough seats are left."
   check count(Order where concert == order.concert and wheelchair) <= order.concert.wheelchairs "Every wheelchair place is taken."
+  keep 550 days
 }
 
 purpose Sell {

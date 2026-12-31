@@ -296,7 +296,7 @@ test("in an app with space it works in each space, and keeps none of them alive"
 
 const BEFORE = `app A
 roles Boss
-data Person { name: public Text nick: public Text = "" state: Choice("New", "Done") = "New" steps { "New" to "Done" } }
+data Person { name: public Text nick: public Text = "" state: Choice("New", "Done") = "New" steps { "New" to "Done" } keep 90 days }
 data Gone { what: public Text }
 screen S who Boss { form Person list Person { text name text nick text state button "Done" { state = "Done" } button "Nick" asks nick } form Gone list Gone { text what } }`;
 const AFTER = `app A
@@ -329,7 +329,7 @@ test("what the app no longer has is deleted by run, after a copy, and by nothing
 
     app = await serve(at, AFTER, { address: "https://app.example.test" });
     await app.stop();
-    assert.deepEqual(columns(at, "data_Person"), ["_id", "name"]);
+    assert.deepEqual(columns(at, "data_Person"), ["_id", "name", "_made"]);
     assert.deepEqual(tables(at), ["data_Person"]);
     assert.equal(count(at, "_steps"), 0);
     assert.match(app.output(), /Deleted from the database: Person\.nick/);

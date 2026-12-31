@@ -8,6 +8,7 @@ data Registration {
   email: Text
   enrolled: Bool = false
   attended: Bool = false
+  keep 365 days
 }
 
 purpose Places {

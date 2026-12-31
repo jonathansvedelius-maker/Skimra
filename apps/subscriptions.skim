@@ -7,6 +7,7 @@ data Provider {
   category: public Choice("Streaming", "Software", "News", "Utilities", "Fitness")
   support_email "Support or account email": optional Text
   unique name "That provider is already registered."
+  keep until removed "Support has to be reached while there is a subscription"
 }
 
 data Plan {
@@ -18,6 +19,7 @@ data Plan {
   active: personal Bool = true
   unique provider, plan_name "That plan already exists for this provider."
   check monthly_cost >= 1 and monthly_cost <= 100000 "Monthly cost must be between 1 and 100000."
+  keep until removed "It is paid for until somebody ends it"
 }
 
 purpose BillingManagement {

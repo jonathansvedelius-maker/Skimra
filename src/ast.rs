@@ -263,6 +263,7 @@ pub struct Data {
     pub changed: Option<Vec<Path>>,
     pub receipt: Option<Receipt>,
     pub keep: Option<Keep>,
+    pub stays: Option<Stays>,
 }
 
 /// `keep 365 days after ended`: the record is removed when that long has passed, since it was made or since
@@ -273,6 +274,13 @@ pub struct Keep {
     pub days: i64,
     pub days_span: Span,
     pub after: Option<Name>,
+}
+
+/// `keep until removed "why"`: no time ends it, so somebody has to remove it.
+#[derive(Debug, Clone)]
+pub struct Stays {
+    pub span: Span,
+    pub why: String,
 }
 
 /// What somebody without an account may do later with what they sent: `receipt may change phone and cancel`.

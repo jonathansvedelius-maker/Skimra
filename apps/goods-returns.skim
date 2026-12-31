@@ -8,6 +8,7 @@ data Sale {
   price "Unit price": Decimal(2)
   unique line "Invoice line already recorded."
   check units > 0 and price > 0.00 "Enter positive units and price."
+  keep 1095 days
 }
 
 data ReturnItem as claim {
@@ -17,6 +18,7 @@ data ReturnItem as claim {
   credited: personal Bool = false
   check quantity > 0 "Return at least one unit."
   check sum(ReturnItem.quantity where sale == claim.sale) <= sale.units "Return exceeds units sold."
+  keep 1095 days
 }
 
 purpose GoodsReturnsWork {

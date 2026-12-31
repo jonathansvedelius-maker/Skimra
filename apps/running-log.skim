@@ -10,6 +10,7 @@ data Goal {
   completed: personal Bool = false
   unique title "You already have a running goal with that title."
   check target_km >= 5 and target_km <= 5000 "Target distance must be between 5 and 5000 km."
+  keep until removed "It is a diary that they want to look back at"
 }
 
 data Run {
@@ -21,6 +22,7 @@ data Run {
   note: optional Text
   check distance_km >= 1 and distance_km <= 250 "Distance must be between 1 and 250 km."
   check minutes >= 5 and minutes <= 1440 "Duration must be between 5 and 1440 minutes."
+  keep until removed "It is a diary that they want to look back at"
 }
 
 purpose TrainingJournal {

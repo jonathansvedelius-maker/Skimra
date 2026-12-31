@@ -13,6 +13,7 @@ data Gift {
   actualCost: Int = 0
   bought: Bool = false
   wrapped: Bool = false
+  keep 365 days
 }
 
 purpose GiftPlanning {

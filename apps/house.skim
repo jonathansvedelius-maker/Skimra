@@ -13,6 +13,7 @@ data Laundry as wash {
   unique day, slot "That time is already booked."
   check day >= today "Choose today or a later day."
   check count(Laundry where owner == wash.owner and week(day) == week(wash.day)) <= 2 "You can book two laundry times a week."
+  keep 30 days after day
 }
 
 data Stay as visit {
@@ -26,6 +27,7 @@ data Stay as visit {
   check leave - arrive <= 7 "The guest flat can be booked for seven nights at most."
   check count(Stay where arrive < visit.leave and leave > visit.arrive) <= 1 "The guest flat is taken on some of those nights."
   check count(Stay where owner == visit.owner and week(arrive) == week(visit.arrive)) <= 1 "You can book the guest flat once a week."
+  keep 90 days after leave
 }
 
 data Fault {
@@ -42,6 +44,7 @@ data Fault {
   reported: Date = today
   seen by owner, Board
   changed by Board
+  keep 730 days after reported
 }
 
 purpose Booking {

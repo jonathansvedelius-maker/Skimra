@@ -15,6 +15,7 @@ data Car {
   opponent: public Text
   seats: public Int
   taken: Int = 0
+  keep 180 days
 }
 
 purpose Rides {

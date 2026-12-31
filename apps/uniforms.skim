@@ -13,6 +13,7 @@ data Garment {
   reserved: Bool = false
   sold: Bool = false
   settled: Bool = false
+  keep 730 days
 }
 
 purpose Consignment {

@@ -10,5 +10,8 @@
   ["press", "ReceptionDesk", "Gray", "Cancel"],
   ["not", "ReceptionDesk", "Gray"],
   ["add", "Stay", {"room": "A7", "guest": "West", "party": "1", "arrival": "2030-05-04", "departure": "2030-05-05"}],
-  ["see", "ReceptionDesk", "West", "Lane"]
+  ["see", "ReceptionDesk", "West", "Lane"],
+  ["add", "Room", {"number": "B2", "beds": "1"}],
+  ["press", "ReceptionDesk", "B2", "Remove room"],
+  ["not", "ReceptionDesk", "B2"]
 ]

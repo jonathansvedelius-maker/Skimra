@@ -8,6 +8,7 @@ data Customer {
   name: Text
   phone: Text
   unique phone "A customer with that phone number is already registered."
+  keep 730 days
 }
 
 data RepairOrder {
@@ -21,6 +22,7 @@ data RepairOrder {
   intake_by: Text = me
   unique ticket "That ticket number is already in use."
   check labor_fee >= 0 and labor_fee <= 10000 "Labor fee must be between 0 and 10000."
+  keep 730 days after due
 }
 
 data PartUsed {

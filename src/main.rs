@@ -4,7 +4,8 @@ use std::path::Path;
 use std::process::{Command, ExitCode};
 
 use skimra::{
-    api, codegen, compile, contract, diag, diff, format, ir, lsp, report, rights, typescript,
+    api, codegen, compile, compile_earlier, contract, diag, diff, format, ir, lsp, report, rights,
+    typescript,
 };
 
 mod dev;
@@ -50,6 +51,7 @@ data Task {
   title: public Text
   contact: Text
   done: Bool = false
+  keep 365 days
 }
 
 purpose FollowUp {
@@ -155,10 +157,12 @@ fn read(file: &str) -> Result<String, String> {
 }
 
 fn checked(file: &str, source: &str) -> Result<ir::Program, String> {
-    compile(source).map_err(|diags| {
-        let text: Vec<_> = diags.iter().map(|d| d.render(file, source)).collect();
-        text.join("\n")
-    })
+    compile(source).map_err(|diags| rendered(file, source, &diags))
+}
+
+fn rendered(file: &str, source: &str, diags: &[diag::Diag]) -> String {
+    let text: Vec<_> = diags.iter().map(|d| d.render(file, source)).collect();
+    text.join("\n")
 }
 
 fn run() -> Result<(), String> {
@@ -663,7 +667,7 @@ fn approved(
     if old == source {
         return Ok(());
     }
-    let told = match compile(&old) {
+    let told = match compile_earlier(&old) {
         Ok(earlier) => {
             let (before, now) = (rights::facts(&earlier)?, rights::facts(program)?);
             let (changes, notes) = report::review(&earlier, program, &before, &now);
@@ -720,7 +724,7 @@ fn rights_of(mut args: Args) -> Result<(), String> {
     } else {
         read(&file)?
     };
-    let earlier = checked(&file, &old)?;
+    let earlier = compile_earlier(&old).map_err(|diags| rendered(&file, &old, &diags))?;
     let previous = rights::facts(&earlier)?;
     let (changes, notes) = report::review(&earlier, &program, &previous, &facts);
     let review = notes.iter().any(|n| n.kind != "LESS") || changes.iter().any(|d| d.kind != "LESS");

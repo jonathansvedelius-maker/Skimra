@@ -7,6 +7,7 @@ data Loan {
   borrower: Text
   due: Text
   returned: Bool = false
+  keep 365 days
 }
 
 purpose Chase {

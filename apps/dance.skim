@@ -12,6 +12,7 @@ data Entry {
   rhythm: Int
   penalty: Int = 0
   announced: Bool = false
+  keep 365 days
 }
 
 purpose Scoring {

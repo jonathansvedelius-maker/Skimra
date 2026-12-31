@@ -626,7 +626,7 @@ test("what strangers send is limited for each place and for each space", () =>
 
 const ACCOUNTS = `app A
 roles Boss
-data Entry { team: public Text phone: Text }
+data Entry { team: public Text phone: Text keep 90 days }
 data Note { t: public Text }
 purpose Contact { reason "Call the team leader back." uses Entry.phone who Boss }
 screen Out for Contact who anyone { form Entry "Send" }

@@ -20,6 +20,7 @@ data Booking {
   seen by owner, Guide
   changed by owner, Guide
   places walk.seats for each walk
+  keep 365 days
 }
 
 data Question {
@@ -27,6 +28,7 @@ data Question {
   text: Text
   seen by Guide
   changed by Guide
+  keep 90 days
 }
 
 purpose Mine {

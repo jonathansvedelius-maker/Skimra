@@ -24,6 +24,7 @@ data Child "Children" {
   health: Text
   seen by Coach, Office
   changed by Office
+  keep 90 days
 }
 purpose Train { reason "Know what to do when somebody is hurt" uses Child.health who Coach }
 purpose Sign { reason "Take in new children to the teams" uses Child.health who Office }
@@ -115,11 +116,11 @@ fn rules_are_said_in_words_in_both_languages() {
         ),
     ] {
         let said = told(&list(""), &list(rule));
-        let all = "all Children. (line 18)";
+        let all = "all Children. (line 19)";
         let expected = format!("Can see \"Health\". Applies {en}. Before: {all}");
         assert!(said.contains(&expected), "{said}\n{expected}");
         let said = told(&swedish(&list("")), &swedish(&list(rule)));
-        let expected = format!("Kan se \"Health\". Gäller {sv}. Förut: alla Children. (rad 19)");
+        let expected = format!("Kan se \"Health\". Gäller {sv}. Förut: alla Children. (rad 20)");
         assert!(said.contains(&expected), "{said}\n{expected}");
     }
 }

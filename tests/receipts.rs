@@ -15,9 +15,9 @@ fn app(line: &str, data: &str, button: &str) -> String {
 data Signup{name} {{
   day: public Date name: Text phone: optional Text
   state: Choice("New", "Done") = "New" secret: personal Int = 0
-  {line} {data}
+  {line} {data} keep 90 days
 }}
-data Note {{ text: Text open: public Text }}
+data Note {{ text: Text open: public Text keep 90 days }}
 purpose P {{ reason "Needed for testing" uses Signup.name, Signup.phone, Signup.secret, Note.text who Board }}
 screen Out for P who anyone {{ form Signup }}
 screen In for P {{
@@ -33,8 +33,8 @@ fn owned(source: &str) -> String {
     source
         .replace("  receipt", "  seen by Board changed by Board receipt")
         .replace(
-            "open: public Text }",
-            "open: public Text seen by Board changed by Board }",
+            "open: public Text keep 90 days }",
+            "open: public Text seen by Board changed by Board keep 90 days }",
         )
 }
 
@@ -97,7 +97,10 @@ fn a_receipt_that_makes_no_sense_is_stopped() {
     let nobody =
         "app A data D { t: public Text receipt may cancel } screen S { form D list D { text t } }";
     assert!(codes(nobody).contains(&"E150"));
-    let linked = app(ALL, "", "").replace("open: public Text }", "open: public Text s: Signup }");
+    let linked = app(ALL, "", "").replace(
+        "open: public Text keep 90 days }",
+        "open: public Text s: Signup keep 90 days }",
+    );
     assert!(codes(&linked).contains(&"E152"));
     let page = app(ALL, "", "").replace("screen In", "screen receipt");
     assert!(codes(&page).contains(&"E021"));
@@ -217,7 +220,7 @@ fn a_comparison_tells_when_a_receipt_gives_more() {
 #[test]
 fn a_receipt_is_a_line_of_its_own() {
     let made = format::format(
-        "app A data D { t: Text seen by B receipt may change t, u and cancel u: Text }",
+        "app A data D { t: Text seen by B receipt may change t, u and cancel u: Text keep 90 days }",
     )
     .unwrap();
     assert!(
@@ -234,7 +237,7 @@ fn a_receipt_does_not_tell_who_presses_a_button() {
     let app = |inside: &str| {
         format!(
             r#"app A roles Staff
-data Signup {{ name: Text phone: Text status: Choice("New", "Flagged") = "New" seen by Staff changed by Staff receipt may see }}
+data Signup {{ name: Text phone: Text status: Choice("New", "Flagged") = "New" seen by Staff changed by Staff receipt may see keep 90 days }}
 purpose P {{ reason "Needed for testing" uses Signup.name, Signup.phone who Staff }}
 screen Out for P who anyone {{ form Signup }}
 screen In for P {{ list Signup {{ text name text phone text status button "Flag" {{ status = "Flagged" }} {inside} }} }}"#
@@ -265,7 +268,7 @@ fn a_receipt_does_not_tell_who_is_asked() {
     let app = |inside: &str| {
         format!(
             r#"app A roles Staff
-data Signup {{ name: Text day: public Date note: personal Int = 0 by: Text = me receipt may see }}
+data Signup {{ name: Text day: public Date note: personal Int = 0 by: Text = me receipt may see keep 90 days }}
 purpose P {{ reason "Needed for testing" uses Signup.name, Signup.note, Signup.by who Staff }}
 screen Out for P who anyone {{ form Signup }}
 screen In for P {{ list Signup {{ text name text day text note text by button "Note" asks note }} {inside} }}"#

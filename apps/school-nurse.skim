@@ -9,6 +9,7 @@ data Pupil {
   form_group "Class": Text
   guardian "Guardian's phone": Text
   unique name, form_group "This pupil is already registered."
+  keep until removed "They can need the nurse for as long as they go here"
 }
 
 data Visit {
@@ -17,6 +18,7 @@ data Visit {
   outcome: personal Choice("Resting", "Back in class", "Sent home") = "Resting"
   action "What was done": personal Text = ""
   day: personal Date = today
+  keep 1825 days after day
 }
 
 purpose Treat {
@@ -38,6 +40,7 @@ screen Office for Treat {
   form Pupil "Add pupil"
   list Pupil by name empty "No pupils registered." {
     text "{name}, class {form_group}, guardian {guardian}"
+    button "Remove pupil" { remove }
   }
   form Visit "Pupil arrives"
   list Visit where outcome == "Resting" empty "Nobody is resting." {

@@ -7,5 +7,7 @@
   ["see", "Ledger", "1: €823"],
   ["stop", "Ledger", "Lift", "Correct years posted", "zero to five", {"years": "6"}],
   ["press", "Ledger", "Lift", "Correct years posted", {"years": "5"}],
-  ["see", "Ledger", "Fully depreciated", "5: €100"]
+  ["see", "Ledger", "Fully depreciated", "5: €100"],
+  ["press", "Ledger", "Lift", "Remove asset"],
+  ["not", "Ledger", "Lift"]
 ]

@@ -8,6 +8,7 @@ data Award {
   amount "Grant in euros": Int
   unique reference "Award already filed."
   check amount > 0 "Enter a positive grant."
+  keep 2555 days
 }
 
 data Instalment as payment {
@@ -19,6 +20,7 @@ data Instalment as payment {
   unique award, stage "Milestone already scheduled."
   check euros > 0 "Enter a positive payment."
   check sum(Instalment.euros where award == payment.award) <= award.amount "Scheduled payments exceed the award."
+  keep 2555 days after due
 }
 
 purpose GrantPaymentsWork {

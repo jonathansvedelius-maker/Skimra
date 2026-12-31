@@ -17,5 +17,8 @@
   ["press", "Office", "Omar Hadi", "Delete record"],
   ["not", "Office", "Sprained wrist"],
   ["as", "tea", "Teacher"],
-  ["see", "Today", "Elsa Lund, 7A: Sent home"]
+  ["see", "Today", "Elsa Lund, 7A: Sent home"],
+  ["as", "nora", "Nurse"],
+  ["press", "Office", "Omar Hadi, class", "Remove pupil"],
+  ["not", "Office", "Omar Hadi"]
 ]
