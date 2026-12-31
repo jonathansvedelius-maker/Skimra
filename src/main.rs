@@ -37,7 +37,7 @@ const HELP: &str = "Skimra 0.1
   skimra diff <file> [--from <old file>] [--only \"screen Open\"]
                                                show how much changed, against git without --from
   skimra user <file> list | log | add <name> <role> | role <name> <role> | reset <name> | remove <name>
-                                               manage who can log in
+                                               manage who can log in. add and role take --days <days>
   skimra person <file> <name>                  write all that is stored about somebody to a file
   skimra spaces <file> list [<copy>] | code <id> [<role>] | remove <id> | restore <id> <copy>
                                                for an app with space: see, give a new code, remove or bring back

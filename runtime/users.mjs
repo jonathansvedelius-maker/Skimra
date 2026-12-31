@@ -2,7 +2,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { AccountError, openAccounts } from "./accounts.mjs";
 
-const [, , databasePath, port, roleList, command = "list", name, role, ...rest] = process.argv;
+const [, , databasePath, port, roleList, command = "list", ...words] = process.argv;
+// `--days 7` can stand anywhere after the command.
+const at = words.indexOf("--days");
+const limited = at < 0 ? [] : words.splice(at, 2);
+const days = limited.length ? (/^\d{1,5}$/.test(limited[1] ?? "") ? Number(limited[1]) : 0) : undefined;
+const [name, role, ...rest] = words;
 const roles = roleList.split(",");
 
 let address = `http://localhost:${port}`;
@@ -23,18 +28,19 @@ const time = (at) => {
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())} ${two(day.getHours())}:${two(day.getMinutes())}`;
 };
 const said = {
-  added: ({ name, role }) => `${name} was added as ${role}`,
-  role: ({ name, role, was }) => `${name} went from ${was} to ${role}`,
-  link: ({ name, role }) => `${name}, ${role}, got a new link to log in with`,
-  removed: ({ name, was }) => `${name} was removed, and had been ${was}`,
+  added: ({ name, role, ends }) => `${name} was added as ${role}${ends ? ` until ${time(ends)}` : ""}`,
+  role: ({ name, role, was, ends }) => `${name} went from ${was || "no role"} to ${role}${ends ? ` until ${time(ends)}` : ""}`,
+  ended: ({ name, role, was }) => `${name} was ${was} until now, and ${role ? `is ${role} again` : "is no longer let in"}`,
+  link: ({ name, role }) => `${name}, ${role || "with no role"}, got a new link to log in with`,
+  removed: ({ name, was }) => `${name} was removed, and had ${was ? `been ${was}` : "no role"}`,
 };
 
 let db;
 try {
   const wanted = { list: 0, log: 0, add: 2, role: 2, reset: 1, remove: 1 }[command];
   const given = [name, role, ...rest].filter((word) => word !== undefined).length;
-  if (wanted === undefined || given !== wanted) {
-    throw new AccountError(400, "Use list, log, add <name> <role>, role <name> <role>, reset <name> or remove <name>.");
+  if (wanted === undefined || given !== wanted || (limited.length && wanted !== 2)) {
+    throw new AccountError(400, "Use list, log, add <name> <role>, role <name> <role>, both also with --days <days>, reset <name> or remove <name>.");
   }
   db = new DatabaseSync(databasePath, { timeout: 5000 });
   const accounts = openAccounts(db);
@@ -45,18 +51,19 @@ try {
     const users = accounts.list();
     if (!users.length) console.log("No users yet.");
     for (const user of users) {
-      const note = roles.includes(user.role) ? "" : "  (the role no longer exists)";
-      console.log(`${user.name}  ${user.role}${user.ready ? "" : "  (has no way in yet)"}${note}`);
+      const note = !user.role ? "  (is no longer let in)" : roles.includes(user.role) ? "" : "  (the role no longer exists)";
+      const then = user.ends ? `  until ${time(user.ends)}, then ${user.after ?? "not let in"}` : "";
+      console.log(`${user.name}  ${user.role || "-"}${then}${user.ready ? "" : "  (has no way in yet)"}${note}`);
     }
   } else if (command === "log") {
     const all = accounts.given();
     if (!all.length) console.log("Nobody has been given anything in the last 90 days.");
-    for (const one of all) console.log(`${time(one.at)}  ${said[one.what](one)}, by ${one.by ?? "whoever runs the app"}`);
+    for (const one of all) console.log(`${time(one.at)}  ${said[one.what](one)}${one.what === "ended" ? "" : `, by ${one.by ?? "whoever runs the app"}`}`);
   } else if (command === "add") {
-    link(accounts.add(name, knownRole()));
+    link(accounts.add(name, knownRole(), undefined, days));
   } else if (command === "role") {
-    accounts.setRole(name, knownRole());
-    console.log("The role is changed.");
+    const after = accounts.setRole(name, knownRole(), undefined, days);
+    console.log(!days ? "The role is changed." : `The role is changed. After ${days} days ${after ? `they are ${after} again` : "they are no longer let in"}.`);
   } else if (command === "reset") {
     link(accounts.reset(name));
   } else {

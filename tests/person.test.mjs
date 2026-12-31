@@ -115,7 +115,7 @@ test("skimra person writes what is stored about one person, and nothing of other
 
     // What was given to an earlier account with the same name is not hers.
     const given = new DatabaseSync(join(folder, "app.db"), { timeout: 5000 });
-    const remember = given.prepare("INSERT INTO _given VALUES (?, ?, ?, 'added', ?, NULL, NULL, NULL)");
+    const remember = given.prepare("INSERT INTO _given (at, person, name, what, role) VALUES (?, ?, ?, 'added', ?)");
     remember.run(Date.now(), given.prepare("SELECT id FROM _people WHERE name = 'ann'").get().id, "ann", "Staff");
     remember.run(Date.now(), 999, "ann", "Earlier");
     given.close();

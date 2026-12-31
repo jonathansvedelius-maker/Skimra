@@ -3,11 +3,16 @@
 import { AccountError, cleanName } from "./accounts.mjs";
 
 // The roles that somebody may let in.
-export const invitable = (app, user) => (user && Object.hasOwn(app?.invites ?? {}, user.role) ? app.invites[user.role] : []);
+export function invitable(app, user) {
+  const all = app?.invites ?? {};
+  if (!user || !Object.hasOwn(all, user.role)) return [];
+  // Whoever has the role for some days may not give it, or another that lets people in, to a new account for ever.
+  return user.ends ? all[user.role].filter((role) => role !== user.role && !Object.hasOwn(all, role)) : all[user.role];
+}
 
-// The accounts that they may see and change: those with such a role, and never their own.
+// The accounts that they may see and change: those with such a role, also when it ends, and never their own.
 export const reachable = (accounts, roles, user) =>
-  accounts.list().filter((account) => roles.includes(account.role) && account.name !== user.name);
+  accounts.list().filter((account) => roles.includes(account.role) && (!account.after || roles.includes(account.after)) && account.name !== user.name);
 
 // Adds, changes or removes an account. Returns the code of a new setup link, when there is one.
 export function changePeople(db, accounts, app, token, input, beforeAdding) {
@@ -45,7 +50,8 @@ function change(accounts, roles, user, input, beforeAdding) {
   }
   if (input.do === "remove") return void accounts.remove(name, user.name);
   if (input.do !== "role" || !roles.includes(input.role)) throw refused;
-  accounts.setRole(name, input.role, user.name);
+  // Only whoever runs the app decides for how long, so an end stays.
+  accounts.setRole(name, input.role, user.name, undefined, true);
   // A link that was not used would now lead to the new role, in the hands of whoever kept it.
   accounts.signOut(name);
 }

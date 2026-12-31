@@ -101,6 +101,7 @@ const sv = {
   "The app has been updated. Try again.": "Appen har uppdaterats. Försök igen.",
   "Something went wrong.": "Något gick fel.",
   "Wrong name or password.": "Fel namn eller lösenord.",
+  "Your access has ended. Ask whoever let you in if you need it again.": "Du har inte längre tillgång. Fråga den som släppte in dig om du behöver det igen.",
   "Too many attempts. Wait a minute and try again.": "För många försök. Vänta en minut och försök igen.",
   "Create": "Skapa",
   "E-mail if you lose the code": "E-post om du tappar bort koden",
@@ -182,6 +183,7 @@ const sv = {
   "New link": "Ny länk",
   "Remove": "Ta bort",
   "Nobody else has such an account yet.": "Ingen annan har ett sådant konto än.",
+  "Until {day}.": "Till {day}.",
   "Has not been in yet.": "Har inte varit inne än.",
   "Is waiting for a new password.": "Väntar på ett nytt lösenord.",
   "A new role logs that person out, and ends a link that was not used. Somebody who has forgotten the password gets a new link from whoever runs the app.":
