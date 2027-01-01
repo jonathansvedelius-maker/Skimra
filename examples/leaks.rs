@@ -1935,7 +1935,10 @@ fn compile(source: &str) -> (String, Vec<&'static str>, String) {
     };
     let mut tree = match parser::parse(&lexed.tokens) {
         Ok(tree) => tree,
-        Err(diag) => return (String::new(), vec![diag.code], String::new()),
+        Err(diags) => {
+            let codes = diags.iter().map(|d| d.code).collect();
+            return (String::new(), codes, String::new());
+        }
     };
     let mut diags = detect::apply(&mut tree);
     let (program, found) = check::check(&tree);

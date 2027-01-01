@@ -1479,7 +1479,10 @@ different secrets always give identical observable behavior.
 
 ## 5. Diagnostic index
 
-Lexing and parsing stop at their first error. Otherwise collect comment,
+Lexing stops at its first error. Parsing gives at most one error for each
+declaration: after an error it goes on at the next line that starts, without
+indentation, with the word of a declaration. Without a valid app line it
+stops there. After any parse error nothing else is checked. Otherwise collect comment,
 classification, checking and redundancy errors. Skip unused analysis on
 checker errors and duplicate-function analysis on any prior error.
 Sort by line, column and code. This index includes tool diagnostics.

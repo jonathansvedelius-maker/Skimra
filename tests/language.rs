@@ -2282,3 +2282,54 @@ fn files_are_fields_but_not_scalar_values() {
             .any(|(c, _)| c.starts_with('P'))
     );
 }
+
+#[test]
+fn every_broken_declaration_is_reported() {
+    let source =
+        "app A\n\ndata P {\n  title public Text\n}\n\nscreen S {\n  text\n}\n\nfn f( {\n}\n";
+    assert_eq!(
+        codes(source),
+        [("E010", 4), ("E010", 9), ("E010", 11)],
+        "one error for each declaration"
+    );
+    // Indented words are fields, and not where to go on.
+    let source =
+        "app A\n\ndata P {\n  title public Text\n  data: public Text\n  screen: public\n}\n";
+    assert_eq!(codes(source), [("E010", 4)]);
+    // Without lines to go by, the first error is enough.
+    assert_eq!(codes("app A data P { a b } data Q { a b }").len(), 1);
+}
+
+/// One mistake in an app must never look like two.
+#[test]
+fn one_broken_declaration_gives_one_error() {
+    let mut tried = 0;
+    for entry in std::fs::read_dir("apps").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "skim") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("\r\n", "\n");
+        let lines: Vec<&str> = source.lines().collect();
+        let breaks = |at: &[usize], with: &str| {
+            let changed = lines
+                .iter()
+                .enumerate()
+                .map(|(i, line)| if at.contains(&i) { with } else { line });
+            codes(&changed.collect::<Vec<_>>().join("\n"))
+        };
+        let ends: Vec<usize> = (1..lines.len()).filter(|i| lines[*i] == "}").collect();
+        for (n, end) in ends.iter().enumerate() {
+            tried += 1;
+            let at = format!("{}:{}", path.display(), end + 1);
+            assert_eq!(breaks(&[*end], "").len(), 1, "unclosed, {at}");
+            assert_eq!(breaks(&[*end], "} }").len(), 1, "closed twice, {at}");
+            if let Some(other) = ends.get(n + 1) {
+                assert_eq!(breaks(&[*end, *other], "} }").len(), 2, "two, {at}");
+            }
+        }
+    }
+    assert!(tried > 300, "{tried}");
+}
