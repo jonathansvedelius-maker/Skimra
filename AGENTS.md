@@ -13,7 +13,8 @@ Skimra is a small programming language for apps with data, lists and forms. A Ru
 ## Rules
 
 - Talk with the owner in Swedish. Everything in the repo is in English, except texts that people see in a Swedish app.
-- Work on a branch named `aquilora/<type>/<short-description>`. Ask the owner before merging anything large to `main`, and before publishing.
+- Work on a branch named `aquilora/<type>/<short-description>`.
+- Before 1.0 the language may change freely, so do not hold back a better design to keep old source valid. Only the owner decides when it is 1.0.
 - No packages, in Rust or Node. That is what keeps the code small enough to review, so ask before adding one.
 - Never write `public`, a wider purpose or a weaker test to get something accepted.
 - Never read or commit `*.key`, `*.db`, `*.spaces/` or `backups/`. They can hold real data. Use temporary folders for trials.
