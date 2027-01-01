@@ -13,6 +13,11 @@ const RESERVED: [&str; 20] = [
     "true", "false", "not", "and", "or", "let", "if", "else", "return", "remove", "it", "log",
     "mask", "personal", "public", "me", "today", "now", "none", "anyone",
 ];
+/// What a declaration starts with.
+const DECLARATIONS: [&str; 11] = [
+    "language", "theme", "roles", "space", "terms", "receiver", "purpose", "data", "fn", "screen",
+    "api",
+];
 /// What starts something on a screen that an api does not have.
 const SHOWS: [&str; 10] = [
     "heading", "text", "warning", "phone", "email", "map", "open", "print", "export", "history",
@@ -26,16 +31,17 @@ struct Parser<'a> {
     depth: usize,
 }
 
-pub fn parse(tokens: &[Token]) -> Res<Tree> {
+/// Every declaration that cannot be read gives one error, so that all of them can be corrected at once.
+pub fn parse(tokens: &[Token]) -> Result<Tree, Vec<Diag>> {
     let mut p = Parser {
         tokens,
         pos: 0,
         depth: 0,
     };
-    p.word("app")?;
+    let (app, label) = p.app().map_err(|d| vec![d])?;
     let mut tree = Tree {
-        app: p.name()?,
-        label: p.label()?,
+        app,
+        label,
         language: None,
         theme: Theme::default(),
         roles: vec![],
@@ -50,104 +56,120 @@ pub fn parse(tokens: &[Token]) -> Res<Tree> {
         screens: vec![],
     };
     let mut theme = false;
+    let mut errors: Vec<Diag> = vec![];
     while p.peek() != &Tok::End {
-        let span = p.span();
-        let Tok::Ident(word) = p.peek().clone() else {
-            return Err(p.expected(
-                "language, theme, roles, space, terms, receiver, purpose, data, fn, screen or api",
-            ));
-        };
-        p.pos += 1;
-        match word.as_str() {
-            "data" => tree.data.push(p.data()?),
-            "fn" => tree.funcs.push(p.func()?),
-            "roles" if tree.roles.is_empty() => p.roles(&mut tree)?,
-            "language" if tree.language.is_none() => {
-                let span = p.span();
-                let language = p.text()?;
-                if !LANGUAGES.contains(&language.as_str()) {
-                    return Err(Diag::new(
-                        "E014",
-                        span,
-                        format!("Skimra has no texts in \"{language}\"."),
-                        format!("Choose one of: {}.", LANGUAGES.join(", ")),
-                    ));
-                }
-                tree.language = Some(language);
+        let start = p.pos;
+        if let Err(error) = declaration(&mut p, &mut tree, &mut theme) {
+            // An unclosed declaration may fail inside the next one, which then fails in the same place.
+            if errors.last().is_none_or(|last| last.span != error.span) {
+                errors.push(error);
             }
-            "receiver" => {
-                let name = p.name()?;
-                let label = p.text()?;
-                let fields = p.block(|p| {
-                    let field = p.name()?;
-                    p.sym(":")?;
-                    Ok((field, p.base()?.0))
-                })?;
-                tree.receivers.push(Receiver {
-                    name,
-                    label,
-                    fields,
-                });
-            }
-            "purpose" => tree.purposes.push(p.purpose()?),
-            "screen" | "api" => {
-                let api = word == "api";
-                let name = p.name()?;
-                if api {
-                    p.no_text("An api")?;
-                }
-                let label = p.label()?;
-                let purpose = if p.eat_word("for") {
-                    Some(p.name()?)
-                } else {
-                    None
-                };
-                let mut who = vec![];
-                let mut anyone = None;
-                if p.eat_word("who") {
-                    let span = p.span();
-                    if p.eat_word("anyone") {
-                        anyone = Some(span);
-                    } else {
-                        who = p.names()?;
-                    }
-                }
-                let body = p.block(if api { Parser::entry } else { Parser::element })?;
-                tree.screens.push(Screen {
-                    api,
-                    name,
-                    label,
-                    purpose,
-                    who,
-                    anyone,
-                    body,
-                });
-            }
-            "theme" if !theme => {
-                theme = true;
-                tree.theme = p.theme()?;
-            }
-            "space" if tree.space.is_none() => tree.space = Some(p.space()?),
-            "terms" if tree.terms.is_none() => tree.terms = Some(p.terms()?),
-            "theme" | "roles" | "language" | "space" | "terms" => {
-                return Err(Diag::new(
-                    "E011",
-                    span,
-                    format!("{word} is already declared."),
-                    "Keep everything in one place, so there is one place to read.",
-                ));
-            }
-            _ => {
-                p.pos -= 1;
-                return Err(p.expected(
-                    "language, theme, roles, space, terms, receiver, purpose, data, fn, screen or api",
-                ));
-            }
+            p.next_declaration(start);
         }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
     }
     people(&mut tree);
     lines(&mut tree);
     Ok(tree)
+}
+
+fn declaration(p: &mut Parser, tree: &mut Tree, theme: &mut bool) -> Res<()> {
+    let span = p.span();
+    let Tok::Ident(word) = p.peek().clone() else {
+        return Err(p.expected(
+            "language, theme, roles, space, terms, receiver, purpose, data, fn, screen or api",
+        ));
+    };
+    p.pos += 1;
+    match word.as_str() {
+        "data" => tree.data.push(p.data()?),
+        "fn" => tree.funcs.push(p.func()?),
+        "roles" if tree.roles.is_empty() => p.roles(tree)?,
+        "language" if tree.language.is_none() => {
+            let span = p.span();
+            let language = p.text()?;
+            if !LANGUAGES.contains(&language.as_str()) {
+                return Err(Diag::new(
+                    "E014",
+                    span,
+                    format!("Skimra has no texts in \"{language}\"."),
+                    format!("Choose one of: {}.", LANGUAGES.join(", ")),
+                ));
+            }
+            tree.language = Some(language);
+        }
+        "receiver" => {
+            let name = p.name()?;
+            let label = p.text()?;
+            let fields = p.block(|p| {
+                let field = p.name()?;
+                p.sym(":")?;
+                Ok((field, p.base()?.0))
+            })?;
+            tree.receivers.push(Receiver {
+                name,
+                label,
+                fields,
+            });
+        }
+        "purpose" => tree.purposes.push(p.purpose()?),
+        "screen" | "api" => {
+            let api = word == "api";
+            let name = p.name()?;
+            if api {
+                p.no_text("An api")?;
+            }
+            let label = p.label()?;
+            let purpose = if p.eat_word("for") {
+                Some(p.name()?)
+            } else {
+                None
+            };
+            let mut who = vec![];
+            let mut anyone = None;
+            if p.eat_word("who") {
+                let span = p.span();
+                if p.eat_word("anyone") {
+                    anyone = Some(span);
+                } else {
+                    who = p.names()?;
+                }
+            }
+            let body = p.block(if api { Parser::entry } else { Parser::element })?;
+            tree.screens.push(Screen {
+                api,
+                name,
+                label,
+                purpose,
+                who,
+                anyone,
+                body,
+            });
+        }
+        "theme" if !*theme => {
+            *theme = true;
+            tree.theme = p.theme()?;
+        }
+        "space" if tree.space.is_none() => tree.space = Some(p.space()?),
+        "terms" if tree.terms.is_none() => tree.terms = Some(p.terms()?),
+        "theme" | "roles" | "language" | "space" | "terms" => {
+            return Err(Diag::new(
+                "E011",
+                span,
+                format!("{word} is already declared."),
+                "Keep everything in one place, so there is one place to read.",
+            ));
+        }
+        _ => {
+            p.pos -= 1;
+            return Err(p.expected(
+                "language, theme, roles, space, terms, receiver, purpose, data, fn, screen or api",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Person is an account, unless the app has data with that name.
@@ -252,6 +274,25 @@ pub fn shows(word: &str) -> bool {
 }
 
 impl Parser<'_> {
+    fn app(&mut self) -> Res<(Name, Option<String>)> {
+        self.word("app")?;
+        Ok((self.name()?, self.label()?))
+    }
+
+    /// Goes on after an error, at the next declaration after the one that started at `start`. Its word
+    /// must stand first on a line, since a field can have the same name. Otherwise the rest is skipped:
+    /// an error too few is better than one that is not there.
+    fn next_declaration(&mut self, start: usize) {
+        let starts = |t: &Token| {
+            t.span.col == 1 && matches!(&t.tok, Tok::Ident(w) if DECLARATIONS.contains(&w.as_str()))
+        };
+        let rest = &self.tokens[start + 1..];
+        self.pos = match rest.iter().position(starts) {
+            Some(at) => start + 1 + at,
+            None => self.tokens.len() - 1,
+        };
+    }
+
     fn peek(&self) -> &Tok {
         &self.tokens[self.pos].tok
     }

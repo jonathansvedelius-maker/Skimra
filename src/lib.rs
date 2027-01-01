@@ -35,7 +35,7 @@ pub fn compile_earlier(source: &str) -> Result<ir::Program, Vec<Diag>> {
 
 fn chain(source: &str, ends: bool) -> Result<ir::Program, Vec<Diag>> {
     let lexed = lexer::lex(source).map_err(|d| vec![d])?;
-    let mut tree = parser::parse(&lexed.tokens).map_err(|d| vec![d])?;
+    let mut tree = parser::parse(&lexed.tokens)?;
     let mut diags = slop::comments(&lexed.comments);
     diags.extend(detect::apply(&mut tree));
     let (program, found) = check::check(&tree);

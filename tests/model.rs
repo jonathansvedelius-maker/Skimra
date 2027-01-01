@@ -10,7 +10,7 @@ use skimra::{check, detect, lexer, parser};
 /// The errors about protection. Anything else that is wrong could hide one, so it says that instead.
 fn stopped(source: &str) -> Result<Vec<&'static str>, String> {
     let lexed = lexer::lex(source).map_err(|d| d.message)?;
-    let mut tree = parser::parse(&lexed.tokens).map_err(|d| d.message)?;
+    let mut tree = parser::parse(&lexed.tokens).map_err(|d| d[0].message.clone())?;
     let mut diags = detect::apply(&mut tree);
     diags.extend(check::check(&tree).1);
     if let Some(other) = diags.iter().find(|d| d.code.starts_with('E')) {
